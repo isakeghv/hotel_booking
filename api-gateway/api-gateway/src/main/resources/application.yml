@@ -193,3 +193,6 @@ gateway:
     - path: /booking/bookings/{bookingId}
       methods: [GET]
       allowed-levels: [1, 2, 3]
+    - path: /booking/users/{userId}/bookings
+      methods: [GET]
+      allowed-levels: [1, 2, 3]

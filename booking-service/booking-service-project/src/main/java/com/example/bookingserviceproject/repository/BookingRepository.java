@@ -90,4 +90,14 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      */
     List<Booking> findByCancelledAndStartTimeLessThanAndEndTimeGreaterThanOrderByStartTimeAscBookingIdAsc(
             boolean cancelled, LocalDateTime dayEnd, LocalDateTime dayStart, Pageable pageable);
+
+    /**
+     * All of a user's bookings, for staff: live and cancelled, previous,
+     * current and upcoming, in one list.
+     *
+     * @param userId   the id of the user
+     * @param pageable the page to return
+     * @return the bookings, latest start first
+     */
+    List<Booking> findByUserIdOrderByStartTimeDescBookingIdAsc(UUID userId, Pageable pageable);
 }

@@ -6,6 +6,8 @@ import com.example.bookingserviceproject.dto.inventory.InventoryPrimaryImage;
 import com.example.bookingserviceproject.dto.inventory.InventoryVariant;
 import com.example.bookingserviceproject.dto.response.StaffBookingOverview;
 import com.example.bookingserviceproject.dto.response.StaffBookingResponse;
+import com.example.bookingserviceproject.dto.response.UserBookingOverview;
+import com.example.bookingserviceproject.dto.response.UserBookingsResponse;
 import com.example.bookingserviceproject.dto.user.BasicUserInfo;
 import com.example.bookingserviceproject.exception.NotFoundException;
 import com.example.bookingserviceproject.exception.PassThroughException;
@@ -41,7 +43,7 @@ import java.util.stream.Collectors;
 public class StaffBookingService {
     private static final Logger log = LoggerFactory.getLogger(StaffBookingService.class);
 
-    // Bookings per page in the staff's list of bookings on a date
+    // Bookings per page in the staff's lists of bookings
     private static final int PAGE_SIZE = 20;
 
     private final BookingRepository bookingRepository;
@@ -143,8 +145,7 @@ public class StaffBookingService {
                 cancelled, date.plusDays(1).atStartOfDay(), date.atStartOfDay(), PageRequest.of(page - 1, PAGE_SIZE));
         if (bookings.isEmpty()) return List.of();
 
-        Set<UUID> bookingIds = bookings.stream().map(Booking::getBookingId).collect(Collectors.toSet());
-        Map<UUID, Long> rooms = roomCounts(bookingIds, cancelled);
+        Map<UUID, Integer> rooms = roomCounts(bookings);
 
         // One user can have several bookings on a page. At most 20 ids, within the user-service's limit of 30
         Map<UUID, BasicUserInfo> users = basicUsers(bookings.stream().map(Booking::getUserId).collect(Collectors.toSet()));
@@ -152,35 +153,67 @@ public class StaffBookingService {
         return bookings.stream()
                 .map(booking -> staffBookingsResMapper.toOverview(
                         booking,
-                        rooms.getOrDefault(booking.getBookingId(), 0L).intValue(),
+                        rooms.getOrDefault(booking.getBookingId(), 0),
                         users.get(booking.getUserId())))
                 .toList();
     }
 
     /**
-     * Counts the rooms of several bookings. For live bookings, only the active
-     * rooms: rooms cancelled on their own are not counted. For cancelled
-     * bookings, every room, as none of them is active.
+     * Returns one page of all of a user's bookings (live and cancelled,
+     * previous, current and upcoming), latest start first, with the user once.
+     * The user-service is asked while the bookings are loaded, and also when
+     * the user has no bookings, so staff can see whether the user exists. If
+     * it cannot be asked, the bookings are returned without the name.
      *
-     * @param bookingIds the ids of the bookings
-     * @param cancelled  whether the bookings are cancelled as a whole
+     * @param userId the id of the user
+     * @param page   the page, 1 or higher: 1 gives bookings 1-20, 2 gives 21-40
+     * @return the user and the overviews, with the overviews empty if there are none
+     */
+    public UserBookingsResponse getUserBookings(UUID userId, int page){
+        CompletableFuture<BasicUserInfo> user = CompletableFuture.supplyAsync(() -> basicUser(userId), externalCallExecutor);
+
+        List<Booking> bookings = bookingRepository.findByUserIdOrderByStartTimeDescBookingIdAsc(
+                userId, PageRequest.of(page - 1, PAGE_SIZE));
+        Map<UUID, Integer> rooms = roomCounts(bookings);
+        List<UserBookingOverview> overviews = bookings.stream()
+                .map(booking -> staffBookingsResMapper.toUserOverview(
+                        booking, rooms.getOrDefault(booking.getBookingId(), 0)))
+                .toList();
+
+        // basicUser falls back on its own, so waiting for it never fails because the user-service did
+        return staffBookingsResMapper.toUserBookings(userId, user.join(), overviews);
+    }
+
+    /**
+     * Counts the rooms of several bookings. For a live booking, only the active
+     * rooms: rooms cancelled on their own are not counted. For a cancelled
+     * booking, every room, as none of them is active. Cancelled rooms are only
+     * loaded for the live bookings.
+     *
+     * @param bookings the bookings, live or cancelled
      * @return the number of rooms by booking id
      */
-    private Map<UUID, Long> roomCounts(Set<UUID> bookingIds, boolean cancelled){
-        Set<UUID> cancelledItemIds = cancelled ? Set.of()
-                : cancelledItemRepository.findAllByBooking_BookingIdIn(bookingIds).stream()
+    private Map<UUID, Integer> roomCounts(List<Booking> bookings){
+        if (bookings.isEmpty()) return Map.of();
+        Set<UUID> bookingIds = bookings.stream().map(Booking::getBookingId).collect(Collectors.toSet());
+        Set<UUID> liveBookingIds = bookings.stream()
+                .filter(booking -> !booking.isCancelled())
+                .map(Booking::getBookingId)
+                .collect(Collectors.toSet());
+        Set<UUID> cancelledItemIds = liveBookingIds.isEmpty() ? Set.of()
+                : cancelledItemRepository.findAllByBooking_BookingIdIn(liveBookingIds).stream()
                         .map(cancelledItem -> cancelledItem.getItem().getItemId())
                         .collect(Collectors.toSet());
 
         return bookingItemRepository.findAllByBooking_BookingIdIn(bookingIds).stream()
                 .filter(item -> !cancelledItemIds.contains(item.getItemId()))
-                .collect(Collectors.groupingBy(item -> item.getBooking().getBookingId(), Collectors.counting()));
+                .collect(Collectors.groupingBy(item -> item.getBooking().getBookingId(), Collectors.summingInt(item -> 1)));
     }
 
     /**
      * Fetches one user's name. If the user-service does not know the user, the
-     * user is shown as unknown. If it is slow, down or fails, the booking is
-     * returned without the name instead of failing.
+     * user is shown as unknown. If it is slow, down or fails, the booking or
+     * list is returned without the name instead of failing.
      *
      * @param userId the user
      * @return the user, {@link BasicUserInfo#UNKNOWN} if not known, or null if it could not be fetched
@@ -189,7 +222,7 @@ public class StaffBookingService {
         try {
             return userClient.getBasicUser(userId).orElse(BasicUserInfo.UNKNOWN);
         } catch (ServiceUnavailableException e){
-            log.warn("A booking is returned without the name of user {}: {}", userId, e.getMessage());
+            log.warn("Returned without the name of user {}: {}", userId, e.getMessage());
             return null;
         }
     }

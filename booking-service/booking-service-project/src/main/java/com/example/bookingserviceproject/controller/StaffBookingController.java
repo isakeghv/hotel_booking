@@ -3,6 +3,7 @@ package com.example.bookingserviceproject.controller;
 import com.example.bookingserviceproject.dto.response.Envelopes;
 import com.example.bookingserviceproject.dto.response.StaffBookingOverview;
 import com.example.bookingserviceproject.dto.response.StaffBookingResponse;
+import com.example.bookingserviceproject.dto.response.UserBookingsResponse;
 import com.example.bookingserviceproject.service.StaffBookingService;
 import com.example.bookingserviceproject.utils.ClientResponse;
 import jakarta.validation.constraints.Min;
@@ -66,5 +67,22 @@ public class StaffBookingController {
     public ResponseEntity<Envelopes.StaffBookingResult> getBooking(@PathVariable UUID bookingId){
         StaffBookingResponse booking = staffBookingService.getBooking(bookingId);
         return ClientResponse.ok(new Envelopes.StaffBookingResult(booking));
+    }
+
+    /**
+     * Returns an overview of all of a user's bookings, live and cancelled, in
+     * one list, 20 at a time, latest start first, with the user once. "See
+     * more" asks for the next page.
+     *
+     * @param userId the id of the user
+     * @param page   the page, 1 or higher (default 1): 1 gives bookings 1-20, 2 gives 21-40
+     * @return a response with the user and the bookings
+     */
+    @GetMapping("/users/{userId}/bookings")
+    public ResponseEntity<UserBookingsResponse> getUserBookings(
+            @PathVariable UUID userId,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "Page must be 1 or higher") int page
+    ){
+        return ClientResponse.ok(staffBookingService.getUserBookings(userId, page));
     }
 }
