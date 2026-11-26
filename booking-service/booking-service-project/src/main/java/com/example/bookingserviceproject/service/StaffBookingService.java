@@ -20,14 +20,14 @@ import com.example.bookingserviceproject.model.BookingItem;
 import com.example.bookingserviceproject.repository.BookingAddonRepository;
 import com.example.bookingserviceproject.repository.BookingItemRepository;
 import com.example.bookingserviceproject.repository.BookingRepository;
-import com.example.bookingserviceproject.repository.CancelledAddonRepository;
-import com.example.bookingserviceproject.repository.CancelledItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,8 +49,6 @@ public class StaffBookingService {
     private final BookingRepository bookingRepository;
     private final BookingItemRepository bookingItemRepository;
     private final BookingAddonRepository bookingAddonRepository;
-    private final CancelledItemRepository cancelledItemRepository;
-    private final CancelledAddonRepository cancelledAddonRepository;
     private final UserClient userClient;
     private final InventoryClient inventoryClient;
     private final BookingService bookingService;
@@ -61,29 +59,24 @@ public class StaffBookingService {
     /**
      * Creates the service with its dependencies.
      *
-     * @param bookingRepository        the bookings
-     * @param bookingItemRepository    the booked rooms
-     * @param bookingAddonRepository   the extras on booked rooms
-     * @param cancelledItemRepository  the cancelled rooms
-     * @param cancelledAddonRepository the cancelled extras
-     * @param userClient               client for the user-service, which has the users' names
-     * @param inventoryClient          client for the inventory-service, which has the variants
-     * @param bookingService           service that fetches the room types' images
-     * @param externalCallExecutor     executor for calling other services in parallel
-     * @param staffBookingsResMapper   mapper from bookings to their overviews
-     * @param staffBookingResMapper    mapper from a booking to its response
+     * @param bookingRepository      the bookings
+     * @param bookingItemRepository  the booked rooms
+     * @param bookingAddonRepository the extras on booked rooms
+     * @param userClient             client for the user-service, which has the users' names
+     * @param inventoryClient        client for the inventory-service, which has the variants
+     * @param bookingService         service that fetches the room types' images
+     * @param externalCallExecutor   executor for calling other services in parallel
+     * @param staffBookingsResMapper mapper from bookings to their overviews
+     * @param staffBookingResMapper  mapper from a booking to its response
      */
     public StaffBookingService(BookingRepository bookingRepository, BookingItemRepository bookingItemRepository,
-                               BookingAddonRepository bookingAddonRepository, CancelledItemRepository cancelledItemRepository,
-                               CancelledAddonRepository cancelledAddonRepository, UserClient userClient,
+                               BookingAddonRepository bookingAddonRepository, UserClient userClient,
                                InventoryClient inventoryClient, BookingService bookingService,
                                ExecutorService externalCallExecutor, StaffBookingsResMapper staffBookingsResMapper,
                                StaffBookingResMapper staffBookingResMapper){
         this.bookingRepository = bookingRepository;
         this.bookingItemRepository = bookingItemRepository;
         this.bookingAddonRepository = bookingAddonRepository;
-        this.cancelledItemRepository = cancelledItemRepository;
-        this.cancelledAddonRepository = cancelledAddonRepository;
         this.userClient = userClient;
         this.inventoryClient = inventoryClient;
         this.bookingService = bookingService;
@@ -94,8 +87,8 @@ public class StaffBookingService {
 
     /**
      * Returns any booking, with every room, its variant and image, the extras,
-     * the totals and the guest. Loads the booking and everything that belongs
-     * to it (one query per table, sorted in the database), and calls the
+     * the totals and the guest. Loads the booking, its rooms and its extras,
+     * each with its cancellation (three queries, sorted in the database), and calls the
      * user-service (name) and inventory (variants, images) in parallel, so the
      * slowest call decides the wait instead of their sum. If one of them cannot
      * be asked, the booking is returned without what it would have given.
@@ -105,7 +98,7 @@ public class StaffBookingService {
      * @throws NotFoundException if there is no booking with this id
      */
     public StaffBookingResponse getBooking(UUID bookingId){
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByBookingId(bookingId)
                 .orElseThrow(() -> new NotFoundException("Booking not found"));
         // Only needs the booking, so it runs while the rest is loaded
         CompletableFuture<BasicUserInfo> user = CompletableFuture.supplyAsync(() -> basicUser(booking.getUserId()), externalCallExecutor);
@@ -113,9 +106,7 @@ public class StaffBookingService {
         BookingDetails details = new BookingDetails(
                 booking,
                 bookingItemRepository.findAllByBooking_BookingIdOrderByFromTimeAscRoomNumberAsc(bookingId),
-                bookingAddonRepository.findAllByBooking_BookingIdOrderByNameAsc(bookingId),
-                cancelledItemRepository.findAllByBooking_BookingId(bookingId),
-                cancelledAddonRepository.findAllByBooking_BookingId(bookingId));
+                bookingAddonRepository.findAllByBooking_BookingIdOrderByNameAsc(bookingId));
 
         Set<UUID> variantIds = details.items().stream().map(BookingItem::getVariantId).collect(Collectors.toSet());
         Set<UUID> roomTypeIds = details.items().stream().map(BookingItem::getRoomTypeId).collect(Collectors.toSet());
@@ -131,7 +122,7 @@ public class StaffBookingService {
     /**
      * Returns one page of the bookings that start, end, or are ongoing on a
      * date, earliest start first. Loads the bookings (one query), the rooms to
-     * count (one or two queries), and the users' names (one call to the
+     * count (one query), and the users' names (one call to the
      * user-service). If the user-service cannot be asked, the bookings are
      * returned without names.
      *
@@ -141,8 +132,15 @@ public class StaffBookingService {
      * @return the overviews, empty if there are none
      */
     public List<StaffBookingOverview> getBookingsOn(LocalDate date, int page, boolean cancelled){
-        List<Booking> bookings = bookingRepository.findByCancelledAndStartTimeLessThanAndEndTimeGreaterThanOrderByStartTimeAscBookingIdAsc(
-                cancelled, date.plusDays(1).atStartOfDay(), date.atStartOfDay(), PageRequest.of(page - 1, PAGE_SIZE));
+        LocalDateTime dayStart = date.atStartOfDay();
+        LocalDateTime dayEnd = date.plusDays(1).atStartOfDay();
+        Pageable pageable = PageRequest.of(page - 1, PAGE_SIZE);
+        // Filtered in the database, so each page holds only the kind asked for
+        List<Booking> bookings = cancelled
+                ? bookingRepository.findByCancellation_IsNotNullAndStartTimeLessThanAndEndTimeGreaterThanOrderByStartTimeAscBookingIdAsc(
+                        dayEnd, dayStart, pageable)
+                : bookingRepository.findByCancellation_IsNullAndStartTimeLessThanAndEndTimeGreaterThanOrderByStartTimeAscBookingIdAsc(
+                        dayEnd, dayStart, pageable);
         if (bookings.isEmpty()) return List.of();
 
         Map<UUID, Integer> rooms = roomCounts(bookings);
@@ -185,10 +183,10 @@ public class StaffBookingService {
     }
 
     /**
-     * Counts the rooms of several bookings. For a live booking, only the active
-     * rooms: rooms cancelled on their own are not counted. For a cancelled
-     * booking, every room, as none of them is active. Cancelled rooms are only
-     * loaded for the live bookings.
+     * Counts the rooms of several bookings, loaded in one query with each
+     * room's own cancellation. For a live booking, only the active rooms: rooms
+     * cancelled on their own are not counted. For a cancelled booking, every
+     * room, as none of them is active.
      *
      * @param bookings the bookings, live or cancelled
      * @return the number of rooms by booking id
@@ -196,17 +194,14 @@ public class StaffBookingService {
     private Map<UUID, Integer> roomCounts(List<Booking> bookings){
         if (bookings.isEmpty()) return Map.of();
         Set<UUID> bookingIds = bookings.stream().map(Booking::getBookingId).collect(Collectors.toSet());
-        Set<UUID> liveBookingIds = bookings.stream()
-                .filter(booking -> !booking.isCancelled())
+        Set<UUID> cancelledBookingIds = bookings.stream()
+                .filter(Booking::isCancelled)
                 .map(Booking::getBookingId)
                 .collect(Collectors.toSet());
-        Set<UUID> cancelledItemIds = liveBookingIds.isEmpty() ? Set.of()
-                : cancelledItemRepository.findAllByBooking_BookingIdIn(liveBookingIds).stream()
-                        .map(cancelledItem -> cancelledItem.getItem().getItemId())
-                        .collect(Collectors.toSet());
 
         return bookingItemRepository.findAllByBooking_BookingIdIn(bookingIds).stream()
-                .filter(item -> !cancelledItemIds.contains(item.getItemId()))
+                // A cancelled booking counts every room, a live one only the rooms not cancelled on their own
+                .filter(item -> cancelledBookingIds.contains(item.getBooking().getBookingId()) || !item.isCancelledOnItsOwn())
                 .collect(Collectors.groupingBy(item -> item.getBooking().getBookingId(), Collectors.summingInt(item -> 1)));
     }
 

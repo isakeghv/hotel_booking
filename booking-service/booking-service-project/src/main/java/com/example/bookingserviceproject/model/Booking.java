@@ -3,6 +3,7 @@ package com.example.bookingserviceproject.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -11,9 +12,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /**
- * A paid booking. Bookings are never deleted: cancelled rooms and extras are
- * recorded in their own tables, and {@code cancelled} is set when every room
- * of the booking is cancelled.
+ * A paid booking. Bookings are never deleted: cancellations are recorded in
+ * their own tables. The booking is cancelled exactly when it has a
+ * {@link CancelledBooking}, added when the booking is cancelled as a whole, or
+ * its last active room is cancelled.
  * <p>
  * The rooms and extras are not mapped as collections here: they are loaded
  * with their own repositories, one query per table, so paging stays in the database.
@@ -47,8 +49,10 @@ public class Booking extends AssignedIdEntity {
     @Column(nullable = false)
     private Instant createdAt;
 
-    @Column(nullable = false)
-    private boolean cancelled;
+    // Null unless cancelled as a whole. Hibernate cannot load this inverse side lazily, so the
+    // queries that read it fetch it with @EntityGraph(attributePaths = "cancellation"), instead of one query per booking
+    @OneToOne(mappedBy = "booking")
+    private CancelledBooking cancellation;
 
     /**
      * Required by JPA.
@@ -75,7 +79,6 @@ public class Booking extends AssignedIdEntity {
         this.totalPrice = totalPrice;
         this.currency = currency;
         this.createdAt = createdAt;
-        this.cancelled = false;
     }
 
     @Override
@@ -111,15 +114,28 @@ public class Booking extends AssignedIdEntity {
         return createdAt;
     }
 
-    public boolean isCancelled(){
-        return cancelled;
+    /**
+     * @return the cancellation of the whole booking, or null if it is not cancelled
+     */
+    public CancelledBooking getCancellation(){
+        return cancellation;
     }
 
     /**
-     * Cancels the whole booking. Its rooms and extras count as cancelled too.
+     * @return true if the booking is cancelled as a whole. Its rooms and extras count as cancelled too
      */
-    public void cancel(){
-        this.cancelled = true;
+    public boolean isCancelled(){
+        return cancellation != null;
+    }
+
+    /**
+     * Links the booking to its new cancellation, so it reads as cancelled in the
+     * same transaction. Called by {@link CancelledBooking} when it is created.
+     *
+     * @param cancellation the cancellation
+     */
+    void setCancellation(CancelledBooking cancellation){
+        this.cancellation = cancellation;
     }
 
     /**

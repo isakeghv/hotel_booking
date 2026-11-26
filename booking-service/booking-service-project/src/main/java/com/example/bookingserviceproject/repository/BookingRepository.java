@@ -4,6 +4,7 @@ import com.example.bookingserviceproject.model.Booking;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.QueryHints;
@@ -19,6 +20,12 @@ import java.util.UUID;
  * The lists are sorted with the bookingId as a tie-breaker, so bookings with
  * the same start date keep the same order from one page to the next. A {@code List} with a {@link Pageable} gives one
  * page without a count query.
+ * <p>
+ * Every query declared here except the locking one fetches the booking's
+ * cancellation in the same query ({@code @EntityGraph}): Hibernate cannot load
+ * it lazily, and would otherwise run one more query per booking. The inherited
+ * {@code findById} / {@code findAll*} do not: use {@link #findByBookingId} instead. Whether a booking is cancelled is
+ * filtered in the database with {@code Cancellation_IsNull} / {@code Cancellation_IsNotNull}.
  */
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
@@ -30,7 +37,17 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      * @param userId    the id of the user
      * @return the booking, or empty if the user has no booking with this id
      */
+    @EntityGraph(attributePaths = "cancellation")
     Optional<Booking> findByBookingIdAndUserId(UUID bookingId, UUID userId);
+
+    /**
+     * Finds any booking, with its cancellation. Used instead of {@code findById}, which takes no entity graph.
+     *
+     * @param bookingId the id of the booking
+     * @return the booking, or empty if there is no booking with this id
+     */
+    @EntityGraph(attributePaths = "cancellation")
+    Optional<Booking> findByBookingId(UUID bookingId);
 
     /**
      * Finds the user's booking and locks its row until the transaction ends, so
@@ -38,6 +55,9 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      * ({@code FOR UPDATE NOWAIT}), a second request does not wait: it fails at
      * once with a {@link org.springframework.dao.PessimisticLockingFailureException}.
      * Must be called inside a transaction.
+     * <p>
+     * No entity graph: Postgres refuses {@code FOR UPDATE} on the nullable side of
+     * the outer join it would add. The cancellation is loaded with one more query.
      *
      * @param bookingId the id of the booking
      * @param userId    the id of the user
@@ -55,7 +75,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      * @param pageable the page to return
      * @return the bookings, soonest first
      */
-    List<Booking> findByUserIdAndCancelledFalseAndStartTimeGreaterThanEqualOrderByStartTimeAscBookingIdAsc(
+    @EntityGraph(attributePaths = "cancellation")
+    List<Booking> findByUserIdAndCancellation_IsNullAndStartTimeGreaterThanEqualOrderByStartTimeAscBookingIdAsc(
             UUID userId, LocalDateTime now, Pageable pageable);
 
     /**
@@ -66,7 +87,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      * @param pageable the page to return
      * @return the bookings, most recent first
      */
-    List<Booking> findByUserIdAndCancelledFalseAndStartTimeLessThanOrderByStartTimeDescBookingIdAsc(
+    @EntityGraph(attributePaths = "cancellation")
+    List<Booking> findByUserIdAndCancellation_IsNullAndStartTimeLessThanOrderByStartTimeDescBookingIdAsc(
             UUID userId, LocalDateTime now, Pageable pageable);
 
     /**
@@ -76,20 +98,34 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      * @param pageable the page to return
      * @return the bookings, latest start date first
      */
-    List<Booking> findByUserIdAndCancelledTrueOrderByStartTimeDescBookingIdAsc(UUID userId, Pageable pageable);
+    @EntityGraph(attributePaths = "cancellation")
+    List<Booking> findByUserIdAndCancellation_IsNotNullOrderByStartTimeDescBookingIdAsc(UUID userId, Pageable pageable);
 
     /**
-     * The bookings on a date, for staff: those that start, end, or are ongoing
-     * on it, i.e. starting before the day ends and ending after it begins.
+     * The live bookings on a date, for staff: those that start, end, or are
+     * ongoing on it, i.e. starting before the day ends and ending after it begins.
      *
-     * @param cancelled true for only bookings cancelled as a whole, false for only live bookings
-     * @param dayEnd    the start of the next day (exclusive)
-     * @param dayStart  the start of the day (exclusive for the end time)
-     * @param pageable  the page to return
+     * @param dayEnd   the start of the next day (exclusive)
+     * @param dayStart the start of the day (exclusive for the end time)
+     * @param pageable the page to return
      * @return the bookings, earliest start first
      */
-    List<Booking> findByCancelledAndStartTimeLessThanAndEndTimeGreaterThanOrderByStartTimeAscBookingIdAsc(
-            boolean cancelled, LocalDateTime dayEnd, LocalDateTime dayStart, Pageable pageable);
+    @EntityGraph(attributePaths = "cancellation")
+    List<Booking> findByCancellation_IsNullAndStartTimeLessThanAndEndTimeGreaterThanOrderByStartTimeAscBookingIdAsc(
+            LocalDateTime dayEnd, LocalDateTime dayStart, Pageable pageable);
+
+    /**
+     * The bookings on a date that are cancelled as a whole, for staff. The same
+     * dates as {@link #findByCancellation_IsNullAndStartTimeLessThanAndEndTimeGreaterThanOrderByStartTimeAscBookingIdAsc}.
+     *
+     * @param dayEnd   the start of the next day (exclusive)
+     * @param dayStart the start of the day (exclusive for the end time)
+     * @param pageable the page to return
+     * @return the bookings, earliest start first
+     */
+    @EntityGraph(attributePaths = "cancellation")
+    List<Booking> findByCancellation_IsNotNullAndStartTimeLessThanAndEndTimeGreaterThanOrderByStartTimeAscBookingIdAsc(
+            LocalDateTime dayEnd, LocalDateTime dayStart, Pageable pageable);
 
     /**
      * All of a user's bookings, for staff: live and cancelled, previous,
@@ -99,5 +135,6 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      * @param pageable the page to return
      * @return the bookings, latest start first
      */
+    @EntityGraph(attributePaths = "cancellation")
     List<Booking> findByUserIdOrderByStartTimeDescBookingIdAsc(UUID userId, Pageable pageable);
 }

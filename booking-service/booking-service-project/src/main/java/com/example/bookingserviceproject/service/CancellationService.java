@@ -14,12 +14,14 @@ import com.example.bookingserviceproject.model.BookingAddon;
 import com.example.bookingserviceproject.model.BookingDetails;
 import com.example.bookingserviceproject.model.BookingItem;
 import com.example.bookingserviceproject.model.CancelledAddon;
+import com.example.bookingserviceproject.model.CancelledBooking;
 import com.example.bookingserviceproject.model.CancelledBy;
 import com.example.bookingserviceproject.model.CancelledItem;
 import com.example.bookingserviceproject.repository.BookingAddonRepository;
 import com.example.bookingserviceproject.repository.BookingItemRepository;
 import com.example.bookingserviceproject.repository.BookingRepository;
 import com.example.bookingserviceproject.repository.CancelledAddonRepository;
+import com.example.bookingserviceproject.repository.CancelledBookingRepository;
 import com.example.bookingserviceproject.repository.CancelledItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,8 +39,8 @@ import java.util.function.Supplier;
 /**
  * Cancelling paid bookings. The full flow is in 02-booking-flow.md ("Cancel a paid booking").
  * <p>
- * A cancelled booking is an umbrella: only {@code bookings.cancelled} is set,
- * and its rooms and extras count as cancelled too. Refunds are decided by the
+ * A cancelled booking is an umbrella: only its {@link CancelledBooking} is
+ * saved, and its rooms and extras count as cancelled too. Refunds are decided by the
  * payment-service, which is told before the cancellation becomes final.
  */
 @Service
@@ -50,6 +52,7 @@ public class CancellationService {
     private final BookingAddonRepository bookingAddonRepository;
     private final CancelledItemRepository cancelledItemRepository;
     private final CancelledAddonRepository cancelledAddonRepository;
+    private final CancelledBookingRepository cancelledBookingRepository;
     private final PaymentEventPublisher paymentEventPublisher;
     private final InventoryEventPublisher inventoryEventPublisher;
     private final TransactionTemplate transactionTemplate;
@@ -57,24 +60,28 @@ public class CancellationService {
     /**
      * Creates the service with its dependencies.
      *
-     * @param bookingRepository       the bookings
-     * @param bookingItemRepository   the booked rooms
-     * @param bookingAddonRepository   the extras on booked rooms
-     * @param cancelledItemRepository  the cancelled rooms
-     * @param cancelledAddonRepository the cancelled extras
-     * @param paymentEventPublisher   sends the events the payment-service listens to
-     * @param inventoryEventPublisher sends the events the inventory-service listens to
-     * @param transactionManager      runs the cancellation in one transaction, ended inside this class
+     * @param bookingRepository          the bookings
+     * @param bookingItemRepository      the booked rooms
+     * @param bookingAddonRepository     the extras on booked rooms
+     * @param cancelledItemRepository    the cancelled rooms
+     * @param cancelledAddonRepository   the cancelled extras
+     * @param cancelledBookingRepository the bookings cancelled as a whole
+     * @param paymentEventPublisher      sends the events the payment-service listens to
+     * @param inventoryEventPublisher    sends the events the inventory-service listens to
+     * @param transactionManager         runs the cancellation in one transaction, ended inside this class
      */
     public CancellationService(BookingRepository bookingRepository, BookingItemRepository bookingItemRepository,
                                BookingAddonRepository bookingAddonRepository, CancelledItemRepository cancelledItemRepository,
-                               CancelledAddonRepository cancelledAddonRepository, PaymentEventPublisher paymentEventPublisher,
-                               InventoryEventPublisher inventoryEventPublisher, PlatformTransactionManager transactionManager){
+                               CancelledAddonRepository cancelledAddonRepository,
+                               CancelledBookingRepository cancelledBookingRepository,
+                               PaymentEventPublisher paymentEventPublisher, InventoryEventPublisher inventoryEventPublisher,
+                               PlatformTransactionManager transactionManager){
         this.bookingRepository = bookingRepository;
         this.bookingItemRepository = bookingItemRepository;
         this.bookingAddonRepository = bookingAddonRepository;
         this.cancelledItemRepository = cancelledItemRepository;
         this.cancelledAddonRepository = cancelledAddonRepository;
+        this.cancelledBookingRepository = cancelledBookingRepository;
         this.paymentEventPublisher = paymentEventPublisher;
         this.inventoryEventPublisher = inventoryEventPublisher;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
@@ -162,13 +169,15 @@ public class CancellationService {
         int amount = details.activeAmount();
         List<UUID> itemIds = details.items().stream().map(BookingItem::getItemId).toList();
 
-        // 3. Cancel, and write it to the database now, so a database problem shows before the payment-service is told
-        booking.cancel();
-        bookingRepository.flush();
+        // 3. Cancel, and write it to the database now, so a database problem shows before the payment-service is told.
+        // The UNIQUE booking_id is a second guard against cancelling the same booking twice
+        Instant cancelledAt = Instant.now();
+        cancelledBookingRepository.save(CancelledBooking.byCustomer(booking, cancelledAt));
+        cancelledBookingRepository.flush();
 
         // 4. Tell the payment-service, waiting for Kafka. If this throws, the cancellation is rolled back
         paymentEventPublisher.bookingCancelled(new BookingCancelledPaymentEvent(
-                bookingId, userId, amount, booking.getStartTime(), Instant.now(), false));
+                bookingId, userId, amount, booking.getStartTime(), cancelledAt, false));
 
         return itemIds;
     }
@@ -193,23 +202,25 @@ public class CancellationService {
                 .orElseThrow(() -> new NotFoundException("Room not found"));
 
         checkCanBeCancelled(booking);
-        if (details.isItemCancelled(itemId)) throw new ConflictException("This room is already cancelled");
+        if (item.isCancelledOnItsOwn()) throw new ConflictException("This room is already cancelled");
 
         // Its extras are cancelled with it (no rows of their own), so the amount includes those still active
         int amount = details.activeAmountOf(item);
         // A booking cannot be active without an active room
         boolean lastActiveRoom = details.activeItems().size() == 1;
 
-        Instant now = Instant.now();
-        cancelledItemRepository.save(new CancelledItem(item, booking, now, CancelledBy.CUSTOMER));
-        if (lastActiveRoom) booking.cancel();
+        // The room, the booking (if it was the last room) and the event all get the same time
+        Instant cancelledAt = Instant.now();
+        cancelledItemRepository.save(new CancelledItem(item, booking, cancelledAt, CancelledBy.CUSTOMER));
+        if (lastActiveRoom) cancelledBookingRepository.save(CancelledBooking.byCustomer(booking, cancelledAt));
         // Write it to the database now, so a database problem shows before the payment-service is told.
-        // The UNIQUE item_id is a second guard against cancelling the same room twice
+        // The UNIQUE item_id (and booking_id) is a second guard against cancelling the same room (or booking) twice.
+        // Flushes everything saved in this transaction: the room's row and, on the last room, the booking's row
         cancelledItemRepository.flush();
 
         // Always this one event, also for the last room: it covers the room and its extras
         paymentEventPublisher.itemCancelled(new ItemCancelledPaymentEvent(
-                bookingId, itemId, userId, amount, booking.getStartTime(), now, false));
+                bookingId, itemId, userId, amount, booking.getStartTime(), cancelledAt, false));
         return null;
     }
 
@@ -228,24 +239,24 @@ public class CancellationService {
     private Void cancelExtraInTransaction(UUID userId, UUID bookingId, UUID itemId, UUID extraId){
         // A missing booking, room or extra gives the same answer, so nobody learns which ids exist
         Booking booking = lockMyBooking(userId, bookingId, "Extra not found");
-        bookingItemRepository.findByItemIdAndBooking_BookingId(itemId, bookingId)
+        BookingItem item = bookingItemRepository.findByItemIdAndBooking_BookingId(itemId, bookingId)
                 .orElseThrow(() -> new NotFoundException("Extra not found"));
         BookingAddon addon = bookingAddonRepository.findByItem_ItemIdAndExtraId(itemId, extraId)
                 .orElseThrow(() -> new NotFoundException("Extra not found"));
 
         checkCanBeCancelled(booking);
         // A cancelled room's extras are cancelled with it
-        if (cancelledItemRepository.existsByItem_ItemId(itemId)) throw new ConflictException("This room is already cancelled");
-        if (cancelledAddonRepository.existsByAddon_AddonId(addon.getAddonId())) throw new ConflictException("This extra is already cancelled");
+        if (item.isCancelledOnItsOwn()) throw new ConflictException("This room is already cancelled");
+        if (addon.isCancelledOnItsOwn()) throw new ConflictException("This extra is already cancelled");
 
-        Instant now = Instant.now();
-        cancelledAddonRepository.save(new CancelledAddon(addon, booking, now, CancelledBy.CUSTOMER));
+        Instant cancelledAt = Instant.now();
+        cancelledAddonRepository.save(new CancelledAddon(addon, booking, cancelledAt, CancelledBy.CUSTOMER));
         // Write it to the database now, so a database problem shows before the payment-service is told.
         // The UNIQUE addon_id is a second guard against cancelling the same extra twice
         cancelledAddonRepository.flush();
 
         paymentEventPublisher.addonCancelled(new AddonCancelledPaymentEvent(
-                bookingId, addon.getAddonId(), userId, addon.getPrice(), booking.getStartTime(), now, false));
+                bookingId, addon.getAddonId(), userId, addon.getPrice(), booking.getStartTime(), cancelledAt, false));
         return null;
     }
 
@@ -314,18 +325,16 @@ public class CancellationService {
     }
 
     /**
-     * Loads everything that belongs to a booking, one query per table.
+     * Loads the rooms and extras of a booking, one query each, with their cancellations.
      *
      * @param booking the booking
-     * @return the booking with its rooms, extras and cancellations
+     * @return the booking with its rooms and extras
      */
     private BookingDetails loadDetails(Booking booking){
         UUID bookingId = booking.getBookingId();
         return new BookingDetails(
                 booking,
                 bookingItemRepository.findAllByBooking_BookingId(bookingId),
-                bookingAddonRepository.findAllByBooking_BookingId(bookingId),
-                cancelledItemRepository.findAllByBooking_BookingId(bookingId),
-                cancelledAddonRepository.findAllByBooking_BookingId(bookingId));
+                bookingAddonRepository.findAllByBooking_BookingId(bookingId));
     }
 }

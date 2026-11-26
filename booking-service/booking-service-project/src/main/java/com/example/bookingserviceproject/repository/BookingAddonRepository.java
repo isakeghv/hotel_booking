@@ -9,29 +9,26 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Extras on booked rooms. Only derived queries.
+ * Extras on booked rooms. Only derived queries. Each query fetches the extra's
+ * own cancellation in the same query: Hibernate cannot load it lazily, and would
+ * otherwise run one more query per extra (the inherited {@code findById} /
+ * {@code findAll*} do not, so they are not used). The room's id is read from its
+ * unloaded reference, so the extras can be grouped by room without loading the rooms.
  */
 public interface BookingAddonRepository extends JpaRepository<BookingAddon, UUID> {
 
     /**
-     * Loads the extras of a booking. The room each extra belongs to is fetched
-     * in the same query, so the extras can be grouped by room without a transaction.
-     *
      * @param bookingId the id of a booking
      * @return the extras on all of the booking's rooms
      */
-    @EntityGraph(attributePaths = "item")
+    @EntityGraph(attributePaths = "cancellation")
     List<BookingAddon> findAllByBooking_BookingId(UUID bookingId);
 
     /**
-     * Loads the extras of a booking, sorted by name. The room each extra belongs
-     * to is fetched in the same query, so the extras can be grouped by room
-     * without a transaction.
-     *
      * @param bookingId the id of a booking
      * @return the extras on all of the booking's rooms, by name
      */
-    @EntityGraph(attributePaths = "item")
+    @EntityGraph(attributePaths = "cancellation")
     List<BookingAddon> findAllByBooking_BookingIdOrderByNameAsc(UUID bookingId);
 
     /**
@@ -42,5 +39,6 @@ public interface BookingAddonRepository extends JpaRepository<BookingAddon, UUID
      * @param extraId the inventory id of the extra
      * @return the extra, or empty if the room does not have it
      */
+    @EntityGraph(attributePaths = "cancellation")
     Optional<BookingAddon> findByItem_ItemIdAndExtraId(UUID itemId, UUID extraId);
 }

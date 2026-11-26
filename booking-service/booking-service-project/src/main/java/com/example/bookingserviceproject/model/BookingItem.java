@@ -6,6 +6,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
@@ -63,6 +64,10 @@ public class BookingItem extends AssignedIdEntity {
 
     @Column(nullable = false)
     private boolean checkedOut;
+
+    // Null unless cancelled on its own. Fetched with an entity graph, see Booking
+    @OneToOne(mappedBy = "item")
+    private CancelledItem cancellation;
 
     /**
      * Required by JPA.
@@ -150,6 +155,31 @@ public class BookingItem extends AssignedIdEntity {
 
     public boolean isCheckedOut(){
         return checkedOut;
+    }
+
+    /**
+     * @return the room's own cancellation, or null if it was not cancelled on its own
+     */
+    public CancelledItem getCancellation(){
+        return cancellation;
+    }
+
+    /**
+     * @return true if the room has its own cancellation. False for a room only covered by a cancelled
+     *         booking (the umbrella)
+     */
+    public boolean isCancelledOnItsOwn(){
+        return cancellation != null;
+    }
+
+    /**
+     * Links the room to its new cancellation, so it reads as cancelled in the
+     * same transaction. Called by {@link CancelledItem} when it is created.
+     *
+     * @param cancellation the cancellation
+     */
+    void setCancellation(CancelledItem cancellation){
+        this.cancellation = cancellation;
     }
 
     /**

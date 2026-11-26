@@ -8,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 import java.util.UUID;
@@ -46,6 +47,10 @@ public class BookingAddon {
     // The extra's price for the room's whole stay
     @Column(nullable = false)
     private int price;
+
+    // Null unless cancelled on its own. Fetched with an entity graph, see Booking
+    @OneToOne(mappedBy = "addon")
+    private CancelledAddon cancellation;
 
     /**
      * Required by JPA.
@@ -97,5 +102,30 @@ public class BookingAddon {
 
     public int getPrice(){
         return price;
+    }
+
+    /**
+     * @return the extra's own cancellation, or null if it was not cancelled on its own
+     */
+    public CancelledAddon getCancellation(){
+        return cancellation;
+    }
+
+    /**
+     * @return true if the extra has its own cancellation. False for an extra only covered by a cancelled
+     *         room or booking (the umbrella)
+     */
+    public boolean isCancelledOnItsOwn(){
+        return cancellation != null;
+    }
+
+    /**
+     * Links the extra to its new cancellation, so it reads as cancelled in the
+     * same transaction. Called by {@link CancelledAddon} when it is created.
+     *
+     * @param cancellation the cancellation
+     */
+    void setCancellation(CancelledAddon cancellation){
+        this.cancellation = cancellation;
     }
 }

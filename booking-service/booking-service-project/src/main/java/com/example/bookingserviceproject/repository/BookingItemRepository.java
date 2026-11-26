@@ -10,7 +10,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Booked rooms. Only derived queries.
+ * Booked rooms. Only derived queries. Each query fetches the room's own
+ * cancellation in the same query: Hibernate cannot load it lazily, and would
+ * otherwise run one more query per room. The inherited {@code findById} /
+ * {@code findAll*} do not, so they are not used.
  */
 public interface BookingItemRepository extends JpaRepository<BookingItem, UUID> {
 
@@ -18,23 +21,25 @@ public interface BookingItemRepository extends JpaRepository<BookingItem, UUID> 
      * @param bookingId the id of a booking
      * @return the booking's rooms
      */
+    @EntityGraph(attributePaths = "cancellation")
     List<BookingItem> findAllByBooking_BookingId(UUID bookingId);
 
     /**
      * @param bookingId the id of a booking
      * @return the booking's rooms, by check-in, then room number
      */
+    @EntityGraph(attributePaths = "cancellation")
     List<BookingItem> findAllByBooking_BookingIdOrderByFromTimeAscRoomNumberAsc(UUID bookingId);
 
     /**
-     * Loads the rooms of several bookings in one query. The booking is fetched
-     * in the same query (it is one row per room, not a collection), so the rooms
-     * can be grouped by booking without loading each booking separately.
+     * Loads the rooms of several bookings in one query. They can be grouped by
+     * booking without loading the bookings: the booking's id is read from its
+     * unloaded reference.
      *
      * @param bookingIds the ids of the bookings
      * @return the rooms of all those bookings
      */
-    @EntityGraph(attributePaths = "booking")
+    @EntityGraph(attributePaths = "cancellation")
     List<BookingItem> findAllByBooking_BookingIdIn(Collection<UUID> bookingIds);
 
     /**
@@ -44,5 +49,6 @@ public interface BookingItemRepository extends JpaRepository<BookingItem, UUID> 
      * @param bookingId the id of the booking
      * @return the room, or empty if the booking has no room with this id
      */
+    @EntityGraph(attributePaths = "cancellation")
     Optional<BookingItem> findByItemIdAndBooking_BookingId(UUID itemId, UUID bookingId);
 }

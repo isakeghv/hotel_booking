@@ -19,8 +19,6 @@ import com.example.bookingserviceproject.model.BookingItem;
 import com.example.bookingserviceproject.repository.BookingAddonRepository;
 import com.example.bookingserviceproject.repository.BookingItemRepository;
 import com.example.bookingserviceproject.repository.BookingRepository;
-import com.example.bookingserviceproject.repository.CancelledAddonRepository;
-import com.example.bookingserviceproject.repository.CancelledItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -57,8 +55,6 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final BookingItemRepository bookingItemRepository;
     private final BookingAddonRepository bookingAddonRepository;
-    private final CancelledItemRepository cancelledItemRepository;
-    private final CancelledAddonRepository cancelledAddonRepository;
     private final BookingMapper bookingMapper;
     private final InventoryClient inventoryClient;
     private final MyBookingsResMapper myBookingsResMapper;
@@ -69,24 +65,19 @@ public class BookingService {
      *
      * @param bookingRepository      the bookings
      * @param bookingItemRepository  the booked rooms
-     * @param bookingAddonRepository   the extras on booked rooms
-     * @param cancelledItemRepository  the cancelled rooms
-     * @param cancelledAddonRepository the cancelled extras
-     * @param bookingMapper            mapper from a cart to the entities
-     * @param inventoryClient          client for the inventory-service, which has the room types' images
-     * @param myBookingsResMapper      mapper from bookings to their overviews
-     * @param bookingResMapper         mapper from a booking to its response
+     * @param bookingAddonRepository the extras on booked rooms
+     * @param bookingMapper          mapper from a cart to the entities
+     * @param inventoryClient        client for the inventory-service, which has the room types' images
+     * @param myBookingsResMapper    mapper from bookings to their overviews
+     * @param bookingResMapper       mapper from a booking to its response
      */
     public BookingService(BookingRepository bookingRepository, BookingItemRepository bookingItemRepository,
-                          BookingAddonRepository bookingAddonRepository, CancelledItemRepository cancelledItemRepository,
-                          CancelledAddonRepository cancelledAddonRepository, BookingMapper bookingMapper,
+                          BookingAddonRepository bookingAddonRepository, BookingMapper bookingMapper,
                           InventoryClient inventoryClient, MyBookingsResMapper myBookingsResMapper,
                           BookingResMapper bookingResMapper){
         this.bookingRepository = bookingRepository;
         this.bookingItemRepository = bookingItemRepository;
         this.bookingAddonRepository = bookingAddonRepository;
-        this.cancelledItemRepository = cancelledItemRepository;
-        this.cancelledAddonRepository = cancelledAddonRepository;
         this.bookingMapper = bookingMapper;
         this.inventoryClient = inventoryClient;
         this.myBookingsResMapper = myBookingsResMapper;
@@ -118,18 +109,18 @@ public class BookingService {
                 .map(addon -> bookingMapper.toAddon(addon, booking, itemsById.get(addon.itemId())))
                 .toList());
 
-        // A new booking has no cancellations
-        return new BookingDetails(booking, items, addons, List.of(), List.of());
+        // A new booking has no cancellations: each entity's cancellation is null
+        return new BookingDetails(booking, items, addons);
     }
 
     /**
-     * Loads a booking with its rooms, extras and cancellations, one query per table.
+     * Loads a booking with its rooms and extras, each with its cancellation: three queries.
      *
      * @param bookingId the id of the booking
      * @return the booking with everything that belongs to it, or empty if there is no such booking
      */
     public Optional<BookingDetails> findDetails(UUID bookingId){
-        return bookingRepository.findById(bookingId).map(this::loadDetails);
+        return bookingRepository.findByBookingId(bookingId).map(this::loadDetails);
     }
 
     /**
@@ -151,27 +142,25 @@ public class BookingService {
     }
 
     /**
-     * Loads everything that belongs to a booking, one query per table. Each
-     * query fetches what the mappers read from it (e.g. an extra's room), so no
+     * Loads the rooms and extras of a booking, one query each. Each query
+     * fetches the cancellations with them, which is all the mappers read, so no
      * transaction has to stay open, e.g. while inventory is called afterwards.
      *
-     * @param booking the booking
-     * @return the booking with its rooms, extras and cancellations
+     * @param booking the booking, loaded with its cancellation
+     * @return the booking with its rooms and extras
      */
     private BookingDetails loadDetails(Booking booking){
         UUID bookingId = booking.getBookingId();
         return new BookingDetails(
                 booking,
                 bookingItemRepository.findAllByBooking_BookingId(bookingId),
-                bookingAddonRepository.findAllByBooking_BookingId(bookingId),
-                cancelledItemRepository.findAllByBooking_BookingId(bookingId),
-                cancelledAddonRepository.findAllByBooking_BookingId(bookingId));
+                bookingAddonRepository.findAllByBooking_BookingId(bookingId));
     }
 
     /**
      * Returns one page of the user's booking overviews, in three lists of at
      * most 10: upcoming, previous and cancelled. Loads the bookings (one query
-     * per list), the rooms of all of them (one query), and their images (one
+     * per list), the rooms of all of them with their cancellations (one query), and their images (one
      * call to inventory). If inventory cannot be reached, the overviews are
      * returned without images.
      *
@@ -184,11 +173,11 @@ public class BookingService {
         LocalDateTime now = LocalDateTime.now();
 
         List<Booking> upcoming = bookingRepository
-                .findByUserIdAndCancelledFalseAndStartTimeGreaterThanEqualOrderByStartTimeAscBookingIdAsc(userId, now, pageable);
+                .findByUserIdAndCancellation_IsNullAndStartTimeGreaterThanEqualOrderByStartTimeAscBookingIdAsc(userId, now, pageable);
         List<Booking> previous = bookingRepository
-                .findByUserIdAndCancelledFalseAndStartTimeLessThanOrderByStartTimeDescBookingIdAsc(userId, now, pageable);
+                .findByUserIdAndCancellation_IsNullAndStartTimeLessThanOrderByStartTimeDescBookingIdAsc(userId, now, pageable);
         List<Booking> cancelled = bookingRepository
-                .findByUserIdAndCancelledTrueOrderByStartTimeDescBookingIdAsc(userId, pageable);
+                .findByUserIdAndCancellation_IsNotNullOrderByStartTimeDescBookingIdAsc(userId, pageable);
 
         Set<UUID> bookingIds = Stream.of(upcoming, previous, cancelled)
                 .flatMap(List::stream)
@@ -214,8 +203,8 @@ public class BookingService {
     }
 
     /**
-     * Loads the active rooms of several bookings, one query for the rooms and
-     * one for the cancelled rooms. A room is active if it was not cancelled on
+     * Loads the active rooms of several bookings, in one query, with each
+     * room's own cancellation. A room is active if it was not cancelled on
      * its own. A booking cancelled as a whole keeps the rooms it had when it was
      * cancelled (the umbrella adds no rows).
      * <p>
@@ -231,14 +220,11 @@ public class BookingService {
 
         Map<UUID, List<BookingItem>> roomsByBooking = bookingItemRepository.findAllByBooking_BookingIdIn(bookingIds).stream()
                 .collect(Collectors.groupingBy(item -> item.getBooking().getBookingId()));
-        Set<UUID> cancelledItemIds = cancelledItemRepository.findAllByBooking_BookingIdIn(bookingIds).stream()
-                .map(cancelled -> cancelled.getItem().getItemId())
-                .collect(Collectors.toSet());
 
         return roomsByBooking.entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, entry -> {
                     List<BookingItem> active = entry.getValue().stream()
-                            .filter(item -> !cancelledItemIds.contains(item.getItemId()))
+                            .filter(item -> !item.isCancelledOnItsOwn())
                             .toList();
                     return active.isEmpty() ? entry.getValue() : active;
                 }));

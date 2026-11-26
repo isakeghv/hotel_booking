@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -29,7 +30,7 @@ public class CancelledAddon {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID cancellationId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "addon_id", nullable = false, unique = true)
     private BookingAddon addon;
 
@@ -59,6 +60,7 @@ public class CancelledAddon {
      */
     public CancelledAddon(BookingAddon addon, Booking booking, Instant cancelledAt, CancelledBy cancelledBy){
         this.addon = addon;
+        addon.setCancellation(this);
         this.booking = booking;
         this.cancelledAt = cancelledAt;
         this.cancelledBy = cancelledBy;

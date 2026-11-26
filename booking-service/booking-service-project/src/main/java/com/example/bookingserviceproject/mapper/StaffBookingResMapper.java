@@ -10,16 +10,17 @@ import com.example.bookingserviceproject.model.BookingAddon;
 import com.example.bookingserviceproject.model.BookingDetails;
 import com.example.bookingserviceproject.model.BookingItem;
 import com.example.bookingserviceproject.model.CancelledAddon;
+import com.example.bookingserviceproject.model.CancelledBooking;
 import com.example.bookingserviceproject.model.CancelledBy;
 import com.example.bookingserviceproject.model.CancelledItem;
 import com.example.bookingserviceproject.utils.RefundUtils;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -31,6 +32,9 @@ import java.util.stream.Collectors;
  * and left out of the totals. An extra on such a room is too. Cancelling the
  * whole booking does not change the totals, so staff can still see what the
  * booking was worth.
+ * <p>
+ * <b>Who and when:</b> a room or extra shows its own cancellation. Without one,
+ * an extra shows its room's, and a room shows the booking's (the umbrella).
  */
 @Component
 public class StaffBookingResMapper {
@@ -46,9 +50,26 @@ public class StaffBookingResMapper {
     }
 
     /**
+     * Who cancelled something and when, taken from the cancellation that covers it.
+     *
+     * @param by who cancelled, or null if nothing covers it
+     * @param at when it was cancelled, or null if nothing covers it
+     */
+    private record Cancellation(CancelledBy by, Instant at) {
+        static final Cancellation NONE = new Cancellation(null, null);
+
+        /**
+         * @return true if a cancellation covers it
+         */
+        boolean isPresent(){
+            return by != null;
+        }
+    }
+
+    /**
      * Builds the response for a booking. The rooms and extras keep the order they are given in.
      *
-     * @param details          the booking, its rooms (sorted), extras (sorted) and cancellations
+     * @param details          the booking, its rooms (sorted) and extras (sorted), each with its cancellation
      * @param user             the user's basic information, or null if the user-service could not be asked
      * @param variants         the variants by variant id. A missing variant gets {@code includes} empty
      * @param imagesByRoomType the primary images by room type id. A missing one gets an image with null fields
@@ -61,18 +82,16 @@ public class StaffBookingResMapper {
         // Grouping keeps the extras' order (by name) within each room
         Map<UUID, List<BookingAddon>> addonsByItem = details.addons().stream()
                 .collect(Collectors.groupingBy(addon -> addon.getItem().getItemId()));
-        Map<UUID, CancelledItem> cancelledItems = details.cancelledItems().stream()
-                .collect(Collectors.toMap(cancelled -> cancelled.getItem().getItemId(), Function.identity()));
-        Map<UUID, CancelledAddon> cancelledAddons = details.cancelledAddons().stream()
-                .collect(Collectors.toMap(cancelled -> cancelled.getAddon().getAddonId(), Function.identity()));
+        CancelledBooking cancelledBooking = booking.getCancellation();
+        Cancellation bookingCancellation = cancelledBooking == null ? Cancellation.NONE
+                : new Cancellation(cancelledBooking.getCancelledBy(), cancelledBooking.getCancelledAt());
 
         List<StaffBookingResponse.Item> items = details.items().stream()
                 .map(item -> toItem(
                         booking,
+                        bookingCancellation,
                         item,
-                        cancelledItems.get(item.getItemId()),
                         addonsByItem.getOrDefault(item.getItemId(), List.of()),
-                        cancelledAddons,
                         variants.get(item.getVariantId()),
                         imagesByRoomType.get(item.getRoomTypeId())))
                 .toList();
@@ -86,46 +105,38 @@ public class StaffBookingResMapper {
                 booking.getNights(),
                 booking.getCurrency(),
                 items.stream().mapToInt(StaffBookingResponse.Item::total).sum(),
-                booking.isCancelled(),
+                bookingCancellation.isPresent(),
+                bookingCancellation.by(),
+                bookingCancellation.at(),
                 items);
     }
 
     /**
      * Builds the response for one booked room, with its extras and total.
      *
-     * @param booking         the booking the room belongs to
-     * @param item            the booked room
-     * @param cancelledItem   the room's own cancellation, or null if it was not cancelled on its own
-     * @param addons          the room's extras, sorted
-     * @param cancelledAddons the booking's own extra cancellations, by addon id
-     * @param variant         the room's variant from inventory, or null if it was not found or could not be fetched
-     * @param image           the room type's primary image, or null if there is none or it could not be fetched
+     * @param booking             the booking the room belongs to
+     * @param bookingCancellation who cancelled the booking and when, or {@link Cancellation#NONE}
+     * @param item                the booked room, with its own cancellation
+     * @param addons              the room's extras, sorted, each with its own cancellation
+     * @param variant             the room's variant from inventory, or null if it was not found or could not be fetched
+     * @param image               the room type's primary image, or null if there is none or it could not be fetched
      * @return the response object
      */
-    private StaffBookingResponse.Item toItem(Booking booking, BookingItem item, CancelledItem cancelledItem,
-                                             List<BookingAddon> addons, Map<UUID, CancelledAddon> cancelledAddons,
-                                             InventoryVariant variant, InventoryPrimaryImage image){
-        // A cancelled booking is an umbrella: its rooms count as cancelled, without anyone recorded as cancelling them
-        boolean cancelled = booking.isCancelled() || cancelledItem != null;
-        CancelledBy cancelledBy = cancelledItem == null ? null : cancelledItem.getCancelledBy();
+    private StaffBookingResponse.Item toItem(Booking booking, Cancellation bookingCancellation, BookingItem item,
+                                             List<BookingAddon> addons, InventoryVariant variant, InventoryPrimaryImage image){
+        CancelledItem cancelledItem = item.getCancellation();
+        Cancellation roomCancellation = cancelledItem == null ? bookingCancellation
+                : new Cancellation(cancelledItem.getCancelledBy(), cancelledItem.getCancelledAt());
         boolean refunded = cancelledItem != null && RefundUtils.isRefunded(cancelledItem.getCancelledAt(), booking.getStartTime());
 
         int total = refunded ? 0 : item.getPrice();
         List<StaffBookingResponse.Extra> extras = new ArrayList<>(addons.size());
         for (BookingAddon addon : addons){
-            CancelledAddon cancelledAddon = cancelledAddons.get(addon.getAddonId());
-            // An extra on a room cancelled on its own is cancelled with it, by whoever cancelled the room, at the room's time
+            CancelledAddon cancelledAddon = addon.getCancellation();
             boolean extraRefunded = refunded
                     || cancelledAddon != null && RefundUtils.isRefunded(cancelledAddon.getCancelledAt(), booking.getStartTime());
             if (!extraRefunded) total += addon.getPrice();
-
-            extras.add(new StaffBookingResponse.Extra(
-                    addon.getExtraId(),
-                    addon.getName(),
-                    addon.getAmount(),
-                    addon.getPrice(),
-                    cancelled || cancelledAddon != null,
-                    cancelledAddon != null ? cancelledAddon.getCancelledBy() : cancelledBy));
+            extras.add(toExtra(addon, roomCancellation));
         }
 
         return new StaffBookingResponse.Item(
@@ -140,11 +151,33 @@ public class StaffBookingResMapper {
                 item.getNights(),
                 item.getPrice(),
                 total,
-                cancelled,
-                cancelledBy,
+                roomCancellation.isPresent(),
+                roomCancellation.by(),
+                roomCancellation.at(),
                 item.isCheckedIn(),
                 item.isCheckedOut(),
                 List.copyOf(extras));
+    }
+
+    /**
+     * Builds the response for one extra on a booked room.
+     *
+     * @param addon            the extra, with its own cancellation
+     * @param roomCancellation who cancelled its room and when (on its own, or with the booking), or {@link Cancellation#NONE}
+     * @return the response object
+     */
+    private StaffBookingResponse.Extra toExtra(BookingAddon addon, Cancellation roomCancellation){
+        CancelledAddon cancelledAddon = addon.getCancellation();
+        Cancellation extraCancellation = cancelledAddon == null ? roomCancellation
+                : new Cancellation(cancelledAddon.getCancelledBy(), cancelledAddon.getCancelledAt());
+        return new StaffBookingResponse.Extra(
+                addon.getExtraId(),
+                addon.getName(),
+                addon.getAmount(),
+                addon.getPrice(),
+                extraCancellation.isPresent(),
+                extraCancellation.by(),
+                extraCancellation.at());
     }
 
     /**
