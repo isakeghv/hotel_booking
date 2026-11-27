@@ -32,7 +32,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -188,7 +187,7 @@ public class CancellationService {
         Booking booking = lockMyBooking(userId, bookingId, "Booking not found");
 
         // 2. Can it be cancelled?
-        checkCanBeCancelled(booking);
+        CancellationRules.checkCanBeCancelled(booking);
         BookingDetails details = loadDetails(booking);
 
         // 3-4. Cancel, and tell the payment-service
@@ -261,7 +260,7 @@ public class CancellationService {
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("Room not found"));
 
-        checkCanBeCancelled(booking);
+        CancellationRules.checkCanBeCancelled(booking);
         if (item.isCancelledOnItsOwn()) throw new ConflictException("This room is already cancelled");
 
         // Its extras are cancelled with it (no rows of their own), so the amount includes those still active
@@ -304,7 +303,7 @@ public class CancellationService {
         BookingAddon addon = bookingAddonRepository.findByItem_ItemIdAndExtraId(itemId, extraId)
                 .orElseThrow(() -> new NotFoundException("Extra not found"));
 
-        checkCanBeCancelled(booking);
+        CancellationRules.checkCanBeCancelled(booking);
         // A cancelled room's extras are cancelled with it
         if (item.isCancelledOnItsOwn()) throw new ConflictException("This room is already cancelled");
         if (addon.isCancelledOnItsOwn()) throw new ConflictException("This extra is already cancelled");
@@ -369,19 +368,6 @@ public class CancellationService {
     private Booking lockMyBooking(UUID userId, UUID bookingId, String notFoundMessage){
         return bookingRepository.findLockedByBookingIdAndUserId(bookingId, userId)
                 .orElseThrow(() -> new NotFoundException(notFoundMessage));
-    }
-
-    /**
-     * Only upcoming, active bookings (and their rooms and extras) can be cancelled.
-     *
-     * @param booking the booking
-     * @throws ConflictException if it is already cancelled, or has started
-     */
-    private void checkCanBeCancelled(Booking booking){
-        if (booking.isCancelled()) throw new ConflictException("This booking is already cancelled");
-        if (booking.getStartTime().isBefore(LocalDateTime.now())){
-            throw new ConflictException("This booking has already started, and can no longer be cancelled");
-        }
     }
 
     /**
