@@ -8,6 +8,7 @@ Create a .env in current folder, and add:
 - SPRING_DATASOURCE_PASSWORD=[booking-db password]
 - SPRING_KAFKA_BOOTSTRAP_SERVERS=[kafka:port]
 - INVENTORY_BASE_URL=[url-to-inventory-service:port]
+- USER_BASE_URL=[url-to-user-service:port]
 - PAYMENT_BASE_URL=[url-to-payment-service:port]
 ```
 
