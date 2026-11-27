@@ -7,13 +7,13 @@ import com.example.bookingserviceproject.model.BookingItem;
 import java.time.LocalDateTime;
 
 /**
- * When a booked room can be checked in. Only the rules: the check-in itself is
- * done by {@code CheckInService}. Checked in order, so only the first broken
- * rule is reported.
+ * When a booked room can be checked in or out. Only the rules: the
+ * registration itself is done by {@code RegistrationService}. Each method
+ * checks in order, so only the first broken rule is reported.
  */
-public final class CheckInRules {
+public final class RegistrationRules {
 
-    private CheckInRules(){}
+    private RegistrationRules(){}
 
     /**
      * A room can be checked in once, if neither it nor its booking is
@@ -34,4 +34,18 @@ public final class CheckInRules {
         if (!now.isBefore(checkOutDayStart)) throw new ConflictException("It is too late to check in to this room");
     }
 
+    /**
+     * A room can be checked out once, after it was checked in. No cancellation
+     * check: a cancelled room cannot be checked in, so it cannot get here.
+     *
+     * @param item the room
+     * @throws ConflictException if it is not checked in, or already checked out
+     */
+    public static void checkCanCheckOut(BookingItem item){
+        if (!item.isCheckedIn()) throw new ConflictException("This room is not checked in");
+        if (item.isCheckedOut()) throw new ConflictException("This room is already checked out");
+        // TODO: Known and intended for now: a guest can be checked out at any time, also after the room's
+        //  check-out time, at no extra cost. A charge for overstaying (by hours late) is planned for later
+        //  (booking_notes.md, item 25)
+    }
 }

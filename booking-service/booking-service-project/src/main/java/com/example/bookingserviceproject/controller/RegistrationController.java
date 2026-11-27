@@ -1,6 +1,6 @@
 package com.example.bookingserviceproject.controller;
 
-import com.example.bookingserviceproject.service.CheckInService;
+import com.example.bookingserviceproject.service.RegistrationService;
 import com.example.bookingserviceproject.utils.ClientResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -12,21 +12,21 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 /**
- * REST controller for checking guests in to booked rooms. Only staff
+ * REST controller for checking guests in to and out of booked rooms. Only staff
  * (level 1-3) get here: access is checked by the gateway.
  */
 @RestController
 @RequestMapping("/booking")
-public class CheckInController {
-    private final CheckInService checkInService;
+public class RegistrationController {
+    private final RegistrationService registrationService;
 
     /**
      * Creates the controller with the service it delegates to.
      *
-     * @param checkInService service that checks guests in
+     * @param registrationService service that registers guests checking in and out
      */
-    public CheckInController(CheckInService checkInService){
-        this.checkInService = checkInService;
+    public RegistrationController(RegistrationService registrationService){
+        this.registrationService = registrationService;
     }
 
     /**
@@ -42,8 +42,23 @@ public class CheckInController {
             @PathVariable UUID itemId,
             @RequestHeader("X-User-Id") UUID staffId
     ){
-        checkInService.checkIn(itemId);
+        registrationService.checkIn(itemId);
         return ClientResponse.noContent();
     }
 
+    /**
+     * Checks the guest out of a booked room, once, at any time after check-in.
+     *
+     * @param itemId  the id of the room
+     * @param staffId the staff member, from the gateway. Required, not stored
+     * @return a 204 response without a body
+     */
+    @PatchMapping("/items/{itemId}/check-out")
+    public ResponseEntity<Void> checkOut(
+            @PathVariable UUID itemId,
+            @RequestHeader("X-User-Id") UUID staffId
+    ){
+        registrationService.checkOut(itemId);
+        return ClientResponse.noContent();
+    }
 }

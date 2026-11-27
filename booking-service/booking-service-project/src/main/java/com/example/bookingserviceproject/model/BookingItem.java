@@ -158,10 +158,17 @@ public class BookingItem extends AssignedIdEntity {
     }
 
     /**
-     * Marks the guest as checked in. The rules for when this is allowed are in {@code CheckInRules}.
+     * Marks the guest as checked in. The rules for when this is allowed are in {@code RegistrationRules}.
      */
     public void checkIn(){
         this.checkedIn = true;
+    }
+
+    /**
+     * Marks the guest as checked out. The rules for when this is allowed are in {@code RegistrationRules}.
+     */
+    public void checkOut(){
+        this.checkedOut = true;
     }
 
     /**

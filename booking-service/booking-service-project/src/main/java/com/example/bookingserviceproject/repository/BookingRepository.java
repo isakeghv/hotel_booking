@@ -31,6 +31,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     // The locking queries' timeout: 0 means FOR UPDATE NOWAIT, so a second request fails at once instead of waiting
     String LOCK_TIMEOUT_HINT = "jakarta.persistence.lock.timeout";
     String NO_WAIT = "0";
+    // The answer when the lock is refused: a cancellation, check-in or check-out of the booking is running right now
+    String BOOKING_BEING_CHANGED = "This booking is being changed right now. Please wait and try again later";
 
     /**
      * Finds a booking only if it belongs to the user, so a booking that does
