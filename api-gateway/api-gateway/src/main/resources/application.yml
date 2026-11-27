@@ -196,3 +196,12 @@ gateway:
     - path: /booking/users/{userId}/bookings
       methods: [GET]
       allowed-levels: [1, 2, 3]
+    - path: /booking/items/{itemId}/check-in
+      methods: [PATCH]
+      allowed-levels: [1, 2, 3]
+    - path: /booking/items/{itemId}/check-out
+      methods: [PATCH]
+      allowed-levels: [1, 2, 3]
+    - path: /booking/bookings/{bookingId}/cancel
+      methods: [POST]
+      allowed-levels: [1, 2, 3]
