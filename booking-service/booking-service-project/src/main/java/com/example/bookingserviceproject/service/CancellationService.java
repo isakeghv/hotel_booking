@@ -1,6 +1,7 @@
 package com.example.bookingserviceproject.service;
 
 import com.example.bookingserviceproject.dto.event.AddonCancelledPaymentEvent;
+import com.example.bookingserviceproject.dto.event.BookingCancelledPaymentEvent;
 import com.example.bookingserviceproject.dto.event.ItemCancelledPaymentEvent;
 import com.example.bookingserviceproject.exception.ConflictException;
 import com.example.bookingserviceproject.exception.EventPublishException;
@@ -68,7 +69,7 @@ public class CancellationService {
      * @param cancelledAddonRepository   the cancelled extras
      * @param cancelledBookingRepository the bookings cancelled as a whole
      * @param paymentEventPublisher      sends the events the payment-service listens to
-     * @param paymentEventMapper         builds the payment event for a booking cancelled as a whole
+     * @param paymentEventMapper         builds the events the payment-service listens to
      * @param inventoryEventPublisher    sends the events the inventory-service listens to
      * @param transactionManager         runs the cancellation in one transaction, ended inside this class
      */
@@ -236,7 +237,8 @@ public class CancellationService {
         cancelledBookingRepository.flush();
 
         // 4. Tell the payment-service, waiting for Kafka. If this throws, the cancellation is rolled back
-        paymentEventPublisher.bookingCancelled(paymentEventMapper.toBookingCancelled(cancellation, amount));
+        BookingCancelledPaymentEvent paymentEvent = paymentEventMapper.toBookingCancelled(cancellation, amount);
+        paymentEventPublisher.bookingCancelled(paymentEvent);
 
         return details.items().stream().map(BookingItem::getItemId).toList();
     }
@@ -270,7 +272,8 @@ public class CancellationService {
 
         // The room, the booking (if it was the last room) and the event all get the same time
         Instant cancelledAt = Instant.now();
-        cancelledItemRepository.save(new CancelledItem(item, booking, cancelledAt, CancelledBy.CUSTOMER));
+        CancelledItem cancellation = new CancelledItem(item, booking, cancelledAt, CancelledBy.CUSTOMER);
+        cancelledItemRepository.save(cancellation);
         if (lastActiveRoom) cancelledBookingRepository.save(CancelledBooking.byCustomer(booking, cancelledAt));
         // Write it to the database now, so a database problem shows before the payment-service is told.
         // The UNIQUE item_id (and booking_id) is a second guard against cancelling the same room (or booking) twice.
@@ -278,8 +281,8 @@ public class CancellationService {
         cancelledItemRepository.flush();
 
         // Always this one event, also for the last room: it covers the room and its extras
-        paymentEventPublisher.itemCancelled(new ItemCancelledPaymentEvent(
-                bookingId, itemId, userId, amount, booking.getStartTime(), cancelledAt, false));
+        ItemCancelledPaymentEvent paymentEvent = paymentEventMapper.toItemCancelled(cancellation, amount);
+        paymentEventPublisher.itemCancelled(paymentEvent);
         return null;
     }
 
@@ -308,14 +311,14 @@ public class CancellationService {
         if (item.isCancelledOnItsOwn()) throw new ConflictException("This room is already cancelled");
         if (addon.isCancelledOnItsOwn()) throw new ConflictException("This extra is already cancelled");
 
-        Instant cancelledAt = Instant.now();
-        cancelledAddonRepository.save(new CancelledAddon(addon, booking, cancelledAt, CancelledBy.CUSTOMER));
+        CancelledAddon cancellation = new CancelledAddon(addon, booking, Instant.now(), CancelledBy.CUSTOMER);
+        cancelledAddonRepository.save(cancellation);
         // Write it to the database now, so a database problem shows before the payment-service is told.
         // The UNIQUE addon_id is a second guard against cancelling the same extra twice
         cancelledAddonRepository.flush();
 
-        paymentEventPublisher.addonCancelled(new AddonCancelledPaymentEvent(
-                bookingId, addon.getAddonId(), userId, addon.getPrice(), booking.getStartTime(), cancelledAt, false));
+        AddonCancelledPaymentEvent paymentEvent = paymentEventMapper.toAddonCancelled(cancellation);
+        paymentEventPublisher.addonCancelled(paymentEvent);
         return null;
     }
 
