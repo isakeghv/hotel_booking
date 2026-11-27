@@ -22,6 +22,11 @@ services:
     env_file:
       - ./booking-db/.env
 
+  payment-db:
+    image: 'postgres:latest'
+    env_file:
+      - ./payment-db/.env
+
 
   kafka:
     image: apache/kafka:latest
@@ -58,6 +63,9 @@ services:
   booking-cache:
     image: 'redis:latest'
 
+  payment-cache:
+    image: 'redis:latest'
+
   inventory-service:
     build: ./inventory-service/inventory-service-project
     env_file:
@@ -89,6 +97,17 @@ services:
       - kafka
       - booking-cache
 
+  payment-service:
+    build: ./payment-service/payment-service-project
+    env_file:
+      - ./payment-service/payment-service-project/.env
+    expose:
+      - "3005"
+    depends_on:
+      - payment-db
+      - kafka
+      - payment-cache
+
   
   gateway-ratelimit-cache:
     image: 'redis:latest'
@@ -107,5 +126,6 @@ services:
       - user-service
       - inventory-service
       - image-service
+      - payment-service
       - gateway-ratelimit-cache
       - gateway-blocklist-cache
