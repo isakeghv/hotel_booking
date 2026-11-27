@@ -339,8 +339,8 @@ public class CancellationService {
         try {
             return transactionTemplate.execute(status -> work.get());
         } catch (PessimisticLockingFailureException e){
-            // Another request holds the lock: it is cancelling something on this booking right now. Refused at once
-            throw new ConflictException("This booking is already being cancelled");
+            // Another request holds the lock: a cancellation or a check-in on this booking right now. Refused at once
+            throw new ConflictException("This booking is being changed right now. Please wait and try again later");
         } catch (EventPublishException e){
             log.error("The {} of booking {} (cancelled by {}) was not cancelled: the payment-service could not be told", what, bookingId, cancelledById, e);
             throw new ServiceUnavailableException("The " + what + " could not be cancelled right now. Please try again later");

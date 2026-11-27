@@ -158,6 +158,13 @@ public class BookingItem extends AssignedIdEntity {
     }
 
     /**
+     * Marks the guest as checked in. The rules for when this is allowed are in {@code CheckInRules}.
+     */
+    public void checkIn(){
+        this.checkedIn = true;
+    }
+
+    /**
      * @return the room's own cancellation, or null if it was not cancelled on its own
      */
     public CancelledItem getCancellation(){

@@ -43,6 +43,15 @@ public interface BookingItemRepository extends JpaRepository<BookingItem, UUID> 
     List<BookingItem> findAllByBooking_BookingIdIn(Collection<UUID> bookingIds);
 
     /**
+     * Finds one room, with its own cancellation. Used instead of {@code findById}, which takes no entity graph.
+     *
+     * @param itemId the id of the room
+     * @return the room, or empty if there is no room with this id
+     */
+    @EntityGraph(attributePaths = "cancellation")
+    Optional<BookingItem> findByItemId(UUID itemId);
+
+    /**
      * Finds a room only if it belongs to the booking.
      *
      * @param itemId    the id of the room
