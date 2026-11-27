@@ -37,6 +37,16 @@ public record BookingDetails(
     }
 
     /**
+     * Whether a guest has checked in to a room that is still active. A guest
+     * may check in early, before the booking's start time.
+     *
+     * @return true if a room that is not cancelled on its own is checked in
+     */
+    public boolean hasCheckedInGuest(){
+        return activeItems().stream().anyMatch(BookingItem::isCheckedIn);
+    }
+
+    /**
      * The price of one room and its extras that are not cancelled on their own.
      * Extras on the room count as cancelled when the room is, so this is what
      * cancelling the room takes away.

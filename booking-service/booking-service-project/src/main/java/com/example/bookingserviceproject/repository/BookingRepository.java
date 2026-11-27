@@ -28,6 +28,9 @@ import java.util.UUID;
  * filtered in the database with {@code Cancellation_IsNull} / {@code Cancellation_IsNotNull}.
  */
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
+    // The locking queries' timeout: 0 means FOR UPDATE NOWAIT, so a second request fails at once instead of waiting
+    String LOCK_TIMEOUT_HINT = "jakarta.persistence.lock.timeout";
+    String NO_WAIT = "0";
 
     /**
      * Finds a booking only if it belongs to the user, so a booking that does
@@ -64,8 +67,20 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
      * @return the locked booking, or empty if the user has no booking with this id
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "0"))
+    @QueryHints(@QueryHint(name = LOCK_TIMEOUT_HINT, value = NO_WAIT))
     Optional<Booking> findLockedByBookingIdAndUserId(UUID bookingId, UUID userId);
+
+    /**
+     * Finds any booking, for staff, and locks its row the same way as
+     * {@link #findLockedByBookingIdAndUserId}, without the owner check. Must be
+     * called inside a transaction. No entity graph, for the same reason.
+     *
+     * @param bookingId the id of the booking
+     * @return the locked booking, or empty if there is no booking with this id
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = LOCK_TIMEOUT_HINT, value = NO_WAIT))
+    Optional<Booking> findLockedByBookingId(UUID bookingId);
 
     /**
      * The user's upcoming bookings: not cancelled, starting now or later.

@@ -1,12 +1,12 @@
 package com.example.bookingserviceproject.service;
 
 import com.example.bookingserviceproject.dto.event.AddonCancelledPaymentEvent;
-import com.example.bookingserviceproject.dto.event.BookingCancelledPaymentEvent;
 import com.example.bookingserviceproject.dto.event.ItemCancelledPaymentEvent;
 import com.example.bookingserviceproject.exception.ConflictException;
 import com.example.bookingserviceproject.exception.EventPublishException;
 import com.example.bookingserviceproject.exception.NotFoundException;
 import com.example.bookingserviceproject.exception.ServiceUnavailableException;
+import com.example.bookingserviceproject.mapper.PaymentEventMapper;
 import com.example.bookingserviceproject.messaging.InventoryEventPublisher;
 import com.example.bookingserviceproject.messaging.PaymentEventPublisher;
 import com.example.bookingserviceproject.model.Booking;
@@ -23,6 +23,7 @@ import com.example.bookingserviceproject.repository.BookingRepository;
 import com.example.bookingserviceproject.repository.CancelledAddonRepository;
 import com.example.bookingserviceproject.repository.CancelledBookingRepository;
 import com.example.bookingserviceproject.repository.CancelledItemRepository;
+import com.example.bookingserviceproject.utils.CancellationRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -54,6 +55,7 @@ public class CancellationService {
     private final CancelledAddonRepository cancelledAddonRepository;
     private final CancelledBookingRepository cancelledBookingRepository;
     private final PaymentEventPublisher paymentEventPublisher;
+    private final PaymentEventMapper paymentEventMapper;
     private final InventoryEventPublisher inventoryEventPublisher;
     private final TransactionTemplate transactionTemplate;
 
@@ -67,6 +69,7 @@ public class CancellationService {
      * @param cancelledAddonRepository   the cancelled extras
      * @param cancelledBookingRepository the bookings cancelled as a whole
      * @param paymentEventPublisher      sends the events the payment-service listens to
+     * @param paymentEventMapper         builds the payment event for a booking cancelled as a whole
      * @param inventoryEventPublisher    sends the events the inventory-service listens to
      * @param transactionManager         runs the cancellation in one transaction, ended inside this class
      */
@@ -74,8 +77,8 @@ public class CancellationService {
                                BookingAddonRepository bookingAddonRepository, CancelledItemRepository cancelledItemRepository,
                                CancelledAddonRepository cancelledAddonRepository,
                                CancelledBookingRepository cancelledBookingRepository,
-                               PaymentEventPublisher paymentEventPublisher, InventoryEventPublisher inventoryEventPublisher,
-                               PlatformTransactionManager transactionManager){
+                               PaymentEventPublisher paymentEventPublisher, PaymentEventMapper paymentEventMapper,
+                               InventoryEventPublisher inventoryEventPublisher, PlatformTransactionManager transactionManager){
         this.bookingRepository = bookingRepository;
         this.bookingItemRepository = bookingItemRepository;
         this.bookingAddonRepository = bookingAddonRepository;
@@ -83,6 +86,7 @@ public class CancellationService {
         this.cancelledAddonRepository = cancelledAddonRepository;
         this.cancelledBookingRepository = cancelledBookingRepository;
         this.paymentEventPublisher = paymentEventPublisher;
+        this.paymentEventMapper = paymentEventMapper;
         this.inventoryEventPublisher = inventoryEventPublisher;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
@@ -106,6 +110,27 @@ public class CancellationService {
         // 6. After the commit, without waiting. A failure is only logged: the rooms stay blocked in inventory until fixed
         inventoryEventPublisher.bookingCancelled(bookingId, itemIds);
         log.info("Booking {} cancelled by user {}", bookingId, userId);
+    }
+
+    /**
+     * Cancels any booking, for staff. The same flow as {@link #cancelMyBooking},
+     * without the owner check, and also refused when a guest has checked in to
+     * an active room. The payment event's user is the customer who booked.
+     *
+     * @param staffId              the id of the staff member who cancels
+     * @param bookingId            the id of the booking
+     * @param ignoreRefundDeadline true to have it refunded regardless of the refund deadline
+     * @throws NotFoundException           if there is no booking with this id
+     * @throws ConflictException           if it is already cancelled, being cancelled right now, has started,
+     *                                     or a guest has checked in
+     * @throws ServiceUnavailableException if the payment-service could not be told, so nothing was cancelled
+     */
+    public void cancelBookingAsStaff(UUID staffId, UUID bookingId, boolean ignoreRefundDeadline){
+        List<UUID> itemIds = inCancellationTransaction("booking", bookingId, staffId,
+                () -> cancelBookingAsStaffInTransaction(staffId, bookingId, ignoreRefundDeadline));
+
+        // After the commit, without waiting, as for the customer. Deliberately not logged: the CancelledBooking row records the staff member
+        inventoryEventPublisher.bookingCancelled(bookingId, itemIds);
     }
 
     /**
@@ -164,22 +189,57 @@ public class CancellationService {
 
         // 2. Can it be cancelled?
         checkCanBeCancelled(booking);
-        // Rooms or extras cancelled earlier are not refunded again: only what is still active
         BookingDetails details = loadDetails(booking);
-        int amount = details.activeAmount();
-        List<UUID> itemIds = details.items().stream().map(BookingItem::getItemId).toList();
 
-        // 3. Cancel, and write it to the database now, so a database problem shows before the payment-service is told.
+        // 3-4. Cancel, and tell the payment-service
+        return cancelWholeBooking(details, CancelledBooking.byCustomer(booking, Instant.now()));
+    }
+
+    /**
+     * The staff's steps 1-4 of cancelling a whole booking, inside the
+     * transaction, like {@link #cancelBookingInTransaction}.
+     *
+     * @param staffId              the id of the staff member who cancels
+     * @param bookingId            the id of the booking
+     * @param ignoreRefundDeadline true to have it refunded regardless of the refund deadline
+     * @return the ids of the booking's rooms, for inventory
+     */
+    private List<UUID> cancelBookingAsStaffInTransaction(UUID staffId, UUID bookingId, boolean ignoreRefundDeadline){
+        // 1. Lock any booking without waiting: also refuses a customer cancelling the same booking right now
+        Booking booking = bookingRepository.findLockedByBookingId(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking not found"));
+
+        // 2. Can it be cancelled? The cheap checks first: the checked-in check needs the rooms
+        CancellationRules.checkCanBeCancelled(booking);
+        BookingDetails details = loadDetails(booking);
+        CancellationRules.checkNoGuestCheckedIn(details);
+
+        // 3-4. Cancel, and tell the payment-service
+        return cancelWholeBooking(details, CancelledBooking.byStaff(booking, Instant.now(), staffId, ignoreRefundDeadline));
+    }
+
+    /**
+     * Steps 3-4 of cancelling a whole booking, the same for the customer and
+     * staff: saves the cancellation and tells the payment-service. Must run
+     * inside the transaction, after the booking was locked and checked.
+     *
+     * @param details      the booking with its rooms and extras
+     * @param cancellation the booking's cancellation, not saved yet
+     * @return the ids of the booking's rooms, for inventory
+     */
+    private List<UUID> cancelWholeBooking(BookingDetails details, CancelledBooking cancellation){
+        // Rooms or extras cancelled earlier are not refunded again: only what is still active
+        int amount = details.activeAmount();
+
+        // 3. Write it to the database now, so a database problem shows before the payment-service is told.
         // The UNIQUE booking_id is a second guard against cancelling the same booking twice
-        Instant cancelledAt = Instant.now();
-        cancelledBookingRepository.save(CancelledBooking.byCustomer(booking, cancelledAt));
+        cancelledBookingRepository.save(cancellation);
         cancelledBookingRepository.flush();
 
         // 4. Tell the payment-service, waiting for Kafka. If this throws, the cancellation is rolled back
-        paymentEventPublisher.bookingCancelled(new BookingCancelledPaymentEvent(
-                bookingId, userId, amount, booking.getStartTime(), cancelledAt, false));
+        paymentEventPublisher.bookingCancelled(paymentEventMapper.toBookingCancelled(cancellation, amount));
 
-        return itemIds;
+        return details.items().stream().map(BookingItem::getItemId).toList();
     }
 
     /**
@@ -264,23 +324,23 @@ public class CancellationService {
      * Runs a cancellation in one transaction, and turns its failures into
      * errors the user understands. An exception rolls everything back.
      *
-     * @param what      what is cancelled, for the error message, e.g. "booking" or "room"
-     * @param bookingId the id of the booking, for the logs
-     * @param userId    the id of the user, for the logs
-     * @param work      the cancellation
-     * @param <T>       the type of its result
+     * @param what          what is cancelled, for the error message, e.g. "booking" or "room"
+     * @param bookingId     the id of the booking, for the logs
+     * @param cancelledById the id of who cancels (the customer, or staff), for the logs
+     * @param work          the cancellation
+     * @param <T>           the type of its result
      * @return the result of the cancellation
      * @throws ConflictException           if another request is cancelling something on this booking right now
      * @throws ServiceUnavailableException if the payment-service could not be told
      */
-    private <T> T inCancellationTransaction(String what, UUID bookingId, UUID userId, Supplier<T> work){
+    private <T> T inCancellationTransaction(String what, UUID bookingId, UUID cancelledById, Supplier<T> work){
         try {
             return transactionTemplate.execute(status -> work.get());
         } catch (PessimisticLockingFailureException e){
             // Another request holds the lock: it is cancelling something on this booking right now. Refused at once
             throw new ConflictException("This booking is already being cancelled");
         } catch (EventPublishException e){
-            log.error("The {} of booking {} (user {}) was not cancelled: the payment-service could not be told", what, bookingId, userId, e);
+            log.error("The {} of booking {} (cancelled by {}) was not cancelled: the payment-service could not be told", what, bookingId, cancelledById, e);
             throw new ServiceUnavailableException("The " + what + " could not be cancelled right now. Please try again later");
         }
     }

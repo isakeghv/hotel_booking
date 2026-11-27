@@ -4,13 +4,17 @@ import com.example.bookingserviceproject.dto.response.Envelopes;
 import com.example.bookingserviceproject.dto.response.StaffBookingOverview;
 import com.example.bookingserviceproject.dto.response.StaffBookingResponse;
 import com.example.bookingserviceproject.dto.response.UserBookingsResponse;
+import com.example.bookingserviceproject.service.CancellationService;
 import com.example.bookingserviceproject.service.StaffBookingService;
 import com.example.bookingserviceproject.utils.ClientResponse;
+import com.example.bookingserviceproject.utils.RefundUtils;
 import jakarta.validation.constraints.Min;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,21 +24,24 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * REST controller for the staff's views of bookings. Only staff (level 1-3)
- * get here: access is checked by the gateway.
+ * REST controller for the staff's views of bookings, and cancelling any
+ * booking. Only staff (level 1-3) get here: access is checked by the gateway.
  */
 @RestController
 @RequestMapping("/booking")
 public class StaffBookingController {
     private final StaffBookingService staffBookingService;
+    private final CancellationService cancellationService;
 
     /**
-     * Creates the controller with the service it delegates to.
+     * Creates the controller with the services it delegates to.
      *
      * @param staffBookingService service for the staff's views of bookings
+     * @param cancellationService service that cancels bookings
      */
-    public StaffBookingController(StaffBookingService staffBookingService){
+    public StaffBookingController(StaffBookingService staffBookingService, CancellationService cancellationService){
         this.staffBookingService = staffBookingService;
+        this.cancellationService = cancellationService;
     }
 
     /**
@@ -84,5 +91,24 @@ public class StaffBookingController {
             @RequestParam(defaultValue = "1") @Min(value = 1, message = "Page must be 1 or higher") int page
     ){
         return ClientResponse.ok(staffBookingService.getUserBookings(userId, page));
+    }
+
+    /**
+     * Cancels any upcoming booking as a whole, unless a guest has checked in.
+     * The payment-service decides the refund for the customer who booked.
+     *
+     * @param bookingId            the id of the booking
+     * @param ignoreRefundDeadline true to have it refunded regardless of the refund deadline ({@link RefundUtils#REFUND_DEADLINE}). Default false
+     * @param staffId              the staff member who cancels, from the gateway
+     * @return a 204 response without a body
+     */
+    @PostMapping("/bookings/{bookingId}/cancel")
+    public ResponseEntity<Void> cancelBooking(
+            @PathVariable UUID bookingId,
+            @RequestParam(defaultValue = "false") boolean ignoreRefundDeadline,
+            @RequestHeader("X-User-Id") UUID staffId
+    ){
+        cancellationService.cancelBookingAsStaff(staffId, bookingId, ignoreRefundDeadline);
+        return ClientResponse.noContent();
     }
 }

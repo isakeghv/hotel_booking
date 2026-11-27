@@ -13,6 +13,7 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -46,7 +47,7 @@ public class CancelledBooking {
     // The staff member who cancelled. Null when the customer cancelled
     private UUID cancelledByStaffId;
 
-    // True when staff cancelled with ignoreRefundDeadline=true. Always false for customers
+    // True when staff cancelled with ignoreRefundDeadline=true (sent to the payment-service as ignoreRefundDeadline). Always false for customers
     @Column(nullable = false)
     private boolean refundDeadlineIgnored;
 
@@ -74,6 +75,21 @@ public class CancelledBooking {
      */
     public static CancelledBooking byCustomer(Booking booking, Instant cancelledAt){
         return new CancelledBooking(booking, cancelledAt, CancelledBy.CUSTOMER, null, false);
+    }
+
+    /**
+     * Creates the cancellation of a booking by staff. The id is created when it is saved.
+     *
+     * @param booking               the cancelled booking
+     * @param cancelledAt           when it was cancelled
+     * @param staffId               the staff member who cancelled it
+     * @param refundDeadlineIgnored true if staff chose to have it refunded regardless of the refund deadline
+     * @return the cancellation
+     */
+    public static CancelledBooking byStaff(Booking booking, Instant cancelledAt, UUID staffId, boolean refundDeadlineIgnored){
+        // The column allows null (for customers), so a missing staff member would otherwise be stored silently
+        Objects.requireNonNull(staffId, "staffId");
+        return new CancelledBooking(booking, cancelledAt, CancelledBy.STAFF, staffId, refundDeadlineIgnored);
     }
 
     public UUID getCancellationId(){
