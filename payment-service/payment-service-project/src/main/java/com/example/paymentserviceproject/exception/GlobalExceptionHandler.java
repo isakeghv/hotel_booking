@@ -1,12 +1,17 @@
 package com.example.paymentserviceproject.exception;
 
 import com.example.paymentserviceproject.dto.FieldError;
+import com.example.paymentserviceproject.dto.response.ErrorMessageResponse;
+import com.example.paymentserviceproject.dto.response.FieldErrorsResponse;
 import com.example.paymentserviceproject.utils.ClientResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
+import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -20,9 +25,7 @@ import tools.jackson.databind.exc.InvalidFormatException;
 import tools.jackson.databind.exc.MismatchedInputException;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Translates exceptions thrown by controllers and services into JSON error responses.
@@ -30,6 +33,9 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    // The database or Redis failed. The caller is not told more
+    private static final String PAYMENT_TEMPORARILY_UNAVAILABLE = "The payment could not be processed right now";
+    private static final String PAYMENT_FAILED_UNEXPECTEDLY = "The payment could not be processed";
 
     /**
      * Handles request bodies that fail Bean Validation.
@@ -38,15 +44,13 @@ public class GlobalExceptionHandler {
      * @return a 400 response with the list of field errors under the key {@code err}
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, List<FieldError>>> handleValidation(MethodArgumentNotValidException ex){
-        List<FieldError> errs = new ArrayList<>();
-        assert ex.getBindingResult() != null;
-        ex.getBindingResult().getFieldErrors()
-                .forEach(err -> errs.add(new FieldError(
-                        err.getField(), err.getDefaultMessage()
-                )));
-
-        return ResponseEntity.badRequest().body(Map.of("err", errs));
+    public ResponseEntity<FieldErrorsResponse> handleValidation(MethodArgumentNotValidException ex){
+        // Only the field's name and the generic message: never the rejected value, which may be card data
+        List<FieldError> fieldErrors = ex.getBindingResult().getFieldErrors()
+                .stream()
+                .map(springFieldError -> new FieldError(springFieldError.getField(), springFieldError.getDefaultMessage()))
+                .toList();
+        return ClientResponse.invalidFields(fieldErrors);
     }
 
     /**
@@ -57,14 +61,16 @@ public class GlobalExceptionHandler {
      * @return a 400 response with the list of errors under the key {@code err}, the same shape as an invalid body
      */
     @ExceptionHandler(HandlerMethodValidationException.class)
-    public ResponseEntity<Map<String, List<FieldError>>> handleParameterValidation(HandlerMethodValidationException ex){
-        List<FieldError> errs = new ArrayList<>();
-        ex.getParameterValidationResults().forEach(result -> result.getResolvableErrors()
-                .forEach(err -> errs.add(new FieldError(
-                        result.getMethodParameter().getParameterName(), err.getDefaultMessage()
-                ))));
-
-        return ResponseEntity.badRequest().body(Map.of("err", errs));
+    public ResponseEntity<FieldErrorsResponse> handleParameterValidation(HandlerMethodValidationException ex){
+        List<FieldError> fieldErrors = new ArrayList<>();
+        for (ParameterValidationResult validationResult : ex.getParameterValidationResults()){
+            String parameterName = validationResult.getMethodParameter().getParameterName();
+            for (MessageSourceResolvable resolvableError : validationResult.getResolvableErrors()){
+                FieldError fieldError = new FieldError(parameterName, resolvableError.getDefaultMessage());
+                fieldErrors.add(fieldError);
+            }
+        }
+        return ClientResponse.invalidFields(fieldErrors);
     }
 
     /**
@@ -74,31 +80,52 @@ public class GlobalExceptionHandler {
      * @return a 404 response with a generic not found message under the key {@code err}
      */
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<Map<String, String>> handleNotFound(NoResourceFoundException ex){
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("err", "Requested resource not found"));
+    public ResponseEntity<ErrorMessageResponse> handleNotFound(NoResourceFoundException ex){
+        return ClientResponse.notFound("Requested resource not found");
     }
 
     /**
      * Handles request bodies that cannot be read. Distinguishes a field with the wrong data type, a missing required field, and any other malformed JSON.
      *
      * @param ex the exception thrown when the body could not be parsed
-     * @return a 400 response describing the problem
+     * @return a 400 response describing the problem under the key {@code err}
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public  ResponseEntity<Map<String, String>> handleBadJson(HttpMessageNotReadableException ex){
-        Map<String, String> err = new HashMap<>();
-        if (ex.getCause() instanceof InvalidFormatException ife && !ife.getPath().isEmpty()){
-            String field = ife.getPath().getFirst().getPropertyName();
-            String dataType = ife.getTargetType().getSimpleName();
-            err.put("err", "Field '" + field + "' must be valid " + dataType);
-
-        } else if (ex.getCause() instanceof MismatchedInputException mie && !mie.getPath().isEmpty()) {
-            String field = mie.getPath().getFirst().getPropertyName();
-            err.put(field, "Field '" + field + "' is required.");
+    public ResponseEntity<ErrorMessageResponse> handleBadJson(HttpMessageNotReadableException ex){
+        String errorMessage;
+        if (ex.getCause() instanceof InvalidFormatException invalidFormat && !invalidFormat.getPath().isEmpty()){
+            String fieldName = invalidFormat.getPath().getFirst().getPropertyName();
+            String dataType = invalidFormat.getTargetType().getSimpleName();
+            errorMessage = "Field '" + fieldName + "' must be valid " + dataType;
+        } else if (ex.getCause() instanceof MismatchedInputException mismatchedInput && !mismatchedInput.getPath().isEmpty()) {
+            String fieldName = mismatchedInput.getPath().getFirst().getPropertyName();
+            errorMessage = "Field '" + fieldName + "' is required.";
         } else{
-            err.put("err", "Malformed json request body");
+            errorMessage = "Malformed json request body";
         }
-        return ResponseEntity.badRequest().body(err);
+        return ClientResponse.badRequest(errorMessage);
+    }
+
+    /**
+     * Handles {@link InvalidCardException}: a well-formed card that failed a card check.
+     *
+     * @param ex the thrown exception
+     * @return a 400 response with the generic message
+     */
+    @ExceptionHandler(InvalidCardException.class)
+    public ResponseEntity<ErrorMessageResponse> handleInvalidCard(InvalidCardException ex){
+        return ClientResponse.badRequest(ex.getMessage());
+    }
+
+    /**
+     * Handles {@link CardDeclinedException}.
+     *
+     * @param ex the thrown exception
+     * @return a 402 response with the generic message
+     */
+    @ExceptionHandler(CardDeclinedException.class)
+    public ResponseEntity<ErrorMessageResponse> handleCardDeclined(CardDeclinedException ex){
+        return ClientResponse.paymentRequired(ex.getMessage());
     }
 
     /**
@@ -108,8 +135,24 @@ public class GlobalExceptionHandler {
      * @return a 409 response with the exception message
      */
     @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<Map<String, String>> handleConflictException(ConflictException e){
+    public ResponseEntity<ErrorMessageResponse> handleConflictException(ConflictException e){
         return ClientResponse.conflict(e.getMessage());
+    }
+
+    /**
+     * Handles the database or Redis failing, including the database being down
+     * when a transaction starts. Before the charge (taking the lock, saving the
+     * pending payment) nothing was charged. After the charge (recording its
+     * outcome, or the database refusing a second success for the booking) the
+     * card may have been charged, and the pending payment is the record of it.
+     *
+     * @param ex the thrown exception
+     * @return a 503 response with a generic message
+     */
+    @ExceptionHandler({DataAccessException.class, CannotCreateTransactionException.class})
+    public ResponseEntity<ErrorMessageResponse> handleStorageFailure(RuntimeException ex){
+        log.error("Payment storage failed (database or Redis); if this was after the charge, the payment row stays PENDING", ex);
+        return ClientResponse.serviceUnavailable(PAYMENT_TEMPORARILY_UNAVAILABLE);
     }
 
     /**
@@ -119,7 +162,7 @@ public class GlobalExceptionHandler {
      * @return a 500 response with the exception message
      */
     @ExceptionHandler(InternalServerException.class)
-    public ResponseEntity<Map<String, String>> handleInternalServerException(InternalServerException e){
+    public ResponseEntity<ErrorMessageResponse> handleInternalServerException(InternalServerException e){
         return ClientResponse.internalServerErr(e.getMessage());
     }
 
@@ -130,7 +173,7 @@ public class GlobalExceptionHandler {
      * @return a 404 response with the exception message
      */
     @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleNotFoundException(NotFoundException e){
+    public ResponseEntity<ErrorMessageResponse> handleNotFoundException(NotFoundException e){
         return ClientResponse.notFound(e.getMessage());
     }
 
@@ -141,7 +184,7 @@ public class GlobalExceptionHandler {
      * @return a 403 response with the exception message
      */
     @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<Map<String, String>> handleUnauthorizedException(UnauthorizedException e){
+    public ResponseEntity<ErrorMessageResponse> handleUnauthorizedException(UnauthorizedException e){
         return ClientResponse.unAuthorized(e.getMessage());
     }
 
@@ -152,7 +195,7 @@ public class GlobalExceptionHandler {
      * @return a 401 response with the exception message
      */
     @ExceptionHandler(UnauthenticatedException.class)
-    public ResponseEntity<Map<String, String>> handleUnauthenticatedException(UnauthenticatedException e){
+    public ResponseEntity<ErrorMessageResponse> handleUnauthenticatedException(UnauthenticatedException e){
         return ClientResponse.unAuthenticated(e.getMessage());
     }
 
@@ -163,7 +206,7 @@ public class GlobalExceptionHandler {
      * @return a 503 response with the exception message
      */
     @ExceptionHandler(ServiceUnavailableException.class)
-    public ResponseEntity<Map<String, String>> handleServiceUnavailableException(ServiceUnavailableException e){
+    public ResponseEntity<ErrorMessageResponse> handleServiceUnavailableException(ServiceUnavailableException e){
         return ClientResponse.serviceUnavailable(e.getMessage());
     }
 
@@ -174,7 +217,7 @@ public class GlobalExceptionHandler {
      * @return a response with the other service's status and message
      */
     @ExceptionHandler(PassThroughException.class)
-    public ResponseEntity<Map<String, String>> handlePassThroughException(PassThroughException e){
+    public ResponseEntity<ErrorMessageResponse> handlePassThroughException(PassThroughException e){
         return ClientResponse.status(e.getStatus(), e.getMessage());
     }
 
@@ -186,7 +229,7 @@ public class GlobalExceptionHandler {
      * @return a 401 response if {@code X-User-Id} is missing, otherwise a 400 response
      */
     @ExceptionHandler(MissingRequestHeaderException.class)
-    public ResponseEntity<Map<String, String>> handleMissingHeader(MissingRequestHeaderException ex){
+    public ResponseEntity<ErrorMessageResponse> handleMissingHeader(MissingRequestHeaderException ex){
         if ("X-User-Id".equalsIgnoreCase(ex.getHeaderName())) return ClientResponse.unAuthenticated("You must be signed in");
         return ClientResponse.badRequest("Header '" + ex.getHeaderName() + "' is required");
     }
@@ -198,7 +241,7 @@ public class GlobalExceptionHandler {
      * @return a 400 response naming the missing parameter
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<Map<String, String>> handleMissingParameter(MissingServletRequestParameterException ex){
+    public ResponseEntity<ErrorMessageResponse> handleMissingParameter(MissingServletRequestParameterException ex){
         return ClientResponse.badRequest("'" + ex.getParameterName() + "' is required");
     }
 
@@ -210,7 +253,7 @@ public class GlobalExceptionHandler {
      * @return a 400 response naming the invalid value
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex){
+    public ResponseEntity<ErrorMessageResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex){
         return ClientResponse.badRequest("'" + ex.getName() + "' has an invalid value");
     }
 
@@ -223,12 +266,12 @@ public class GlobalExceptionHandler {
      * @return a response with Spring's status for its own errors, otherwise a 500 response
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, String>> handleUnexpected(Exception ex){
+    public ResponseEntity<ErrorMessageResponse> handleUnexpected(Exception ex){
         if (ex instanceof ErrorResponse errorResponse){
             String detail = errorResponse.getBody().getDetail();
             return ClientResponse.status(errorResponse.getStatusCode(), detail != null ? detail : "The request could not be completed");
         }
         log.error("Unexpected error", ex);
-        return ClientResponse.internalServerErr("Something went wrong. Please try again");
+        return ClientResponse.internalServerErr(PAYMENT_FAILED_UNEXPECTEDLY);
     }
 }

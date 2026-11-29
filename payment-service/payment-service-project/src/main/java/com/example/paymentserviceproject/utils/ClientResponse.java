@@ -1,25 +1,24 @@
 package com.example.paymentserviceproject.utils;
 
+import com.example.paymentserviceproject.dto.FieldError;
+import com.example.paymentserviceproject.dto.response.ErrorMessageResponse;
+import com.example.paymentserviceproject.dto.response.FieldErrorsResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 
-import java.util.Map;
+import java.util.List;
 
 /**
  * Factory methods for building JSON responses with a consistent shape. Successful responses use the
- * typed bodies in {@link com.example.bookingserviceproject.dto.response.Envelopes}, and error responses
- * use the key {@code err}.
+ * typed bodies in {@link com.example.paymentserviceproject.dto.response.Envelopes}. Error responses use
+ * {@link ErrorMessageResponse} ({@code {"err": "..."}}), or {@link FieldErrorsResponse} for validation errors.
  */
 public class ClientResponse {
 
-    private static <T> Map<String, T> resMap(String key, T value){
-        return Map.of(key, value);
-    }
-
     /**
      * Builds a 200 response with the given body, one of the records in
-     * {@link com.example.bookingserviceproject.dto.response.Envelopes}.
+     * {@link com.example.paymentserviceproject.dto.response.Envelopes}.
      *
      * @param body the response body
      * @param <T> the type of the body
@@ -31,7 +30,7 @@ public class ClientResponse {
 
     /**
      * Builds a 201 response with the given body, one of the records in
-     * {@link com.example.bookingserviceproject.dto.response.Envelopes}.
+     * {@link com.example.paymentserviceproject.dto.response.Envelopes}.
      *
      * @param body the response body
      * @param <T> the type of the body
@@ -51,48 +50,70 @@ public class ClientResponse {
     }
 
     /**
-     * Builds a 503 response with an error message in the body under the key {@code err}.
+     * Builds a response with the given status and an error message in the body under the key {@code err}.
+     * Every single-message error method uses it.
      *
-     * @param value the error message
-     * @return a 503 response with the error as body
+     * @param status the status of the response
+     * @param message the error message
+     * @return a response with the status and the error as body
      */
-    public static ResponseEntity<Map<String, String>> serviceUnavailable(String value){
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(resMap("err", value));
+    public static ResponseEntity<ErrorMessageResponse> status(HttpStatusCode status, String message){
+        ErrorMessageResponse errorBody = new ErrorMessageResponse(message);
+        return ResponseEntity.status(status).body(errorBody);
     }
 
     /**
-     * Builds a response with the given status and an error message in the body under the key {@code err}.
-     * Used to pass on another service's refusal unchanged.
+     * Builds a 400 response with the list of fields that failed validation under the key {@code err}.
      *
-     * @param status the status of the response
-     * @param value the error message
-     * @return a response with the status and the error as body
+     * @param fieldErrors the fields that failed validation
+     * @return a 400 response with the field errors as body
      */
-    public static ResponseEntity<Map<String, String>> status(HttpStatusCode status, String value){
-        return ResponseEntity.status(status).body(resMap("err", value));
+    public static ResponseEntity<FieldErrorsResponse> invalidFields(List<FieldError> fieldErrors){
+        FieldErrorsResponse fieldErrorsBody = new FieldErrorsResponse(fieldErrors);
+        return ResponseEntity.badRequest().body(fieldErrorsBody);
     }
 
-    public static ResponseEntity<Map<String, String>> unAuthorized(String value){
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(resMap("err", value));
+    public static ResponseEntity<ErrorMessageResponse> badRequest(String message){
+        return status(HttpStatus.BAD_REQUEST, message);
     }
 
-    public static ResponseEntity<Map<String, String>> unAuthenticated(String value){
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(resMap("err", value));
+    /**
+     * Builds a 402 response, used when a card was declined.
+     *
+     * @param message the error message
+     * @return a 402 response with the error as body
+     */
+    public static ResponseEntity<ErrorMessageResponse> paymentRequired(String message){
+        return status(HttpStatus.PAYMENT_REQUIRED, message);
     }
 
-    public static ResponseEntity<Map<String, String>> conflict(String value){
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(resMap("err", value));
+    public static ResponseEntity<ErrorMessageResponse> unAuthenticated(String message){
+        return status(HttpStatus.UNAUTHORIZED, message);
     }
 
-    public static ResponseEntity<Map<String, String>> notFound(String value){
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(resMap("err", value));
+    public static ResponseEntity<ErrorMessageResponse> unAuthorized(String message){
+        return status(HttpStatus.FORBIDDEN, message);
     }
 
-    public static ResponseEntity<Map<String, String>> internalServerErr(String value){
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(resMap("err", value));
+    public static ResponseEntity<ErrorMessageResponse> notFound(String message){
+        return status(HttpStatus.NOT_FOUND, message);
     }
 
-    public static <T> ResponseEntity<Map<String, T>> badRequest(T value){
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(resMap("err", value));
+    public static ResponseEntity<ErrorMessageResponse> conflict(String message){
+        return status(HttpStatus.CONFLICT, message);
+    }
+
+    public static ResponseEntity<ErrorMessageResponse> internalServerErr(String message){
+        return status(HttpStatus.INTERNAL_SERVER_ERROR, message);
+    }
+
+    /**
+     * Builds a 503 response with an error message in the body under the key {@code err}.
+     *
+     * @param message the error message
+     * @return a 503 response with the error as body
+     */
+    public static ResponseEntity<ErrorMessageResponse> serviceUnavailable(String message){
+        return status(HttpStatus.SERVICE_UNAVAILABLE, message);
     }
 }
