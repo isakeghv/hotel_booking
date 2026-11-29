@@ -8,9 +8,7 @@ import com.example.bookingserviceproject.exception.PaymentUnavailableException;
 import java.util.UUID;
 
 /**
- * Calls to the payment-service. A placeholder is used until the payment-service
- * exists, and the real client replaces it without changing the code that uses it.
- * See payment-service-notes.md for what the payment-service must do.
+ * Calls to the payment-service.
  */
 public interface PaymentClient {
 
@@ -24,7 +22,8 @@ public interface PaymentClient {
      * @param currency  the currency
      * @param card      the card to pay with. Never logged or stored
      * @return the successful payment
-     * @throws PassThroughException        if the payment is refused: 402 declined, 400 invalid card, 409 already in progress
+     * @throws PassThroughException        if the payment is refused: 402 declined, 400 invalid card,
+     *                                     409 already in progress or already paid with a different amount
      * @throws PaymentUnavailableException if the payment-service does not answer in time, or fails
      */
     PaymentResult charge(UUID userId, UUID bookingId, int amount, String currency, CardDetails card);

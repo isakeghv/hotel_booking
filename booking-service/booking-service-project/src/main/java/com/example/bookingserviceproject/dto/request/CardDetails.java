@@ -1,5 +1,6 @@
 package com.example.bookingserviceproject.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -51,6 +52,8 @@ public record CardDetails(
      *
      * @return true if the card has not expired, or if the expiry is missing or invalid
      */
+    // Not a field of the card: kept out of the JSON sent to the payment-service
+    @JsonIgnore
     @AssertTrue(message = "The card has expired")
     public boolean isNotExpired(){
         // If expiry month/year is missing, or month is less than 1 or more than 12, 
