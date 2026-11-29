@@ -1,6 +1,7 @@
 package com.example.paymentserviceproject.processor;
 
 import com.example.paymentserviceproject.dto.request.CardDetails;
+import com.example.paymentserviceproject.model.Payment;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -33,6 +34,21 @@ public class SimulatedCardProcessor {
         if (cardNumber.equals(SLOW_CARD_NUMBER)) simulateSlowProvider();
         if (DECLINING_CARD_NUMBERS.contains(cardNumber)) return ChargeOutcome.DECLINED;
         return ChargeOutcome.APPROVED;
+    }
+
+    /**
+     * Refunds an amount of a payment. Used by every kind of refund, so it only
+     * takes what any refund needs. A real provider refunds against the payment's
+     * id; no card data is needed. Its errors (e.g. the provider cannot be reached)
+     * would be thrown from here, so the event is retried.
+     *
+     * @param payment      the payment to refund
+     * @param refundAmount the amount to give back, never more than the payment charged
+     * @return whether the provider approved or declined the refund
+     */
+    public RefundOutcome refund(Payment payment, int refundAmount){
+        // Placeholder for a real provider's refund call: the simulation always approves and moves no money
+        return RefundOutcome.APPROVED;
     }
 
     private static void simulateSlowProvider(){

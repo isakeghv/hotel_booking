@@ -14,8 +14,6 @@ import com.example.paymentserviceproject.processor.ChargeOutcome;
 import com.example.paymentserviceproject.processor.SimulatedCardProcessor;
 import com.example.paymentserviceproject.repository.PaymentRepository;
 import com.example.paymentserviceproject.utils.CardRules;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
@@ -37,7 +35,6 @@ import java.util.UUID;
 @Service
 public class ChargeService {
 
-    private static final Logger log = LoggerFactory.getLogger(ChargeService.class);
     private static final String PAYMENT_IN_PROGRESS = "Payment already in progress";
     private static final String PAID_WITH_DIFFERENT_AMOUNT = "This booking was already paid with a different amount";
 
@@ -80,7 +77,7 @@ public class ChargeService {
         try {
             return chargeWhileLocked(chargeRequest);
         } finally {
-            releaseLock(bookingId, lockToken);
+            paymentLock.release(bookingId, lockToken);
         }
     }
 
@@ -133,14 +130,5 @@ public class ChargeService {
         Payment recordedPayment = paymentRepository.saveAndFlush(savedPendingPayment);
         Envelopes.PaymentResult newPaymentResult = PaymentMapper.toPaymentResult(recordedPayment);
         return ChargeResult.forNewCharge(newPaymentResult);
-    }
-
-    private void releaseLock(UUID bookingId, String lockToken){
-        try {
-            paymentLock.release(bookingId, lockToken);
-        } catch (DataAccessException ex){
-            // The answer is already decided, and the lock expires by itself after its TTL
-            log.warn("Could not release the payment lock for booking {}", bookingId, ex);
-        }
     }
 }
