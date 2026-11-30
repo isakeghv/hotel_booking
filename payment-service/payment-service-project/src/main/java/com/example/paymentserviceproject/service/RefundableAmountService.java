@@ -39,17 +39,21 @@ public class RefundableAmountService {
      * refused once the booking is refunded (or flagged as refunded): booking
      * refunds are not counted here, and a booking refund's retry relies on this
      * amount not changing between its tries.
+     * <p>
+     * Known limit: a room whose refund was made but not recorded yet (flagged in
+     * Redis, its record failed) is not counted. A booking refund in that window
+     * can pay the room's share again (see edgecase-notes.md, 12).
      *
      * @param paidPayment the booking's successful payment
      * @return what can still be refunded; 0 or less if nothing is left
      */
     public int refundableAmountOf(Payment paidPayment){
         List<RefundedAmount> refundedRoomAmounts = itemRefundRepository.findAllByPayment(paidPayment);
-
         int refundedForRooms = RefundAmounts.totalOf(refundedRoomAmounts);
+
         List<RefundedAmount> refundedExtraAmounts = addonRefundRepository.findAllByPayment(paidPayment);
-        
         int refundedForExtras = RefundAmounts.totalOf(refundedExtraAmounts);
+
         return paidPayment.getAmount() - refundedForRooms - refundedForExtras;
     }
 }

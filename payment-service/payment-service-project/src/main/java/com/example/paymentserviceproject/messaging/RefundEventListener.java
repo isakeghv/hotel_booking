@@ -1,30 +1,42 @@
 package com.example.paymentserviceproject.messaging;
 
 import com.example.paymentserviceproject.dto.event.BookingCancelledEvent;
+import com.example.paymentserviceproject.dto.event.ItemCancelledEvent;
+import com.example.paymentserviceproject.service.ItemRefundService;
 import com.example.paymentserviceproject.service.RefundService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 /**
  * Receives the refund events from the booking-service. Only reads each event
- * and hands it to the service: no logic. An exception makes Kafka retry the
+ * and hands it to its service: no logic. An exception makes Kafka retry the
  * event (see {@link KafkaErrorConfig}).
  */
 @Component
 public class RefundEventListener {
 
-    private static final String PAYMENT_BOOKING_CANCELLED = "payment-booking-cancelled";
+    // Package-private: FailedRefundRecoverer records a failed event by its topic
+    static final String PAYMENT_BOOKING_CANCELLED = "payment-booking-cancelled";
+    static final String PAYMENT_ITEM_CANCELLED = "payment-item-cancelled";
 
-    private final EventReader eventReader;
+    private final BookingCancelledEventReader bookingCancelledEventReader;
+    private final ItemCancelledEventReader itemCancelledEventReader;
     private final RefundService refundService;
+    private final ItemRefundService itemRefundService;
 
     /**
-     * @param eventReader   reads the events' JSON text
-     * @param refundService refunds cancelled bookings
+     * @param bookingCancelledEventReader reads booking cancellations
+     * @param itemCancelledEventReader    reads room cancellations
+     * @param refundService               refunds cancelled bookings
+     * @param itemRefundService           refunds cancelled rooms
      */
-    public RefundEventListener(EventReader eventReader, RefundService refundService){
-        this.eventReader = eventReader;
+    public RefundEventListener(BookingCancelledEventReader bookingCancelledEventReader,
+                               ItemCancelledEventReader itemCancelledEventReader, RefundService refundService,
+                               ItemRefundService itemRefundService){
+        this.bookingCancelledEventReader = bookingCancelledEventReader;
+        this.itemCancelledEventReader = itemCancelledEventReader;
         this.refundService = refundService;
+        this.itemRefundService = itemRefundService;
     }
 
     /**
@@ -34,7 +46,18 @@ public class RefundEventListener {
      */
     @KafkaListener(topics = PAYMENT_BOOKING_CANCELLED)
     public void onBookingCancelled(String bookingCancelledJson){
-        BookingCancelledEvent bookingCancelledEvent = eventReader.readBookingCancelled(bookingCancelledJson);
+        BookingCancelledEvent bookingCancelledEvent = bookingCancelledEventReader.readBookingCancelled(bookingCancelledJson);
         refundService.refundCancelledBooking(bookingCancelledEvent);
+    }
+
+    /**
+     * One room (with its extras) was cancelled.
+     *
+     * @param itemCancelledJson the event's JSON text; the record's key is the bookingId
+     */
+    @KafkaListener(topics = PAYMENT_ITEM_CANCELLED)
+    public void onItemCancelled(String itemCancelledJson){
+        ItemCancelledEvent itemCancelledEvent = itemCancelledEventReader.readItemCancelled(itemCancelledJson);
+        itemRefundService.refundCancelledItem(itemCancelledEvent);
     }
 }
