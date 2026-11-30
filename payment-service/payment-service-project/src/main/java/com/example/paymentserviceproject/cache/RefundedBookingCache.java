@@ -19,7 +19,7 @@ import java.util.UUID;
 public class RefundedBookingCache {
 
     private static final Logger log = LoggerFactory.getLogger(RefundedBookingCache.class);
-    private static final String REFUNDED_KEY_PREFIX = "payment:refunded:";
+    private static final String REFUNDED_KEY_PREFIX = "payment:refunded:booking:";
     
     // Only whether the key exists matters: the value is never read and holds no data
     private static final String REFUNDED_MARKER = "1";
