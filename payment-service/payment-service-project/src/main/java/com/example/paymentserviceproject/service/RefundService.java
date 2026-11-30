@@ -25,9 +25,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Refunds a cancelled booking, at most once. Only one operation on a booking
- * runs at a time (the lock), a refund is never repeated by a retry (the
- * refunded flag), and a booking is never refunded twice (the database).
+ * Refunds a cancelled booking, at most once and never more than is left of the
+ * payment. Only one operation on a booking runs at a time (the lock), a refund
+ * is never repeated by a retry (the refunded flag), and a booking is never
+ * refunded twice (the database).
  * <p>
  * Not one transaction, like the charge: no database connection is held while
  * the refund runs. Any exception makes Kafka retry the event.
@@ -45,6 +46,7 @@ public class RefundService {
     private final RefundedBookingCache refundedBookingCache;
     private final PaymentRepository paymentRepository;
     private final BookingRefundRepository bookingRefundRepository;
+    private final RefundableAmountService refundableAmountService;
     private final SimulatedCardProcessor cardProcessor;
     private final Clock clock;
 
@@ -53,16 +55,19 @@ public class RefundService {
      * @param refundedBookingCache    remembers refunds made by earlier tries
      * @param paymentRepository       the charge attempts
      * @param bookingRefundRepository the refunded bookings
+     * @param refundableAmountService works out what is left of a payment to refund
      * @param cardProcessor           the payment provider
      * @param clock                   the clock every "now" and the server's time zone are read from
      */
     public RefundService(PaymentLock paymentLock, RefundedBookingCache refundedBookingCache,
                          PaymentRepository paymentRepository, BookingRefundRepository bookingRefundRepository,
-                         SimulatedCardProcessor cardProcessor, Clock clock){
+                         RefundableAmountService refundableAmountService, SimulatedCardProcessor cardProcessor,
+                         Clock clock){
         this.paymentLock = paymentLock;
         this.refundedBookingCache = refundedBookingCache;
         this.paymentRepository = paymentRepository;
         this.bookingRefundRepository = bookingRefundRepository;
+        this.refundableAmountService = refundableAmountService;
         this.cardProcessor = cardProcessor;
         this.clock = clock;
     }
@@ -112,9 +117,16 @@ public class RefundService {
     }
 
     private void refundPayment(BookingCancelledEvent bookingCancelledEvent, Payment paidPayment){
-        // Never more than was paid
-        int refundAmount = Math.min(bookingCancelledEvent.amount(), paidPayment.getAmount());
-        refundOnce(bookingCancelledEvent.bookingId(), paidPayment, refundAmount);
+        UUID bookingId = bookingCancelledEvent.bookingId();
+        // What is left of the payment after the rooms and extras refunded on their own
+        int refundableAmount = refundableAmountService.refundableAmountOf(paidPayment);
+        if (refundableAmount <= 0){
+            log.info("Booking {} has nothing left to refund; nothing is refunded", bookingId);
+            return;
+        }
+        // Never more than is left
+        int refundAmount = Math.min(bookingCancelledEvent.amount(), refundableAmount);
+        refundOnce(bookingId, paidPayment, refundAmount);
         saveBookingRefund(bookingCancelledEvent, paidPayment, refundAmount);
     }
 
