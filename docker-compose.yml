@@ -27,6 +27,11 @@ services:
     env_file:
       - ./payment-db/.env
 
+  notification-db:
+    image: 'postgres:latest'
+    env_file:
+      - ./notification-db/.env
+
 
   kafka:
     image: apache/kafka:latest
@@ -107,6 +112,16 @@ services:
       - payment-db
       - kafka
       - payment-cache
+
+  notification-service:
+    build: ./notification-service/notification-service-project
+    env_file:
+      - ./notification-service/notification-service-project/.env
+    expose:
+      - "3006"
+    depends_on:
+      - notification-db
+      - kafka
 
   
   gateway-ratelimit-cache:
