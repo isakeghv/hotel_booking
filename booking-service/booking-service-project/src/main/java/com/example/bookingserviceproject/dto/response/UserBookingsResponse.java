@@ -1,5 +1,6 @@
 package com.example.bookingserviceproject.dto.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 /**
@@ -11,6 +12,8 @@ import java.util.List;
  * @param bookings the user's bookings, latest start first. Empty if there are none
  */
 public record UserBookingsResponse(
+        @Schema(description = "The user")
         UserResponse user,
+        @Schema(description = "The user's bookings, latest start first. Empty if there are none")
         List<UserBookingOverview> bookings
 ) {}

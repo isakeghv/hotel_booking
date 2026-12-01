@@ -1,5 +1,6 @@
 package com.example.bookingserviceproject.dto.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -17,12 +18,19 @@ import java.util.UUID;
  * @param items     the booked rooms
  */
 public record BookingResponse(
+        @Schema(description = "The id of the booking")
         UUID bookingId,
+        @Schema(description = "The earliest check-in of the booking's rooms", example = "2026-12-05T15:00:00")
         LocalDateTime from,
+        @Schema(description = "The number of nights, from the earliest check-in to the latest check-out", example = "3")
         int nights,
+        @Schema(description = "The currency of all prices", example = "USD")
         String currency,
+        @Schema(description = "The price of the whole booking, as booked. Not changed by cancellations", example = "1040")
         int total,
+        @Schema(description = "True if the whole booking is cancelled")
         boolean cancelled,
+        @Schema(description = "The booked rooms")
         List<Item> items
 ) {
     /**
@@ -39,6 +47,7 @@ public record BookingResponse(
      * @param image      the room type's primary image. Always present
      * @param extras     the extras on the room. Always present, empty if the room has none
      */
+    @Schema(description = "A booked room, with its extras")
     public record Item(
             UUID itemId,
             UUID roomTypeId,
@@ -62,5 +71,6 @@ public record BookingResponse(
      * @param price     the price of this extra for the room, all of them together
      * @param cancelled true if this extra is cancelled
      */
+    @Schema(description = "An extra on a booked room")
     public record Extra(UUID extraId, String name, int amount, int price, boolean cancelled) {}
 }

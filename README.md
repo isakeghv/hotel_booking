@@ -17,3 +17,4 @@ This project is set up to be run with docker. Install docker if not already inst
 4. Documentation can be found at
   - [Inventory Swagger doc](http://localhost:8080/inventory/swagger-ui/index.html)
   - [Inventory kafka doc](http://localhost:8080/inventory/springwolf/asyncapi-ui.html)
+  - [Booking Swagger doc](http://localhost:8080/booking/swagger-ui/index.html)

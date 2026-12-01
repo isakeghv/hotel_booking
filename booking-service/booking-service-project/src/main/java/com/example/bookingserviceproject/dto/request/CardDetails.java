@@ -1,6 +1,7 @@
 package com.example.bookingserviceproject.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -27,23 +28,28 @@ public record CardDetails(
         @NotBlank(message = "Card number is required")
         @Pattern(regexp = "\\d{12,19}", message = "Card number must be 12 to 19 digits, without spaces")
         @LuhnCheck(message = "Card number is not valid")
+        @Schema(description = "The card number, 12-19 digits without spaces, passing the Luhn checksum", example = "4242424242424242")
         String number,
 
         // Wrapper types so a missing value is null and caught by @NotNull, instead of silently becoming 0
         @NotNull(message = "Expiry month is required")
         @Range(min = 1, max = 12, message = "Expiry month must be between 1 and 12")
+        @Schema(description = "The expiry month, 1-12", example = "12")
         Integer expiryMonth,
 
         @NotNull(message = "Expiry year is required")
         @Range(min = 2000, max = 2099, message = "Expiry year must be four digits, e.g. 2028")
+        @Schema(description = "The expiry year, four digits. The card must not have expired", example = "2028")
         Integer expiryYear,
 
         @NotBlank(message = "Security code is required")
         @Pattern(regexp = "\\d{3,4}", message = "Security code must be 3 or 4 digits")
+        @Schema(description = "The security code, 3 or 4 digits", example = "123")
         String cvc,
 
         @NotBlank(message = "Cardholder name is required")
         @Size(max = 100, message = "Cardholder name can be at most 100 characters")
+        @Schema(description = "The cardholder's name, as printed on the card. At most 100 characters", example = "Kari Nordmann")
         String holderName
 ) {
     /**

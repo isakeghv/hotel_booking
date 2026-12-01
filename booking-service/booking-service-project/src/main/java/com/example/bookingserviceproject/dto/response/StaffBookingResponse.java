@@ -2,6 +2,7 @@ package com.example.bookingserviceproject.dto.response;
 
 import com.example.bookingserviceproject.model.CancelledBy;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,17 +26,29 @@ import java.util.UUID;
  * @param items       the rooms, by check-in, then room number
  */
 public record StaffBookingResponse(
+        @Schema(description = "The id of the booking")
         UUID bookingId,
+        @Schema(description = "When the booking was made (UTC)")
         Instant bookedAt,
+        @Schema(description = "The guest who booked")
         UserResponse user,
+        @Schema(description = "The earliest check-in of the booking's rooms", example = "2026-12-05T15:00:00")
         LocalDateTime from,
+        @Schema(description = "The latest check-out of the booking's rooms", example = "2026-12-08T12:00:00")
         LocalDateTime to,
+        @Schema(description = "The number of nights, from `from` to `to`", example = "3")
         int nights,
+        @Schema(description = "The currency of the prices", example = "USD")
         String currency,
+        @Schema(description = "The sum of the rooms' totals. Not changed by cancelling the whole booking", example = "1040")
         int total,
+        @Schema(description = "True if the booking is cancelled as a whole")
         boolean cancelled,
+        @Schema(description = "Who cancelled the booking as a whole: CUSTOMER or STAFF. Null if not cancelled")
         CancelledBy cancelledBy,
+        @Schema(description = "When the booking was cancelled as a whole (UTC). Null if not cancelled")
         Instant cancelledAt,
+        @Schema(description = "The rooms, by check-in, then room number")
         List<Item> items
 ) {
     /**
@@ -59,6 +72,7 @@ public record StaffBookingResponse(
      * @param checkedOut  true if the guest has checked out
      * @param extras      the room's extras, by name
      */
+    @Schema(description = "A booked room, with its variant, extras, cancellation and check-in status")
     public record Item(
             UUID itemId,
             int roomNumber,
@@ -86,6 +100,7 @@ public record StaffBookingResponse(
      * @param variantName the variant's name, as booked
      * @param includes    the extras included with the variant, from inventory. Empty if none, or if inventory could not be asked
      */
+    @Schema(description = "The variant of a booked room, with what it includes")
     public record Variant(
             UUID variantId,
             String variantName,
@@ -99,6 +114,7 @@ public record StaffBookingResponse(
      * @param name    the name of the extra
      * @param amount  how many are included
      */
+    @Schema(description = "An extra included with a variant")
     public record Include(
             UUID extraId,
             String name,
@@ -116,6 +132,7 @@ public record StaffBookingResponse(
      * @param cancelledBy who cancelled the extra: on its own, or else its room, or else the booking. Null if not cancelled
      * @param cancelledAt when the extra was cancelled (UTC), from the same cancellation as {@code cancelledBy}. Null if not cancelled
      */
+    @Schema(description = "An extra on a booked room")
     public record Extra(
             UUID extraId,
             String name,

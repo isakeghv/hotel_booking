@@ -1,5 +1,6 @@
 package com.example.bookingserviceproject.dto.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -13,8 +14,11 @@ import java.util.UUID;
  * @param cancelled cancelled as a whole, latest start date first
  */
 public record MyBookingsResponse(
+        @Schema(description = "Not cancelled, starting now or later, soonest first")
         List<Overview> upcoming,
+        @Schema(description = "Not cancelled, started before now, most recent first")
         List<Overview> previous,
+        @Schema(description = "Cancelled as a whole, latest start first")
         List<Overview> cancelled
 ) {
     /**
@@ -28,6 +32,7 @@ public record MyBookingsResponse(
      * @param currency  the currency of the price
      * @param image     the image of the booking's first room type. Always present
      */
+    @Schema(description = "One booking in a list. Open it with its bookingId")
     public record Overview(
             UUID bookingId,
             LocalDateTime from,

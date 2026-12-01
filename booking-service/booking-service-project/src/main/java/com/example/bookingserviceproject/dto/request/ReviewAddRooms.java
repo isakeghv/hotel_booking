@@ -1,5 +1,7 @@
 package com.example.bookingserviceproject.dto.request;
 
+import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
@@ -20,18 +22,22 @@ import java.util.UUID;
  */
 public record ReviewAddRooms(
         @NotNull(message = "Variant id is required")
+        @Schema(description = "The id of the chosen variant, from the inventory-service", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")
         UUID variantId,
 
         // Wrapper type so a missing value is null and caught by @NotNull, instead of silently becoming 0
         @NotNull(message = "Amount of rooms is required")
         @Range(min = 1, max = 10, message = "Amount of rooms must be between 1 and 10")
+        @Schema(description = "The number of rooms, 1-10", example = "2")
         Integer amount,
 
         @NotNull(message = "Check-in date is required, e.g. 2026-11-05")
         @FutureOrPresent(message = "Check-in date cannot be in the past")
+        @Schema(description = "The check-in date. Not in the past", example = "2026-12-05")
         LocalDate from,
 
         @NotNull(message = "Check-out date is required, e.g. 2026-11-08")
+        @Schema(description = "The check-out date. After the check-in date, at most " + ReviewAddRooms.MAX_NIGHTS + " nights later", example = "2026-12-08")
         LocalDate to
 ) {
     public static final int MAX_NIGHTS = 30;
@@ -42,6 +48,7 @@ public record ReviewAddRooms(
      *
      * @return true if "to" is after "from", or if either is missing
      */
+    @Hidden
     @AssertTrue(message = "Check-out date must be after the check-in date")
     public boolean isValidPeriod(){
         if (from == null || to == null) return true;
@@ -54,6 +61,7 @@ public record ReviewAddRooms(
      *
      * @return true if the stay is at most {@link #MAX_NIGHTS} nights, or if either date is missing
      */
+    @Hidden
     @AssertTrue(message = "A stay cannot be longer than " + MAX_NIGHTS + " nights")
     public boolean isWithinMaxStay(){
         if (from == null || to == null) return true;

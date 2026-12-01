@@ -1,5 +1,6 @@
 package com.example.bookingserviceproject.dto.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -15,10 +16,16 @@ import java.util.UUID;
  * @param nights    the number of nights, from {@code from} to {@code to}
  */
 public record StaffBookingOverview(
+        @Schema(description = "The id of the booking, used to open it")
         UUID bookingId,
+        @Schema(description = "The guest who booked")
         UserResponse user,
+        @Schema(description = "The number of active rooms, or every room for a cancelled booking", example = "2")
         int rooms,
+        @Schema(description = "The earliest check-in of the booking's rooms", example = "2026-12-05T15:00:00")
         LocalDateTime from,
+        @Schema(description = "The latest check-out of the booking's rooms", example = "2026-12-08T12:00:00")
         LocalDateTime to,
+        @Schema(description = "The number of nights, from `from` to `to`", example = "3")
         int nights
 ) {}

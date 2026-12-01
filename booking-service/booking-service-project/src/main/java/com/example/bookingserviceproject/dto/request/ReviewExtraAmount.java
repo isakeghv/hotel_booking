@@ -1,5 +1,6 @@
 package com.example.bookingserviceproject.dto.request;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.validator.constraints.Range;
 
@@ -13,5 +14,6 @@ public record ReviewExtraAmount(
         // Wrapper type so a missing value is null and caught by @NotNull, instead of silently becoming 0
         @NotNull(message = "Amount is required")
         @Range(min = 1, max = 10, message = "Amount must be between 1 and 10")
+        @Schema(description = "How many of the extra the room should have, 1-10. Replaces the current amount", example = "1")
         Integer amount
 ) {}

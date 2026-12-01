@@ -97,6 +97,16 @@ gateway:
     - path: /inventory/springwolf/media/{file}
       methods: [ GET ]
 
+    # Swagger for the booking-service. Public for now, for browser access during development
+    - path: /booking/swagger-ui.html
+      methods: [ GET ]
+    - path: /booking/swagger-ui/{file}
+      methods: [ GET ]
+    - path: /booking/v3/api-docs
+      methods: [ GET ]
+    - path: /booking/v3/api-docs/swagger-config
+      methods: [ GET ]
+
   sign-out-paths:
     - path: /auth/signout
       methods: [POST]

@@ -1,5 +1,6 @@
 package com.example.bookingserviceproject.dto.request;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
@@ -12,5 +13,6 @@ import jakarta.validation.constraints.NotNull;
 public record ReviewConfirmBooking(
         @NotNull(message = "Card details are required")
         @Valid
+        @Schema(description = "The card to pay with. Never stored or logged")
         CardDetails card
 ) {}
