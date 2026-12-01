@@ -2,6 +2,7 @@ package com.example.userserviceproject.controller;
 
 import com.example.userserviceproject.dto.request.ReviewUserIdList;
 import com.example.userserviceproject.dto.response.BasicUserInfoResponse;
+import com.example.userserviceproject.dto.response.UserContactInfoResponse;
 import com.example.userserviceproject.service.UserService;
 import com.example.userserviceproject.utils.ClientResponse;
 import jakarta.validation.Valid;
@@ -28,6 +29,17 @@ public class UserController {
     @GetMapping("/{userId}/basic")
     public ResponseEntity<Map<String, BasicUserInfoResponse>> getUserInfo(@PathVariable UUID userId){
         BasicUserInfoResponse userResponse = userService.getBasicUserInfo(userId);
+        return ClientResponse.ok("user", userResponse);
+    }
+
+    /**
+     * Used to return the contact information of a user. Only for internal use
+     * @param userId UUID, id of the user
+     * @return the basic user information
+     */
+    @GetMapping("/{userId}/contact")
+    public ResponseEntity<Map<String, UserContactInfoResponse>> getUserContactInfo(@PathVariable UUID userId){
+        UserContactInfoResponse userResponse = userService.getUserContactInfo(userId);
         return ClientResponse.ok("user", userResponse);
     }
 

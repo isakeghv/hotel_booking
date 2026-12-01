@@ -1,10 +1,13 @@
 package com.example.userserviceproject.service;
 
 import com.example.userserviceproject.dto.response.BasicUserInfoResponse;
+import com.example.userserviceproject.dto.response.UserContactInfoResponse;
 import com.example.userserviceproject.exception.InternalServerException;
 import com.example.userserviceproject.exception.NotFoundException;
 import com.example.userserviceproject.mapper.BasicUserInfoResponseMapper;
 import java.util.stream.Collectors;
+
+import com.example.userserviceproject.mapper.UserContactInfoResponseMapper;
 import com.example.userserviceproject.model.User;
 import com.example.userserviceproject.repository.UserRepository;
 import org.springframework.dao.DataAccessException;
@@ -19,14 +22,17 @@ import java.util.UUID;
 public class UserService {
     private final UserRepository userRepository;
     private final BasicUserInfoResponseMapper basicUserInfoResponseMapper;
+    private final UserContactInfoResponseMapper userContactInfoResponseMapper;
 
     public UserService(
             UserRepository userRepository,
-            BasicUserInfoResponseMapper basicUserInfoResponseMapper
+            BasicUserInfoResponseMapper basicUserInfoResponseMapper,
+            UserContactInfoResponseMapper userContactInfoResponseMapper
 
     ){
         this.userRepository = userRepository;
         this.basicUserInfoResponseMapper = basicUserInfoResponseMapper;
+        this.userContactInfoResponseMapper = userContactInfoResponseMapper;
     }
 
     /**
@@ -45,6 +51,24 @@ public class UserService {
         }
 
         return basicUserInfoResponseMapper.toResponse(user);
+    }
+
+    /**
+     * To get user contact-information of a user
+     * @param userId UUID, id of user to find
+     * @return BasicR
+     */
+    public UserContactInfoResponse getUserContactInfo(UUID userId){
+        User user;
+        try {
+            Optional<User> optUser = userRepository.findByUserId(userId);
+            if (optUser.isEmpty()) throw new NotFoundException("user not found");
+            user = optUser.get();
+        } catch (DataAccessException e){
+            throw new InternalServerException("Internal server error");
+        }
+
+        return userContactInfoResponseMapper.toResponse(user);
     }
 
     /**
