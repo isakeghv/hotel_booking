@@ -85,19 +85,6 @@ public class HttpPaymentClient implements PaymentClient {
     }
 
     /**
-     * Not supported by the payment-service yet: it will get the event
-     * {@code payment-booking-save-failed} instead (booking_notes.md, item 26).
-     * Until then, this only logs an error, so the payment is refunded by hand.
-     *
-     * @param bookingId the bookingId of the payment
-     */
-    @Override
-    public void refundFailedBooking(UUID bookingId){
-        log.error("Booking {} could not be saved after it was paid, and the payment-service cannot be asked for a refund yet. "
-                + "It must be refunded by hand", bookingId);
-    }
-
-    /**
      * Converts an error response from the payment-service to the exception
      * thrown to the caller.
      *

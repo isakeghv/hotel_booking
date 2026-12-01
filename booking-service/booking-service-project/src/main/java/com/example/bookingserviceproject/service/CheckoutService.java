@@ -3,6 +3,7 @@ package com.example.bookingserviceproject.service;
 import com.example.bookingserviceproject.cache.BookingCart;
 import com.example.bookingserviceproject.cache.CartContents;
 import com.example.bookingserviceproject.client.PaymentClient;
+import com.example.bookingserviceproject.dto.event.BookingSaveFailedPaymentEvent;
 import com.example.bookingserviceproject.dto.inventory.InventoryPrimaryImage;
 import com.example.bookingserviceproject.dto.payment.PaymentResult;
 import com.example.bookingserviceproject.dto.request.CardDetails;
@@ -18,6 +19,7 @@ import com.example.bookingserviceproject.mapper.BookingNotificationMapper;
 import com.example.bookingserviceproject.mapper.BookingResMapper;
 import com.example.bookingserviceproject.messaging.InventoryEventPublisher;
 import com.example.bookingserviceproject.messaging.NotificationEventPublisher;
+import com.example.bookingserviceproject.messaging.PaymentEventPublisher;
 import com.example.bookingserviceproject.model.BookingDetails;
 import com.example.bookingserviceproject.model.BookingItem;
 import com.example.bookingserviceproject.utils.PriceUtils;
@@ -29,6 +31,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -61,6 +64,7 @@ public class CheckoutService {
     private final PaymentClient paymentClient;
     private final InventoryEventPublisher inventoryEventPublisher;
     private final NotificationEventPublisher notificationEventPublisher;
+    private final PaymentEventPublisher paymentEventPublisher;
     private final BookingResMapper bookingResMapper;
     private final BookingNotificationMapper bookingNotificationMapper;
 
@@ -72,17 +76,19 @@ public class CheckoutService {
      * @param paymentClient              client for the payment-service
      * @param inventoryEventPublisher    sends the events the inventory-service listens to
      * @param notificationEventPublisher sends the events the notification-service listens to
+     * @param paymentEventPublisher      sends the events the payment-service listens to
      * @param bookingResMapper           mapper from a booking to its response
      * @param bookingNotificationMapper  mapper from a booking to the confirmation email's notification
      */
     public CheckoutService(BookingCart bookingCart, BookingService bookingService, PaymentClient paymentClient,
                            InventoryEventPublisher inventoryEventPublisher, NotificationEventPublisher notificationEventPublisher,
-                           BookingResMapper bookingResMapper, BookingNotificationMapper bookingNotificationMapper){
+                           PaymentEventPublisher paymentEventPublisher, BookingResMapper bookingResMapper, BookingNotificationMapper bookingNotificationMapper){
         this.bookingCart = bookingCart;
         this.bookingService = bookingService;
         this.paymentClient = paymentClient;
         this.inventoryEventPublisher = inventoryEventPublisher;
         this.notificationEventPublisher = notificationEventPublisher;
+        this.paymentEventPublisher = paymentEventPublisher;
         this.bookingResMapper = bookingResMapper;
         this.bookingNotificationMapper = bookingNotificationMapper;
     }
@@ -172,10 +178,11 @@ public class CheckoutService {
         try {
             details = bookingService.saveFromCart(userId, cart);
         } catch (DataAccessException e){
-            // Not decided yet (edgecase-notes.md, edge case 3). For now: refund in full, and open the cart again
+            // The payment-service is asked to refund it in full (or it is logged for a refund by hand).
+            // Then the cart is opened again, so the user can try again
             log.error("Booking {} of user {} was paid (payment {}) but could not be saved. Asking for a full refund",
                     cart.bookingId(), userId, payment.paymentId(), e);
-            refund(cart.bookingId());
+            reportSaveFailed(userId, cart, payment);
             openCart(userId);
             throw new InternalServerException("Your booking could not be saved, and your payment will be refunded. Please try again");
         }
@@ -245,16 +252,21 @@ public class CheckoutService {
     }
 
     /**
-     * Asks the payment-service to refund a booking that could not be saved.
-     * If that fails too, it is logged, so it can be refunded by hand (or later by a recovery job).
+     * Tells the payment-service that a paid booking could not be saved, so it
+     * refunds it in full. If the event cannot be sent, it is logged, so it can
+     * be refunded by hand (or later by a recovery job).
      *
-     * @param bookingId the booking to refund
+     * @param userId  the id of the user who paid
+     * @param cart    the paid cart
+     * @param payment the successful payment, named in the log if the event cannot be sent
      */
-    private void refund(UUID bookingId){
+    private void reportSaveFailed(UUID userId, CartContents cart, PaymentResult payment){
+        BookingSaveFailedPaymentEvent paymentEvent = new BookingSaveFailedPaymentEvent(cart.bookingId(), userId, cart.total(), Instant.now());
         try {
-            paymentClient.refundFailedBooking(bookingId);
-        } catch (RuntimeException e){
-            log.error("Could not ask for a refund of booking {}. It must be refunded by hand", bookingId, e);
+            paymentEventPublisher.bookingSaveFailed(paymentEvent);
+        } catch (EventPublishException e){
+            log.error("Could not tell the payment-service that booking {} of user {} could not be saved. "
+                    + "Payment {} (amount {}) must be refunded by hand", cart.bookingId(), userId, payment.paymentId(), cart.total(), e);
         }
     }
 

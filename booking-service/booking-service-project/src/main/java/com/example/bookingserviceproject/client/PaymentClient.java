@@ -27,12 +27,4 @@ public interface PaymentClient {
      * @throws PaymentUnavailableException if the payment-service does not answer in time, or fails
      */
     PaymentResult charge(UUID userId, UUID bookingId, int amount, String currency, CardDetails card);
-
-    /**
-     * Tells the payment-service that a booking could not be saved after it was
-     * charged, so it refunds the payment in full. Safe to call twice.
-     *
-     * @param bookingId the bookingId of the payment
-     */
-    void refundFailedBooking(UUID bookingId);
 }

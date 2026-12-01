@@ -2,6 +2,7 @@ package com.example.bookingserviceproject.messaging;
 
 import com.example.bookingserviceproject.dto.event.AddonCancelledPaymentEvent;
 import com.example.bookingserviceproject.dto.event.BookingCancelledPaymentEvent;
+import com.example.bookingserviceproject.dto.event.BookingSaveFailedPaymentEvent;
 import com.example.bookingserviceproject.dto.event.ItemCancelledPaymentEvent;
 import com.example.bookingserviceproject.exception.EventPublishException;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,7 @@ public class PaymentEventPublisher {
     private static final String PAYMENT_BOOKING_CANCELLED = "payment-booking-cancelled";
     private static final String PAYMENT_ITEM_CANCELLED = "payment-item-cancelled";
     private static final String PAYMENT_ADDON_CANCELLED = "payment-addon-cancelled";
+    private static final String PAYMENT_BOOKING_SAVE_FAILED = "payment-booking-save-failed";
 
     private final EventSender eventSender;
 
@@ -61,5 +63,17 @@ public class PaymentEventPublisher {
      */
     public void addonCancelled(AddonCancelledPaymentEvent event){
         eventSender.sendAndWait(PAYMENT_ADDON_CANCELLED, event.bookingId().toString(), event);
+    }
+
+    /**
+     * Tells the payment-service that a booking was paid but could not be saved,
+     * so it refunds it in full. Waits until Kafka has stored the event, so a
+     * failure can be logged for a refund by hand.
+     *
+     * @param event the failed save
+     * @throws EventPublishException if the event could not be sent
+     */
+    public void bookingSaveFailed(BookingSaveFailedPaymentEvent event){
+        eventSender.sendAndWait(PAYMENT_BOOKING_SAVE_FAILED, event.bookingId().toString(), event);
     }
 }
