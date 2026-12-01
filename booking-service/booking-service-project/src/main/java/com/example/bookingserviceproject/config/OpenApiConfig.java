@@ -41,6 +41,9 @@ public class OpenApiConfig {
             decided by the payment-service (full refund up to 48 hours before the start).
             5. **Staff:** see bookings by date or by user, cancel any upcoming booking, and check guests in and out.
 
+            The Kafka events the booking-service publishes to the other services: \
+            [Kafka documentation](/booking/springwolf/asyncapi-ui.html).
+
             ## Conventions
             - **Responses** are wrapped in an object with one key, e.g. `{"cart": {...}}`. The key is named in each \
             endpoint.

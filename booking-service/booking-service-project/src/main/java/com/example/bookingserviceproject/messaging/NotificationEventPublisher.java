@@ -1,6 +1,11 @@
 package com.example.bookingserviceproject.messaging;
 
 import com.example.bookingserviceproject.dto.event.BookingConfirmedNotification;
+import io.github.springwolf.bindings.kafka.annotations.KafkaAsyncOperationBinding;
+import io.github.springwolf.bindings.kafka.annotations.KafkaAsyncOperationBinding.KafkaAsyncKey;
+import io.github.springwolf.bindings.kafka.annotations.KafkaAsyncOperationBinding.KafkaAsyncMessageBinding;
+import io.github.springwolf.core.asyncapi.annotations.AsyncOperation;
+import io.github.springwolf.core.asyncapi.annotations.AsyncPublisher;
 import org.springframework.stereotype.Component;
 
 /**
@@ -28,6 +33,14 @@ public class NotificationEventPublisher {
      *
      * @param notification what the email needs
      */
+    @AsyncPublisher(operation = @AsyncOperation(
+            channelName = BOOKING_CONFIRMED,
+            description = """
+                    For the notification-service. Sent when a booking is paid and saved, so the guest gets a confirmation email.
+
+                    - Sent last, without waiting for Kafka to store it. A failure is only logged: the email must never undo a booking.""",
+            payloadType = BookingConfirmedNotification.class))
+    @KafkaAsyncOperationBinding(messageBinding = @KafkaAsyncMessageBinding(key = @KafkaAsyncKey(description = "The user id", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6")))
     public void bookingConfirmed(BookingConfirmedNotification notification){
         eventSender.sendWithoutWaiting(BOOKING_CONFIRMED, notification.userId().toString(), notification);
     }
