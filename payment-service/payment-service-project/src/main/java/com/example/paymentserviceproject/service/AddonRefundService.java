@@ -3,12 +3,10 @@ package com.example.paymentserviceproject.service;
 import com.example.paymentserviceproject.cache.RefundedCache;
 import com.example.paymentserviceproject.dto.event.AddonCancelledEvent;
 import com.example.paymentserviceproject.dto.event.PartCancelledEvent;
-import com.example.paymentserviceproject.model.AddonRefund;
 import com.example.paymentserviceproject.model.Payment;
 import com.example.paymentserviceproject.repository.AddonRefundRepository;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,17 +18,20 @@ import java.util.UUID;
 public class AddonRefundService implements PartRefundKind {
 
     private final PartRefundService partRefundService;
+    private final RefundRecordService refundRecordService;
     private final AddonRefundRepository addonRefundRepository;
     private final RefundedCache refundedCache;
 
     /**
      * @param partRefundService     refunds a cancelled room or extra
+     * @param refundRecordService   records refunds that were made
      * @param addonRefundRepository the refunded extras
      * @param refundedCache         remembers refunds made by earlier tries
      */
-    public AddonRefundService(PartRefundService partRefundService, AddonRefundRepository addonRefundRepository,
-                              RefundedCache refundedCache){
+    public AddonRefundService(PartRefundService partRefundService, RefundRecordService refundRecordService,
+                              AddonRefundRepository addonRefundRepository, RefundedCache refundedCache){
         this.partRefundService = partRefundService;
+        this.refundRecordService = refundRecordService;
         this.addonRefundRepository = addonRefundRepository;
         this.refundedCache = refundedCache;
     }
@@ -47,45 +48,45 @@ public class AddonRefundService implements PartRefundKind {
     }
 
     /**
-     * @param partId the extra's id
-     * @return true if the extra already has its own refund record
+     * @param paidPayment the extra's payment
+     * @param partId      the extra's id
+     * @return true if the extra was already refunded from this payment
      */
     @Override
-    public boolean isRefundRecorded(UUID partId){
-        return addonRefundRepository.existsById(partId);
+    public boolean isRefundRecorded(Payment paidPayment, UUID partId){
+        return addonRefundRepository.existsByRefundPaymentAndAddonId(paidPayment, partId);
     }
 
     /**
-     * @param partId the extra's id
-     * @return the amount an earlier try refunded but could not record, or empty
+     * @param paidPayment the extra's payment
+     * @param partId      the extra's id
+     * @return the amount an earlier try refunded from this payment but could not record, or empty
      */
     @Override
-    public Optional<Integer> earlierRefundAmount(UUID partId){
-        return refundedCache.refundedAddonAmount(partId);
+    public Optional<Integer> earlierRefundAmount(Payment paidPayment, UUID partId){
+        return refundedCache.refundedAddonAmount(paidPayment, partId);
     }
 
     /**
+     * @param paidPayment  the payment the extra was refunded from
      * @param partId       the refunded extra's id
      * @param refundAmount the amount refunded
      */
     @Override
-    public void rememberRefundAmount(UUID partId, int refundAmount){
-        refundedCache.markAddonRefunded(partId, refundAmount);
+    public void rememberRefundAmount(Payment paidPayment, UUID partId, int refundAmount){
+        refundedCache.markAddonRefunded(paidPayment, partId, refundAmount);
     }
 
     /**
-     * Saves the extra's refund record at once, so a refused row throws here.
+     * Records the extra's refund.
      *
      * @param partCancelledEvent the extra's cancellation
      * @param paidPayment        the payment refunded
      * @param refundAmount       what was refunded
-     * @param recordedAt         when the refund was recorded
      */
     @Override
-    public void saveRefundRecord(PartCancelledEvent partCancelledEvent, Payment paidPayment, int refundAmount,
-                                 Instant recordedAt){
-        AddonRefund addonRefund = new AddonRefund(partCancelledEvent.partId(), paidPayment, refundAmount,
-                partCancelledEvent.cancelledAt(), partCancelledEvent.ignoreRefundDeadline(), recordedAt);
-        addonRefundRepository.saveAndFlush(addonRefund);
+    public void saveRefundRecord(PartCancelledEvent partCancelledEvent, Payment paidPayment, int refundAmount){
+        refundRecordService.recordAddonRefund(paidPayment, partCancelledEvent.partId(), refundAmount,
+                partCancelledEvent.cancelledAt(), partCancelledEvent.ignoreRefundDeadline());
     }
 }

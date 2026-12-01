@@ -3,12 +3,10 @@ package com.example.paymentserviceproject.service;
 import com.example.paymentserviceproject.cache.RefundedCache;
 import com.example.paymentserviceproject.dto.event.ItemCancelledEvent;
 import com.example.paymentserviceproject.dto.event.PartCancelledEvent;
-import com.example.paymentserviceproject.model.ItemRefund;
 import com.example.paymentserviceproject.model.Payment;
 import com.example.paymentserviceproject.repository.ItemRefundRepository;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,17 +19,20 @@ import java.util.UUID;
 public class ItemRefundService implements PartRefundKind {
 
     private final PartRefundService partRefundService;
+    private final RefundRecordService refundRecordService;
     private final ItemRefundRepository itemRefundRepository;
     private final RefundedCache refundedCache;
 
     /**
      * @param partRefundService    refunds a cancelled room or extra
+     * @param refundRecordService  records refunds that were made
      * @param itemRefundRepository the refunded rooms
      * @param refundedCache        remembers refunds made by earlier tries
      */
-    public ItemRefundService(PartRefundService partRefundService, ItemRefundRepository itemRefundRepository,
-                             RefundedCache refundedCache){
+    public ItemRefundService(PartRefundService partRefundService, RefundRecordService refundRecordService,
+                             ItemRefundRepository itemRefundRepository, RefundedCache refundedCache){
         this.partRefundService = partRefundService;
+        this.refundRecordService = refundRecordService;
         this.itemRefundRepository = itemRefundRepository;
         this.refundedCache = refundedCache;
     }
@@ -48,45 +49,45 @@ public class ItemRefundService implements PartRefundKind {
     }
 
     /**
-     * @param partId the room's id
-     * @return true if the room already has its own refund record
+     * @param paidPayment the room's payment
+     * @param partId      the room's id
+     * @return true if the room was already refunded from this payment
      */
     @Override
-    public boolean isRefundRecorded(UUID partId){
-        return itemRefundRepository.existsById(partId);
+    public boolean isRefundRecorded(Payment paidPayment, UUID partId){
+        return itemRefundRepository.existsByRefundPaymentAndItemId(paidPayment, partId);
     }
 
     /**
-     * @param partId the room's id
-     * @return the amount an earlier try refunded but could not record, or empty
+     * @param paidPayment the room's payment
+     * @param partId      the room's id
+     * @return the amount an earlier try refunded from this payment but could not record, or empty
      */
     @Override
-    public Optional<Integer> earlierRefundAmount(UUID partId){
-        return refundedCache.refundedItemAmount(partId);
+    public Optional<Integer> earlierRefundAmount(Payment paidPayment, UUID partId){
+        return refundedCache.refundedItemAmount(paidPayment, partId);
     }
 
     /**
+     * @param paidPayment  the payment the room was refunded from
      * @param partId       the refunded room's id
      * @param refundAmount the amount refunded
      */
     @Override
-    public void rememberRefundAmount(UUID partId, int refundAmount){
-        refundedCache.markItemRefunded(partId, refundAmount);
+    public void rememberRefundAmount(Payment paidPayment, UUID partId, int refundAmount){
+        refundedCache.markItemRefunded(paidPayment, partId, refundAmount);
     }
 
     /**
-     * Saves the room's refund record at once, so a refused row throws here.
+     * Records the room's refund.
      *
      * @param partCancelledEvent the room's cancellation
      * @param paidPayment        the payment refunded
      * @param refundAmount       what was refunded
-     * @param recordedAt         when the refund was recorded
      */
     @Override
-    public void saveRefundRecord(PartCancelledEvent partCancelledEvent, Payment paidPayment, int refundAmount,
-                                 Instant recordedAt){
-        ItemRefund itemRefund = new ItemRefund(partCancelledEvent.partId(), paidPayment, refundAmount,
-                partCancelledEvent.cancelledAt(), partCancelledEvent.ignoreRefundDeadline(), recordedAt);
-        itemRefundRepository.saveAndFlush(itemRefund);
+    public void saveRefundRecord(PartCancelledEvent partCancelledEvent, Payment paidPayment, int refundAmount){
+        refundRecordService.recordItemRefund(paidPayment, partCancelledEvent.partId(), refundAmount,
+                partCancelledEvent.cancelledAt(), partCancelledEvent.ignoreRefundDeadline());
     }
 }

@@ -1,5 +1,6 @@
 package com.example.paymentserviceproject.cache;
 
+import com.example.paymentserviceproject.model.Payment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -11,11 +12,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Remembers for a while which bookings, rooms and extras were refunded, so a
- * retry never refunds them twice. Needed when a refund succeeded but saving its
- * record failed: the retry then only saves the record. The refund tables are the
- * lasting record; a flag only covers the time until it is saved. Each kind of
- * refund has its own key prefix, so a part's refund never hides its booking's.
+ * Remembers for a while which bookings, rooms and extras were refunded from which
+ * payment, so a retry never refunds them twice. Needed when a refund succeeded
+ * but saving its record failed: the retry then only saves the record. The refund
+ * tables are the lasting record; a flag only covers the time until it is saved.
+ * Each flag is keyed by the payment and the refunded booking, room or extra, so a
+ * new payment of a refunded booking starts with no flags. Each kind of refund has
+ * its own key prefix, so a part's refund never hides its booking's.
  */
 @Component
 public class RefundedCache {
@@ -24,6 +27,7 @@ public class RefundedCache {
     private static final String BOOKING_REFUNDED_KEY_PREFIX = "payment:refunded:booking:";
     private static final String ITEM_REFUNDED_KEY_PREFIX = "payment:refunded:item:";
     private static final String ADDON_REFUNDED_KEY_PREFIX = "payment:refunded:addon:";
+    private static final String KEY_SEPARATOR = ":";
 
     // A booking's flag: only whether the key exists matters, the value is never read
     private static final String REFUNDED_MARKER = "1";
@@ -45,11 +49,11 @@ public class RefundedCache {
      * A Redis failure throws {@code DataAccessException}, so the event is retried:
      * nothing has been refunded yet when this is asked.
      *
-     * @param bookingId the booking
-     * @return true if the booking's refund was made by an earlier try
+     * @param paidPayment the booking's payment
+     * @return true if an earlier try refunded the booking from this payment
      */
-    public boolean isBookingRefunded(UUID bookingId){
-        String refundedKey = bookingRefundedKeyFor(bookingId);
+    public boolean isBookingRefunded(Payment paidPayment){
+        String refundedKey = bookingRefundedKeyFor(paidPayment);
         // A Boolean that can be null, so it is compared with TRUE instead of unboxed
         Boolean isFlagged = redisTemplate.hasKey(refundedKey);
         return Boolean.TRUE.equals(isFlagged);
@@ -59,10 +63,10 @@ public class RefundedCache {
      * Flags the booking's refund as made. Never throws: a failed flag only
      * matters if saving the refund's record fails too.
      *
-     * @param bookingId the refunded booking
+     * @param paidPayment the payment the booking was refunded from
      */
-    public void markBookingRefunded(UUID bookingId){
-        String refundedKey = bookingRefundedKeyFor(bookingId);
+    public void markBookingRefunded(Payment paidPayment){
+        String refundedKey = bookingRefundedKeyFor(paidPayment);
         flagRefunded(refundedKey, REFUNDED_MARKER);
     }
 
@@ -71,12 +75,13 @@ public class RefundedCache {
      * record with this amount: what is left of the payment may have changed
      * meanwhile, as other parts of the booking can be refunded between tries.
      *
-     * @param itemId the room
-     * @return the refunded amount, or empty if no earlier try refunded the room
+     * @param paidPayment the room's payment
+     * @param itemId      the room
+     * @return the refunded amount, or empty if no earlier try refunded the room from this payment
      * @see #refundedAmountAt(String)
      */
-    public Optional<Integer> refundedItemAmount(UUID itemId){
-        String refundedKey = itemRefundedKeyFor(itemId);
+    public Optional<Integer> refundedItemAmount(Payment paidPayment, UUID itemId){
+        String refundedKey = refundedKeyFor(ITEM_REFUNDED_KEY_PREFIX, paidPayment, itemId);
         return refundedAmountAt(refundedKey);
     }
 
@@ -84,11 +89,12 @@ public class RefundedCache {
      * Flags the room's refund as made, with the amount refunded. Never throws: a
      * failed flag only matters if saving the refund's record fails too.
      *
+     * @param paidPayment  the payment the room was refunded from
      * @param itemId       the refunded room
      * @param refundAmount the amount refunded
      */
-    public void markItemRefunded(UUID itemId, int refundAmount){
-        String refundedKey = itemRefundedKeyFor(itemId);
+    public void markItemRefunded(Payment paidPayment, UUID itemId, int refundAmount){
+        String refundedKey = refundedKeyFor(ITEM_REFUNDED_KEY_PREFIX, paidPayment, itemId);
         flagRefundAmount(refundedKey, refundAmount);
     }
 
@@ -97,12 +103,13 @@ public class RefundedCache {
      * record with this amount: what is left of the payment may have changed
      * meanwhile, as other parts of the booking can be refunded between tries.
      *
-     * @param addonId the extra
-     * @return the refunded amount, or empty if no earlier try refunded the extra
+     * @param paidPayment the extra's payment
+     * @param addonId     the extra
+     * @return the refunded amount, or empty if no earlier try refunded the extra from this payment
      * @see #refundedAmountAt(String)
      */
-    public Optional<Integer> refundedAddonAmount(UUID addonId){
-        String refundedKey = addonRefundedKeyFor(addonId);
+    public Optional<Integer> refundedAddonAmount(Payment paidPayment, UUID addonId){
+        String refundedKey = refundedKeyFor(ADDON_REFUNDED_KEY_PREFIX, paidPayment, addonId);
         return refundedAmountAt(refundedKey);
     }
 
@@ -110,11 +117,12 @@ public class RefundedCache {
      * Flags the extra's refund as made, with the amount refunded. Never throws: a
      * failed flag only matters if saving the refund's record fails too.
      *
+     * @param paidPayment  the payment the extra was refunded from
      * @param addonId      the refunded extra
      * @param refundAmount the amount refunded
      */
-    public void markAddonRefunded(UUID addonId, int refundAmount){
-        String refundedKey = addonRefundedKeyFor(addonId);
+    public void markAddonRefunded(Payment paidPayment, UUID addonId, int refundAmount){
+        String refundedKey = refundedKeyFor(ADDON_REFUNDED_KEY_PREFIX, paidPayment, addonId);
         flagRefundAmount(refundedKey, refundAmount);
     }
 
@@ -147,27 +155,28 @@ public class RefundedCache {
     }
 
     /**
-     * @param bookingId the booking
-     * @return the key of the booking's refunded flag
+     * The booking id adds nothing to the payment id (a payment has one booking),
+     * but keeps the key readable in redis-cli and shaped like the part keys.
+     *
+     * @param paidPayment the booking's payment
+     * @return the key of the booking's refunded flag for this payment
      */
-    private static String bookingRefundedKeyFor(UUID bookingId){
-        return BOOKING_REFUNDED_KEY_PREFIX + bookingId;
+    private static String bookingRefundedKeyFor(Payment paidPayment){
+        UUID bookingId = paidPayment.getBookingId();
+        return refundedKeyFor(BOOKING_REFUNDED_KEY_PREFIX, paidPayment, bookingId);
     }
 
     /**
-     * @param itemId the room
-     * @return the key of the room's refunded flag
+     * Builds a refunded flag's key: {@code <prefix><paymentId>:<refundedId>}.
+     *
+     * @param keyPrefix   the prefix of the refund's kind
+     * @param paidPayment the payment refunded from
+     * @param refundedId  the refunded booking, room or extra
+     * @return the flag's key
      */
-    private static String itemRefundedKeyFor(UUID itemId){
-        return ITEM_REFUNDED_KEY_PREFIX + itemId;
-    }
-
-    /**
-     * @param addonId the extra
-     * @return the key of the extra's refunded flag
-     */
-    private static String addonRefundedKeyFor(UUID addonId){
-        return ADDON_REFUNDED_KEY_PREFIX + addonId;
+    private static String refundedKeyFor(String keyPrefix, Payment paidPayment, UUID refundedId){
+        UUID paymentId = paidPayment.getPaymentId();
+        return keyPrefix + paymentId + KEY_SEPARATOR + refundedId;
     }
 
     /**

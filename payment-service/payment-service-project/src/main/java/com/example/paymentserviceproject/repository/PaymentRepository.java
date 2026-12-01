@@ -1,26 +1,23 @@
 package com.example.paymentserviceproject.repository;
 
 import com.example.paymentserviceproject.model.Payment;
-import com.example.paymentserviceproject.model.PaymentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Charge attempts.
+ * Successful charges of bookings.
  */
 public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     /**
-     * Finds a booking's payment with the given status. Only call it with
-     * {@link PaymentStatus#SUCCESS}: the database allows at most one successful payment
-     * per booking. The other statuses can match several rows, and then this throws
-     * {@code IncorrectResultSizeDataAccessException}.
+     * Finds a booking's latest payment: the one a charge repeats and a refund
+     * refunds. A booking is only charged again once its latest payment's booking
+     * was refunded, so every earlier payment is closed.
      *
      * @param bookingId the booking
-     * @param status    the status to look for
-     * @return the payment, or empty if the booking has none with that status
+     * @return the booking's latest payment, or empty if it was never paid
      */
-    Optional<Payment> findByBookingIdAndStatus(UUID bookingId, PaymentStatus status);
+    Optional<Payment> findFirstByBookingIdOrderByCreatedAtDesc(UUID bookingId);
 }

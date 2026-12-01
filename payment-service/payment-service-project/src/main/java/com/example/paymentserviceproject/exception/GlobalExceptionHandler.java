@@ -11,6 +11,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -141,17 +142,18 @@ public class GlobalExceptionHandler {
 
     /**
      * Handles the database or Redis failing, including the database being down
-     * when a transaction starts. Before the charge (taking the lock, saving the
-     * pending payment) nothing was charged. After the charge (recording its
-     * outcome, or the database refusing a second success for the booking) the
-     * card may have been charged, and the pending payment is the record of it.
+     * when a transaction starts or failing to commit it. Before the charge
+     * (taking the lock, inserting the payment) nothing was charged. A failed
+     * commit after an approved charge leaves the card charged without a payment
+     * row (see edgecase-notes.md, 2).
      *
      * @param ex the thrown exception
      * @return a 503 response with a generic message
      */
-    @ExceptionHandler({DataAccessException.class, CannotCreateTransactionException.class})
+    @ExceptionHandler({DataAccessException.class, CannotCreateTransactionException.class,
+            TransactionSystemException.class})
     public ResponseEntity<ErrorMessageResponse> handleStorageFailure(RuntimeException ex){
-        log.error("Payment storage failed (database or Redis); if this was after the charge, the payment row stays PENDING", ex);
+        log.error("Payment storage failed (database or Redis)", ex);
         return ClientResponse.serviceUnavailable(PAYMENT_TEMPORARILY_UNAVAILABLE);
     }
 

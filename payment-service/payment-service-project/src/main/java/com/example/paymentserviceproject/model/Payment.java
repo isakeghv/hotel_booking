@@ -2,8 +2,6 @@ package com.example.paymentserviceproject.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -11,10 +9,11 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * One charge attempt. Every attempt gets its own row, so there is a full
- * history. It is saved as {@link PaymentStatus#PENDING} before the charge,
- * then marked as succeeded or failed. Card data is never stored: only the
- * card's last 4 digits.
+ * A successful charge of a booking. A row exists only when the charge
+ * succeeded: it is inserted, the card charged and the row committed in one
+ * transaction, so a declined charge leaves no row. A booking can have several
+ * payments over time: one whose booking was refunded as a whole can be charged
+ * again. Card data is never stored: only the card's last 4 digits.
  */
 @Entity
 @Table(name = "payments")
@@ -24,7 +23,7 @@ public class Payment extends AssignedIdEntity {
     @Id
     private UUID paymentId;
 
-    // The booking-service's bookingId this attempt is for. Only stored: there is no foreign key across services
+    // The booking-service's bookingId this payment is for. Only stored: there is no foreign key across services
     @Column(nullable = false)
     private UUID bookingId;
 
@@ -37,10 +36,6 @@ public class Payment extends AssignedIdEntity {
 
     @Column(nullable = false, length = 3)
     private String currency;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private PaymentStatus status;
 
     // Never the full card number or the security code
     @Column(name = "card_last4", nullable = false, length = 4)
@@ -55,14 +50,14 @@ public class Payment extends AssignedIdEntity {
     protected Payment(){}
 
     /**
-     * Creates a pending charge attempt with a new id.
+     * Creates the payment of a charge, with a new id.
      *
      * @param bookingId          the booking to charge
      * @param userId             who pays
      * @param amount             the amount to charge, in whole units of the currency
      * @param currency           the currency of the amount
      * @param cardLastFourDigits the last 4 digits of the card
-     * @param createdAt          when the attempt started
+     * @param createdAt          when the charge started
      */
     public Payment(UUID bookingId, UUID userId, int amount, String currency,
                    String cardLastFourDigits, Instant createdAt){
@@ -71,7 +66,6 @@ public class Payment extends AssignedIdEntity {
         this.userId = userId;
         this.amount = amount;
         this.currency = currency;
-        this.status = PaymentStatus.PENDING;
         this.cardLastFourDigits = cardLastFourDigits;
         this.createdAt = createdAt;
     }
@@ -89,6 +83,13 @@ public class Payment extends AssignedIdEntity {
      */
     public UUID getPaymentId(){
         return paymentId;
+    }
+
+    /**
+     * @return the booking this payment is for
+     */
+    public UUID getBookingId(){
+        return bookingId;
     }
 
     /**
@@ -114,22 +115,5 @@ public class Payment extends AssignedIdEntity {
      */
     public boolean hasAmountAndCurrency(int amount, String currency){
         return this.amount == amount && this.currency.equals(currency);
-    }
-
-    /**
-     * Records that the charge succeeded. Only called on the pending attempt that
-     * was just saved. The database refuses a second successful payment for the
-     * same booking.
-     */
-    public void markSucceeded(){
-        this.status = PaymentStatus.SUCCESS;
-    }
-
-    /**
-     * Records that the charge was declined. Only called on the pending attempt
-     * that was just saved.
-     */
-    public void markFailed(){
-        this.status = PaymentStatus.FAILED;
     }
 }

@@ -9,7 +9,6 @@ import com.example.paymentserviceproject.model.FailedBookingRefund;
 import com.example.paymentserviceproject.model.FailedItemRefund;
 import com.example.paymentserviceproject.model.FailedRefund;
 import com.example.paymentserviceproject.model.Payment;
-import com.example.paymentserviceproject.model.PaymentStatus;
 import com.example.paymentserviceproject.repository.FailedAddonRefundRepository;
 import com.example.paymentserviceproject.repository.FailedBookingRefundRepository;
 import com.example.paymentserviceproject.repository.FailedItemRefundRepository;
@@ -46,7 +45,7 @@ public class FailedRefundService {
     private final Clock clock;
 
     /**
-     * @param paymentRepository             the charge attempts
+     * @param paymentRepository             the payments, to find a booking's latest
      * @param failedRefundRepository        the failed refunds
      * @param failedBookingRefundRepository the failed refunds of whole bookings
      * @param failedItemRefundRepository    the failed refunds of rooms
@@ -67,7 +66,7 @@ public class FailedRefundService {
 
     /**
      * Records a booking's refund that failed its last retry, with the booking's
-     * successful payment. A booking without one is not recorded: there was
+     * latest payment. A booking without one is not recorded: there was
      * nothing to refund. Both rows are saved in one transaction: a failed refund
      * always has its kind.
      *
@@ -78,14 +77,14 @@ public class FailedRefundService {
     @Transactional
     public void recordFailedBookingRefund(BookingCancelledEvent bookingCancelledEvent){
         UUID bookingId = bookingCancelledEvent.bookingId();
-        Optional<Payment> successfulPayment = findSuccessfulPayment(bookingId);
-        // No successful payment: there was nothing to refund, so nothing to record
-        successfulPayment.ifPresent(paidPayment -> saveFailedBookingRefund(bookingCancelledEvent, paidPayment));
+        Optional<Payment> latestPayment = findLatestPayment(bookingId);
+        // No payment: there was nothing to refund, so nothing to record
+        latestPayment.ifPresent(paidPayment -> saveFailedBookingRefund(bookingCancelledEvent, paidPayment));
     }
 
     /**
      * Records a room's refund that failed its last retry, with its booking's
-     * successful payment. A booking without one is not recorded: there was
+     * latest payment. A booking without one is not recorded: there was
      * nothing to refund. Both rows are saved in one transaction: a failed refund
      * always has its kind.
      *
@@ -96,14 +95,14 @@ public class FailedRefundService {
     @Transactional
     public void recordFailedItemRefund(ItemCancelledEvent itemCancelledEvent){
         UUID bookingId = itemCancelledEvent.bookingId();
-        Optional<Payment> successfulPayment = findSuccessfulPayment(bookingId);
-        // No successful payment: there was nothing to refund, so nothing to record
-        successfulPayment.ifPresent(paidPayment -> saveFailedItemRefund(itemCancelledEvent, paidPayment));
+        Optional<Payment> latestPayment = findLatestPayment(bookingId);
+        // No payment: there was nothing to refund, so nothing to record
+        latestPayment.ifPresent(paidPayment -> saveFailedItemRefund(itemCancelledEvent, paidPayment));
     }
 
     /**
      * Records an extra's refund that failed its last retry, with its booking's
-     * successful payment. A booking without one is not recorded: there was
+     * latest payment. A booking without one is not recorded: there was
      * nothing to refund. Both rows are saved in one transaction: a failed refund
      * always has its kind.
      *
@@ -114,14 +113,14 @@ public class FailedRefundService {
     @Transactional
     public void recordFailedAddonRefund(AddonCancelledEvent addonCancelledEvent){
         UUID bookingId = addonCancelledEvent.bookingId();
-        Optional<Payment> successfulPayment = findSuccessfulPayment(bookingId);
-        // No successful payment: there was nothing to refund, so nothing to record
-        successfulPayment.ifPresent(paidPayment -> saveFailedAddonRefund(addonCancelledEvent, paidPayment));
+        Optional<Payment> latestPayment = findLatestPayment(bookingId);
+        // No payment: there was nothing to refund, so nothing to record
+        latestPayment.ifPresent(paidPayment -> saveFailedAddonRefund(addonCancelledEvent, paidPayment));
     }
 
     /**
      * Records the refund of a booking that could not be saved after its payment,
-     * when that refund failed its last retry, with the booking's successful
+     * when that refund failed its last retry, with the booking's latest
      * payment. A booking without one is not recorded: there was nothing to
      * refund. Recorded like a booking's failed refund (both rows in one
      * transaction): the refund asked for is what the payment charged, from the
@@ -134,25 +133,25 @@ public class FailedRefundService {
     @Transactional
     public void recordFailedUnsavedBookingRefund(BookingSaveFailedEvent bookingSaveFailedEvent){
         UUID bookingId = bookingSaveFailedEvent.bookingId();
-        Optional<Payment> successfulPayment = findSuccessfulPayment(bookingId);
-        // No successful payment: there was nothing to refund, so nothing to record
-        successfulPayment.ifPresent(
+        Optional<Payment> latestPayment = findLatestPayment(bookingId);
+        // No payment: there was nothing to refund, so nothing to record
+        latestPayment.ifPresent(
                 paidPayment -> saveFailedUnsavedBookingRefund(bookingSaveFailedEvent, paidPayment));
     }
 
     /**
      * @param bookingId the booking whose refund failed
-     * @return the booking's successful payment, or empty if it has none (then there was nothing to refund)
+     * @return the booking's latest payment, or empty if it has none (then there was nothing to refund)
      */
-    private Optional<Payment> findSuccessfulPayment(UUID bookingId){
-        return paymentRepository.findByBookingIdAndStatus(bookingId, PaymentStatus.SUCCESS);
+    private Optional<Payment> findLatestPayment(UUID bookingId){
+        return paymentRepository.findFirstByBookingIdOrderByCreatedAtDesc(bookingId);
     }
 
     /**
      * Saves the common row and the booking's kind row.
      *
      * @param bookingCancelledEvent the cancellation whose refund failed
-     * @param paidPayment           the booking's successful payment
+     * @param paidPayment           the booking's latest payment
      */
     private void saveFailedBookingRefund(BookingCancelledEvent bookingCancelledEvent, Payment paidPayment){
         FailedRefund savedFailedRefund = saveFailedRefund(paidPayment, bookingCancelledEvent.amount(),
@@ -166,7 +165,7 @@ public class FailedRefundService {
      * Saves the common row and the room's kind row.
      *
      * @param itemCancelledEvent the cancellation whose refund failed
-     * @param paidPayment        the booking's successful payment
+     * @param paidPayment        the booking's latest payment
      */
     private void saveFailedItemRefund(ItemCancelledEvent itemCancelledEvent, Payment paidPayment){
         FailedRefund savedFailedRefund = saveFailedRefund(paidPayment, itemCancelledEvent.amount(),
@@ -180,7 +179,7 @@ public class FailedRefundService {
      * Saves the common row and the extra's kind row.
      *
      * @param addonCancelledEvent the cancellation whose refund failed
-     * @param paidPayment         the booking's successful payment
+     * @param paidPayment         the booking's latest payment
      */
     private void saveFailedAddonRefund(AddonCancelledEvent addonCancelledEvent, Payment paidPayment){
         FailedRefund savedFailedRefund = saveFailedRefund(paidPayment, addonCancelledEvent.amount(),
@@ -196,7 +195,7 @@ public class FailedRefundService {
      * what the payment charged.
      *
      * @param bookingSaveFailedEvent the failed save whose refund failed
-     * @param paidPayment            the booking's successful payment
+     * @param paidPayment            the booking's latest payment
      */
     private void saveFailedUnsavedBookingRefund(BookingSaveFailedEvent bookingSaveFailedEvent, Payment paidPayment){
         int chargedAmount = paidPayment.getAmount();
@@ -212,7 +211,7 @@ public class FailedRefundService {
      * Saves the common row every failed refund has; its kind row is saved next to
      * it, in the same transaction.
      *
-     * @param paidPayment          the booking's successful payment
+     * @param paidPayment          the booking's latest payment
      * @param amount               the refund that was asked for
      * @param cancelledAt          when it was cancelled, or when the booking's save failed
      * @param ignoreRefundDeadline whether the 48 h rule is ignored (staff asked, or the booking could not be saved)
