@@ -8,9 +8,18 @@ import java.time.ZoneId;
 /**
  * Whether a cancellation is refunded: the 48 h rule, the same for everyone,
  * whoever cancelled. It is applied at the time of the cancellation, never at
- * the time the event is read, so a slow delivery never costs a refund.
+ * the time the event is read, so a slow delivery never costs a refund. A booking
+ * that could not be saved after its payment is always refunded in full: see
+ * {@link #IS_DEADLINE_IGNORED_FOR_UNSAVED_BOOKING}.
  */
 public final class RefundRules {
+
+    /**
+     * A booking that could not be saved after its payment is refunded in full,
+     * whatever the time: the 48 h rule does not apply to it. Stored as its
+     * refund's {@code ignore_refund_deadline}.
+     */
+    public static final boolean IS_DEADLINE_IGNORED_FOR_UNSAVED_BOOKING = true;
 
     // Must match the booking-service's rule, which uses it to show staff what a booking is still worth
     private static final Duration REFUND_DEADLINE = Duration.ofHours(48);

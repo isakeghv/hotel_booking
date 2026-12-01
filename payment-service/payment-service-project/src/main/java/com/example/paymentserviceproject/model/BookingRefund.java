@@ -33,10 +33,11 @@ public class BookingRefund extends AssignedIdEntity {
     @Column(nullable = false)
     private int amount;
 
-    // The time the 48 h rule was applied to
+    // When the booking was cancelled (the time the 48 h rule was applied to), or when its save failed
     @Column(nullable = false)
     private Instant cancelledAt;
 
+    // Whether the 48 h rule is ignored: staff asked, or the booking could not be saved
     @Column(nullable = false)
     private boolean ignoreRefundDeadline;
 
@@ -49,13 +50,14 @@ public class BookingRefund extends AssignedIdEntity {
     protected BookingRefund(){}
 
     /**
-     * Creates the refund of a cancelled booking.
+     * Creates the refund of a cancelled booking, or of a paid booking that could
+     * not be saved.
      *
-     * @param bookingId            the cancelled booking
+     * @param bookingId            the cancelled (or unsaved) booking
      * @param payment              the payment refunded
      * @param amount               what was refunded
-     * @param cancelledAt          when the booking was cancelled
-     * @param ignoreRefundDeadline whether staff asked to ignore the 48 h rule
+     * @param cancelledAt          when the booking was cancelled, or when its save failed
+     * @param ignoreRefundDeadline whether the 48 h rule is ignored (staff asked, or the booking could not be saved)
      * @param createdAt            when the refund was recorded
      */
     public BookingRefund(UUID bookingId, Payment payment, int amount, Instant cancelledAt,

@@ -2,6 +2,7 @@ package com.example.paymentserviceproject.messaging;
 
 import com.example.paymentserviceproject.dto.event.AddonCancelledEvent;
 import com.example.paymentserviceproject.dto.event.BookingCancelledEvent;
+import com.example.paymentserviceproject.dto.event.BookingSaveFailedEvent;
 import com.example.paymentserviceproject.dto.event.ItemCancelledEvent;
 import com.example.paymentserviceproject.exception.InvalidEventException;
 import com.example.paymentserviceproject.service.FailedRefundService;
@@ -14,8 +15,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Handles a refund event that failed its last try: moves it to its dead-letter
- * topic, then records it as a failed refund of a booking, a room or an extra, by
- * the topic it came from. An event that cannot be read is only moved, not recorded.
+ * topic, then records it as a failed refund of a booking, a room, an extra, or a
+ * booking that could not be saved, by the topic it came from. An event that
+ * cannot be read is only moved, not recorded.
  */
 @Component
 public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
@@ -26,6 +28,7 @@ public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
     private final BookingCancelledEventReader bookingCancelledEventReader;
     private final ItemCancelledEventReader itemCancelledEventReader;
     private final AddonCancelledEventReader addonCancelledEventReader;
+    private final BookingSaveFailedEventReader bookingSaveFailedEventReader;
     private final FailedRefundService failedRefundService;
 
     /**
@@ -33,17 +36,20 @@ public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
      * @param bookingCancelledEventReader   reads a failed booking cancellation again, to record it
      * @param itemCancelledEventReader      reads a failed room cancellation again, to record it
      * @param addonCancelledEventReader     reads a failed extra cancellation again, to record it
+     * @param bookingSaveFailedEventReader  reads a failed booking save again, to record it
      * @param failedRefundService           records the failed refund
      */
     public FailedRefundRecoverer(DeadLetterPublishingRecoverer deadLetterPublishingRecoverer,
                                  BookingCancelledEventReader bookingCancelledEventReader,
                                  ItemCancelledEventReader itemCancelledEventReader,
                                  AddonCancelledEventReader addonCancelledEventReader,
+                                 BookingSaveFailedEventReader bookingSaveFailedEventReader,
                                  FailedRefundService failedRefundService){
         this.deadLetterPublishingRecoverer = deadLetterPublishingRecoverer;
         this.bookingCancelledEventReader = bookingCancelledEventReader;
         this.itemCancelledEventReader = itemCancelledEventReader;
         this.addonCancelledEventReader = addonCancelledEventReader;
+        this.bookingSaveFailedEventReader = bookingSaveFailedEventReader;
         this.failedRefundService = failedRefundService;
     }
 
@@ -79,6 +85,7 @@ public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
                 case RefundEventListener.PAYMENT_BOOKING_CANCELLED -> recordFailedBookingRefund(failedEventJson);
                 case RefundEventListener.PAYMENT_ITEM_CANCELLED -> recordFailedItemRefund(failedEventJson);
                 case RefundEventListener.PAYMENT_ADDON_CANCELLED -> recordFailedAddonRefund(failedEventJson);
+                case RefundEventListener.PAYMENT_BOOKING_SAVE_FAILED -> recordFailedUnsavedBookingRefund(failedEventJson);
                 // No refund listener on this topic: nothing to record
                 default -> { }
             }
@@ -116,5 +123,14 @@ public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
     private void recordFailedAddonRefund(String failedEventJson){
         AddonCancelledEvent addonCancelledEvent = addonCancelledEventReader.readAddonCancelled(failedEventJson);
         failedRefundService.recordFailedAddonRefund(addonCancelledEvent);
+    }
+
+    /**
+     * @param failedEventJson a failed booking save's JSON text
+     * @throws InvalidEventException if the event cannot be read
+     */
+    private void recordFailedUnsavedBookingRefund(String failedEventJson){
+        BookingSaveFailedEvent bookingSaveFailedEvent = bookingSaveFailedEventReader.readBookingSaveFailed(failedEventJson);
+        failedRefundService.recordFailedUnsavedBookingRefund(bookingSaveFailedEvent);
     }
 }

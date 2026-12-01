@@ -28,13 +28,15 @@ public class FailedRefund extends AssignedIdEntity {
     @JoinColumn(name = "payment_id", nullable = false)
     private Payment payment;
 
-    // The refund that was asked for: the event's amount
+    // The refund that was asked for: the event's amount (for a booking that could not be saved: what the payment charged)
     @Column(nullable = false)
     private int amount;
 
+    // When it was cancelled, or when the booking's save failed
     @Column(nullable = false)
     private Instant cancelledAt;
 
+    // Whether the 48 h rule is ignored: staff asked, or the booking could not be saved
     @Column(nullable = false)
     private boolean ignoreRefundDeadline;
 
@@ -51,8 +53,8 @@ public class FailedRefund extends AssignedIdEntity {
      *
      * @param payment              the payment the refund was for
      * @param amount               the refund that was asked for
-     * @param cancelledAt          when it was cancelled
-     * @param ignoreRefundDeadline whether staff asked to ignore the 48 h rule
+     * @param cancelledAt          when it was cancelled, or when the booking's save failed
+     * @param ignoreRefundDeadline whether the 48 h rule is ignored (staff asked, or the booking could not be saved)
      * @param failedAt             when the last retry failed
      */
     public FailedRefund(Payment payment, int amount, Instant cancelledAt, boolean ignoreRefundDeadline,
