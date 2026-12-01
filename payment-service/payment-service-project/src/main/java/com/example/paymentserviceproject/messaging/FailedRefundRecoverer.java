@@ -1,5 +1,6 @@
 package com.example.paymentserviceproject.messaging;
 
+import com.example.paymentserviceproject.dto.event.AddonCancelledEvent;
 import com.example.paymentserviceproject.dto.event.BookingCancelledEvent;
 import com.example.paymentserviceproject.dto.event.ItemCancelledEvent;
 import com.example.paymentserviceproject.exception.InvalidEventException;
@@ -13,8 +14,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Handles a refund event that failed its last try: moves it to its dead-letter
- * topic, then records it as a failed refund of a booking or a room, by the topic
- * it came from. An event that cannot be read is only moved, not recorded.
+ * topic, then records it as a failed refund of a booking, a room or an extra, by
+ * the topic it came from. An event that cannot be read is only moved, not recorded.
  */
 @Component
 public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
@@ -24,21 +25,25 @@ public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
     private final DeadLetterPublishingRecoverer deadLetterPublishingRecoverer;
     private final BookingCancelledEventReader bookingCancelledEventReader;
     private final ItemCancelledEventReader itemCancelledEventReader;
+    private final AddonCancelledEventReader addonCancelledEventReader;
     private final FailedRefundService failedRefundService;
 
     /**
      * @param deadLetterPublishingRecoverer moves the event to its dead-letter topic
      * @param bookingCancelledEventReader   reads a failed booking cancellation again, to record it
      * @param itemCancelledEventReader      reads a failed room cancellation again, to record it
+     * @param addonCancelledEventReader     reads a failed extra cancellation again, to record it
      * @param failedRefundService           records the failed refund
      */
     public FailedRefundRecoverer(DeadLetterPublishingRecoverer deadLetterPublishingRecoverer,
                                  BookingCancelledEventReader bookingCancelledEventReader,
                                  ItemCancelledEventReader itemCancelledEventReader,
+                                 AddonCancelledEventReader addonCancelledEventReader,
                                  FailedRefundService failedRefundService){
         this.deadLetterPublishingRecoverer = deadLetterPublishingRecoverer;
         this.bookingCancelledEventReader = bookingCancelledEventReader;
         this.itemCancelledEventReader = itemCancelledEventReader;
+        this.addonCancelledEventReader = addonCancelledEventReader;
         this.failedRefundService = failedRefundService;
     }
 
@@ -56,6 +61,14 @@ public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
         recordFailedRefund(failedRecord);
     }
 
+    /**
+     * Records the failed event by the topic it came from. Never throws: the event
+     * is already in its dead-letter topic, and a rethrow would make the error
+     * handler deliver it again. An unreadable event is not recorded; a failure to
+     * record is logged, as it is then the only trace besides the dead-letter topic.
+     *
+     * @param failedRecord the event that failed
+     */
     private void recordFailedRefund(ConsumerRecord<?, ?> failedRecord){
         Object failedValue = failedRecord.value();
         // Values are read as text (StringDeserializer): anything else cannot be a refund event, so nothing is recorded
@@ -65,6 +78,7 @@ public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
             switch (failedTopic){
                 case RefundEventListener.PAYMENT_BOOKING_CANCELLED -> recordFailedBookingRefund(failedEventJson);
                 case RefundEventListener.PAYMENT_ITEM_CANCELLED -> recordFailedItemRefund(failedEventJson);
+                case RefundEventListener.PAYMENT_ADDON_CANCELLED -> recordFailedAddonRefund(failedEventJson);
                 // No refund listener on this topic: nothing to record
                 default -> { }
             }
@@ -77,13 +91,30 @@ public class FailedRefundRecoverer implements ConsumerRecordRecoverer {
         }
     }
 
+    /**
+     * @param failedEventJson a failed booking cancellation's JSON text
+     * @throws InvalidEventException if the event cannot be read
+     */
     private void recordFailedBookingRefund(String failedEventJson){
         BookingCancelledEvent bookingCancelledEvent = bookingCancelledEventReader.readBookingCancelled(failedEventJson);
         failedRefundService.recordFailedBookingRefund(bookingCancelledEvent);
     }
 
+    /**
+     * @param failedEventJson a failed room cancellation's JSON text
+     * @throws InvalidEventException if the event cannot be read
+     */
     private void recordFailedItemRefund(String failedEventJson){
         ItemCancelledEvent itemCancelledEvent = itemCancelledEventReader.readItemCancelled(failedEventJson);
         failedRefundService.recordFailedItemRefund(itemCancelledEvent);
+    }
+
+    /**
+     * @param failedEventJson a failed extra cancellation's JSON text
+     * @throws InvalidEventException if the event cannot be read
+     */
+    private void recordFailedAddonRefund(String failedEventJson){
+        AddonCancelledEvent addonCancelledEvent = addonCancelledEventReader.readAddonCancelled(failedEventJson);
+        failedRefundService.recordFailedAddonRefund(addonCancelledEvent);
     }
 }

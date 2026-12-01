@@ -47,7 +47,7 @@ public class EventParser {
         try {
             parsedEvent = jsonMapper.readValue(eventJson, eventType);
         } catch (JacksonException ex){
-            // The cause is kept for the logs. It may quote the bad value, which is safe here:
+            // The cause is kept in the dead-letter record's headers. It may quote the bad value, which is safe here:
             // the events hold only ids, amounts and times, never card data
             throw new InvalidEventException(UNREADABLE_EVENT, ex);
         }

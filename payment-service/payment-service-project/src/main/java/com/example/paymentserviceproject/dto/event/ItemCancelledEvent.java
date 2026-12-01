@@ -32,4 +32,13 @@ public record ItemCancelledEvent(
         @NotNull LocalDateTime startTime,
         @NotNull Instant cancelledAt,
         @NotNull Boolean ignoreRefundDeadline
-) {}
+) implements PartCancelledEvent {
+
+    /**
+     * @return the room's id: the part of the booking that was cancelled
+     */
+    @Override
+    public UUID partId(){
+        return itemId;
+    }
+}

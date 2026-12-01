@@ -40,9 +40,10 @@ public class RefundableAmountService {
      * refunds are not counted here, and a booking refund's retry relies on this
      * amount not changing between its tries.
      * <p>
-     * Known limit: a room whose refund was made but not recorded yet (flagged in
-     * Redis, its record failed) is not counted. A booking refund in that window
-     * can pay the room's share again (see edgecase-notes.md, 12).
+     * Known limit: a room or extra whose refund was made but not recorded yet
+     * (flagged in Redis, its record failed) is not counted. A booking refund, or
+     * another room's or extra's refund, in that window can pay its share again
+     * (see edgecase-notes.md, 12).
      *
      * @param paidPayment the booking's successful payment
      * @return what can still be refunded; 0 or less if nothing is left
