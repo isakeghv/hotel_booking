@@ -63,7 +63,7 @@ spring:
             - id: booking-service
               uri: http://payment-service:3005
               predicates:
-                - Path=Path=/payment/swagger-ui.html,/payment/swagger-ui/**,/payment/v3/**
+                - Path=Path=/payment/swagger-ui.html,/payment/swagger-ui/**,/payment/v3/**,/payment/springwolf/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -134,6 +134,14 @@ gateway:
     - path: /payment/v3/api-docs
       methods: [ GET ]
     - path: /payment/v3/api-docs/swagger-config
+      methods: [ GET ]
+
+    # Springwolf for payment-service, public for now, for browser access during development
+    - path: /payment/springwolf/{file}
+      methods: [ GET ]
+    - path: /payment/springwolf/assets/{file}
+      methods: [ GET ]
+    - path: /payment/springwolf/media/{file}
       methods: [ GET ]
 
   sign-out-paths:

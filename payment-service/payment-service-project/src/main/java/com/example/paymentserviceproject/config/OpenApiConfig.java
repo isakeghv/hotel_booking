@@ -23,6 +23,9 @@ public class OpenApiConfig {
             cancellation or a booking that could not be saved after the payment. Refunds arrive as Kafka events, \
             so the only HTTP endpoint is the charge.
 
+            The Kafka events the payment-service consumes: \
+            [Kafka documentation](/payment/springwolf/asyncapi-ui.html).
+
             ## Who calls it
             **Only the booking-service**, on the internal network. The API gateway only routes this \
             documentation, not the endpoint, and no sign-in header is used.
