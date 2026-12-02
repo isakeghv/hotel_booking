@@ -1,5 +1,6 @@
 package com.example.paymentserviceproject.dto.request;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -24,23 +25,28 @@ import static com.example.paymentserviceproject.dto.request.ValidationMessages.I
 public record CardDetails(
         @NotBlank(message = IS_REQUIRED)
         @Pattern(regexp = CardDetails.CARD_NUMBER_PATTERN, message = IS_NOT_VALID)
+        @Schema(description = "The card number, 12-19 digits without spaces. Must pass the Luhn checksum and be Visa, Mastercard or American Express. Test cards decide the outcome (see the API description)", example = "4242424242424242")
         String number,
 
         // Wrapper types so a missing value is null and caught by @NotNull, instead of silently becoming 0
         @NotNull(message = IS_REQUIRED)
         @Range(min = CardDetails.FIRST_MONTH, max = CardDetails.LAST_MONTH, message = IS_NOT_VALID)
+        @Schema(description = "The expiry month, 1-12", example = "12")
         Integer expiryMonth,
 
         @NotNull(message = IS_REQUIRED)
         @Range(min = CardDetails.EARLIEST_FOUR_DIGIT_YEAR, max = CardDetails.LATEST_FOUR_DIGIT_YEAR, message = IS_NOT_VALID)
+        @Schema(description = "The expiry year, four digits. The card must not have expired", example = "2028")
         Integer expiryYear,
 
         @NotBlank(message = IS_REQUIRED)
         @Pattern(regexp = CardDetails.CVC_PATTERN, message = IS_NOT_VALID)
+        @Schema(description = "The security code: 4 digits for American Express, otherwise 3", example = "123")
         String cvc,
 
         @NotBlank(message = IS_REQUIRED)
         @Size(max = CardDetails.HOLDER_NAME_MAX_LENGTH, message = IS_NOT_VALID)
+        @Schema(description = "The cardholder's name, as printed on the card. At most 100 characters", example = "Kari Nordmann")
         String holderName
 ) {
     // 12 to 19 digits, without spaces

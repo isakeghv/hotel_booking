@@ -59,6 +59,17 @@ spring:
                     redis-rate-limiter.replenishRate: 10
                     redis-rate-limiter.burstCapacity: 20
 
+            # To make swagger-documentation available for payment-service
+            - id: booking-service
+              uri: http://payment-service:3005
+              predicates:
+                - Path=Path=/payment/swagger-ui.html,/payment/swagger-ui/**,/payment/v3/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 20
+
 management:
   endpoints:
     web:
@@ -113,6 +124,16 @@ gateway:
     - path: /booking/springwolf/assets/{file}
       methods: [ GET ]
     - path: /booking/springwolf/media/{file}
+      methods: [ GET ]
+
+    # Swagger for the payment-service. Public for now, for browser access during development
+    - path: /payment/swagger-ui.html
+      methods: [ GET ]
+    - path: /payment/swagger-ui/{file}
+      methods: [ GET ]
+    - path: /payment/v3/api-docs
+      methods: [ GET ]
+    - path: /payment/v3/api-docs/swagger-config
       methods: [ GET ]
 
   sign-out-paths:
