@@ -21,3 +21,4 @@ This project is set up to be run with docker. Install docker if not already inst
   - [Booking kafka doc](http://localhost:8080/booking/springwolf/asyncapi-ui.html)
   - [Payment Swagger doc](http://localhost:8080/payment/swagger-ui/index.html)
   - [Payment kafka doc](http://localhost:8080/payment/springwolf/asyncapi-ui.html)
+  - [Notification kafka doc](http://localhost:8080/notification/springwolf/asyncapi-ui.html)

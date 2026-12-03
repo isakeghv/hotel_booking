@@ -61,6 +61,9 @@ public record BookingConfirmedEvent(
      * @param amount how many were booked
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Extra(String name, int amount) {
+    public record Extra(
+            String name,
+            int amount
+    ) {
     }
 }

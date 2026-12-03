@@ -59,11 +59,22 @@ spring:
                     redis-rate-limiter.replenishRate: 10
                     redis-rate-limiter.burstCapacity: 20
 
-            # To make swagger-documentation available for payment-service
-            - id: booking-service
+            # To make documentation available for payment-service
+            - id: payment-service
               uri: http://payment-service:3005
               predicates:
-                - Path=Path=/payment/swagger-ui.html,/payment/swagger-ui/**,/payment/v3/**,/payment/springwolf/**
+                - Path=/payment/swagger-ui.html,/payment/swagger-ui/**,/payment/v3/**,/payment/springwolf/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 20
+
+            # To make kafka-documentation available for notification-service
+            - id: notification-service
+              uri: http://notification-service:3006
+              predicates:
+                - Path=/notification/springwolf/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -142,6 +153,17 @@ gateway:
     - path: /payment/springwolf/assets/{file}
       methods: [ GET ]
     - path: /payment/springwolf/media/{file}
+      methods: [ GET ]
+
+
+    # Springwolf for notification-service, public for now, for browser access during development
+    - path: /notification/springwolf/{file}
+      methods: [ GET ]
+    - path: /notification/springwolf/assets/{file}
+      methods: [ GET ]
+    - path: /notification/springwolf/media/{file}
+      methods: [ GET ]
+    - path: /notification/springwolf/docs
       methods: [ GET ]
 
   sign-out-paths:
