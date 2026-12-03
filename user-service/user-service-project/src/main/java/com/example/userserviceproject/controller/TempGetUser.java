@@ -3,6 +3,7 @@ package com.example.userserviceproject.controller;
 import com.example.userserviceproject.exception.NotFoundException;
 import com.example.userserviceproject.model.User;
 import com.example.userserviceproject.repository.UserRepository;
+import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 // Temp, used while developing
+@Hidden
 @RestController
 @RequestMapping("/users")
 public class TempGetUser {
