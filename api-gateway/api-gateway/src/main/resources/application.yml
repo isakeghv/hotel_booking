@@ -176,6 +176,16 @@ gateway:
     - path: /users/v3/api-docs/swagger-config
       methods: [ GET ]
 
+    # Springwolf for user-service, public for now, for browser access during development
+    - path: /users/springwolf/{file}
+      methods: [ GET ]
+    - path: /users/springwolf/assets/{file}
+      methods: [ GET ]
+    - path: /users/springwolf/media/{file}
+      methods: [ GET ]
+    - path: /users/springwolf/docs
+      methods: [ GET ]
+
   sign-out-paths:
     - path: /auth/signout
       methods: [POST]

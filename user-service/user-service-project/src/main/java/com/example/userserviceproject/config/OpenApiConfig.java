@@ -20,6 +20,9 @@ public class OpenApiConfig {
             Owns the users' profiles: name, email, phone number and whether the account is active. A profile is \
             created when the auth-service publishes that a new user has registered.
 
+            The Kafka events the user-service consumes from the other services: \
+            [Kafka documentation](/users/springwolf/asyncapi-ui.html).
+
             ## Who calls what
             | Access | Meaning |
             |---|---|
