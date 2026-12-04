@@ -1,5 +1,6 @@
 package com.example.authserviceproject.service;
 
+import com.example.authserviceproject.dto.Envelopes;
 import com.example.authserviceproject.dto.SessionSummary;
 import com.example.authserviceproject.model.Session;
 import com.example.authserviceproject.repository.SessionRepository;
@@ -30,18 +31,19 @@ public class SessionService {
      * @param request the incoming HTTP request, currently unused
      * @param userId the id of the user, as a UUID string
      * @param sessionId the id of the current session, as a UUID string
-     * @return a summary for each of the user's sessions
+     * @return the response body with a summary for each of the user's sessions
      */
-    public List<SessionSummary> getSessions(HttpServletRequest request, String userId, String sessionId){
+    public Envelopes.SessionsResult getSessions(HttpServletRequest request, String userId, String sessionId){
         UUID UuidUserId = UUID.fromString(userId);
         List<Session> sessions = sessionRepo.findByUserId(UuidUserId);
 
-        return sessions.stream()
+        List<SessionSummary> summaries = sessions.stream()
                 .map(s -> new SessionSummary(
                         s.getSessionId(),
                         s.getSessionId().toString().equals(sessionId),
                         s.getIssuedAt()
                 ))
                 .toList();
+        return new Envelopes.SessionsResult(summaries);
     }
 }

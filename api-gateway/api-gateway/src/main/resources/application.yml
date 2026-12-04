@@ -186,6 +186,16 @@ gateway:
     - path: /users/springwolf/docs
       methods: [ GET ]
 
+    # Swagger for the auth-service. Public for now, for browser access during development
+    - path: /auth/swagger-ui.html
+      methods: [ GET ]
+    - path: /auth/swagger-ui/{file}
+      methods: [ GET ]
+    - path: /auth/v3/api-docs
+      methods: [ GET ]
+    - path: /auth/v3/api-docs/swagger-config
+      methods: [ GET ]
+
   sign-out-paths:
     - path: /auth/signout
       methods: [POST]

@@ -24,3 +24,4 @@ This project is set up to be run with docker. Install docker if not already inst
   - [Notification kafka doc](http://localhost:8080/notification/springwolf/asyncapi-ui.html)
   - [User Swagger doc](http://localhost:8080/users/swagger-ui/index.html)
   - [User kafka doc](http://localhost:8080/users/springwolf/asyncapi-ui.html)
+  - [Auth Swagger doc](http://localhost:8080/auth/swagger-ui/index.html)

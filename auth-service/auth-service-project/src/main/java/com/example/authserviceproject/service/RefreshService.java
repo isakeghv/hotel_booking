@@ -1,5 +1,6 @@
 package com.example.authserviceproject.service;
 
+import com.example.authserviceproject.dto.Envelopes;
 import com.example.authserviceproject.exception.NotFoundException;
 import com.example.authserviceproject.exception.UnauthenticatedException;
 import com.example.authserviceproject.exception.UnauthorizedException;
@@ -45,12 +46,12 @@ public class RefreshService {
      * Issues a new access token. The refresh token is read from the cookie and validated, the session must exist and not be expired, and the user must exist. An expired session is deleted.
      *
      * @param request the incoming HTTP request, used to read the cookie
-     * @return a new access token for the session
+     * @return the response body with a new access token for the session
      * @throws NotFoundException if the cookie, session or user is not found
      * @throws UnauthenticatedException if the refresh token or the session has expired
-     * @throws UnauthorizedException if the refresh token is invalid or malformed
+     * @throws UnauthorizedException if the refresh token is invalid or malformed, or the account is inactive
      */
-    public String accessToken(HttpServletRequest request){
+    public Envelopes.AccessTokenResult accessToken(HttpServletRequest request){
         Optional<String> optCookie = cookieService.findCookie(request);
 
         if (optCookie.isEmpty()) throw new NotFoundException("No sign-in token found");
@@ -96,7 +97,8 @@ public class RefreshService {
         boolean userIsActive = user.getIsActive();
         if (!userIsActive) throw new UnauthorizedException("Inactive account");
 
-        // Creating and returning new accessToken
-        return jwtService.getAccessToken(session, user.getPermissionLevel());
+        // Creating new accessToken and returning it in its envelope
+        String accessToken = jwtService.getAccessToken(session, user.getPermissionLevel());
+        return new Envelopes.AccessTokenResult(accessToken);
     }
 }

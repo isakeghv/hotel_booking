@@ -1,5 +1,6 @@
 package com.example.authserviceproject.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -18,20 +19,24 @@ public record ReviewSignUp(
         @NotBlank(message = "First name is required")
         @Size(max = 30, min = 3, message = "Must be between 3 and 30 characters long.")
         @Pattern(regexp = "^[a-zA-Z]+$", message = "Must be alphabetical")
+        @Schema(description = "3-30 letters (a-z, A-Z)", example = "Kari")
         String firstName,
 
         @NotBlank(message = "Last name is required")
         @Size(max = 50, min = 3, message = "Must be between 3 and 50 characters long.")
         @Pattern(regexp = "^[a-zA-Z]+$", message = "Must be alphabetical")
+        @Schema(description = "3-50 letters (a-z, A-Z)", example = "Nordmann")
         String lastName,
 
         @NotBlank(message = "Phone number code is required")
         @ValidPhoneNumber(message = "Must be a valid phone number")
+        @Schema(description = "In international format, with the country calling code", example = "+4791234567")
         String phoneNumber,
 
         @NotBlank(message = "Email is required")
         @Size(max = 80, min = 6, message = "Must be between 6 and 80 characters long")
         @Email(message = "Email must be valid email format")
+        @Schema(description = "6-80 characters, a valid email. Used to sign in", example = "kari@example.com")
         String email,
 
         @NotBlank (message = "Password is required")
@@ -40,6 +45,7 @@ public record ReviewSignUp(
                 regexp = "^(?=(.*[A-Z]){2,})(?=(.*[a-z]){2,})(?=(.*\\d){2,})(?=(.*[^a-zA-Z0-9]){2,}).+$",
                 message =  "The password must contain at least 2 lowercase, 2 uppercase, 2 numbers, and 2 special characters."
         )
+        @Schema(description = "8-150 characters, with at least 2 lowercase letters, 2 uppercase letters, 2 numbers and 2 special characters", example = "PAss12!!")
         String password
 ) {
 

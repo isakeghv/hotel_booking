@@ -1,5 +1,6 @@
 package com.example.authserviceproject.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
 /**
@@ -12,6 +13,7 @@ public record ReviewSignin(
         @NotBlank (message = "Email is required")
         @Size(max = 80, min = 6, message = "Must be between 6 and 80 characters long")
         @Email(message = "Email must be valid email format")
+        @Schema(description = "The email the user signed up with", example = "kari@example.com")
         String email,
 
         @NotBlank (message = "Password is required")
@@ -20,6 +22,7 @@ public record ReviewSignin(
                 regexp = "^(?=(.*[A-Z]){2,})(?=(.*[a-z]){2,})(?=(.*\\d){2,})(?=(.*[^a-zA-Z0-9]){2,}).+$",
                 message =  "The password must contain at least 2 lowercase, 2 uppercase, 2 numbers, and 2 special characters."
         )
+        @Schema(description = "The user's password", example = "PAss12!!")
         String password
 ) {
     /**

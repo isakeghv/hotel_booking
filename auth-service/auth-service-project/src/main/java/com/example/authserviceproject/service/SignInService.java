@@ -1,5 +1,6 @@
 package com.example.authserviceproject.service;
 
+import com.example.authserviceproject.dto.Envelopes;
 import com.example.authserviceproject.dto.ReviewSignin;
 import com.example.authserviceproject.exception.ConflictException;
 import com.example.authserviceproject.exception.NotFoundException;
@@ -52,12 +53,12 @@ public class SignInService {
      * @param req the validated sign-in request
      * @param rawRequest the incoming HTTP request, used to read the existing cookie
      * @param res the HTTP response, used to set or remove the cookie
-     * @return a new access token for the session
+     * @return the response body with a new access token for the session
      * @throws ConflictException if the user already has a valid session
      * @throws NotFoundException if the user does not exist or is inactive
      * @throws UnauthorizedException if the password is incorrect
      */
-    public String signInUser(ReviewSignin req, HttpServletRequest rawRequest, HttpServletResponse res){
+    public Envelopes.AccessTokenResult signInUser(ReviewSignin req, HttpServletRequest rawRequest, HttpServletResponse res){
         // First check if user is already signed in, e.g. has a cookie
         // If cookie exists and is valid, check if session exists.
         //      - If true, check if expired or not.
@@ -114,6 +115,6 @@ public class SignInService {
         String refreshToken = jwtService.getRefreshToken(session, user.getPermissionLevel());
         cookieService.setCookie(res, refreshToken, session.getExpiresAt());
 
-        return accessToken;
+        return new Envelopes.AccessTokenResult(accessToken);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.authserviceproject.service;
 
+import com.example.authserviceproject.dto.Envelopes;
 import com.example.authserviceproject.exception.NotFoundException;
 import com.example.authserviceproject.exception.UnauthorizedException;
 import com.example.authserviceproject.repository.SessionRepository;
@@ -39,11 +40,11 @@ public class SignOutService {
      *
      * @param request the incoming HTTP request, used to read the cookie
      * @param response the HTTP response, used to remove the cookie
-     * @return a message confirming the sign-out
+     * @return the response body with a message confirming the sign-out
      * @throws UnauthorizedException if the cookie is missing, expired or invalid
      * @throws NotFoundException if the session does not exist
      */
-    public String signOutUser(HttpServletRequest request, HttpServletResponse response){
+    public Envelopes.MessageResult signOutUser(HttpServletRequest request, HttpServletResponse response){
         // TODO : Update to use x-user-id passed down by gateway instead
         String cookie = cookieService
                 .findCookie(request)
@@ -63,7 +64,7 @@ public class SignOutService {
 
             // Removing cookie once session is deleted and returning msg
             cookieService.removeCookie(response);
-            return "Successfully signed out";
+            return new Envelopes.MessageResult("Successfully signed out");
 
         } catch (ExpiredJwtException e){
             throw new UnauthorizedException("Token has expired");
@@ -77,11 +78,11 @@ public class SignOutService {
      *
      * @param request the incoming HTTP request, used to read the cookie
      * @param response the HTTP response, used to remove the cookie
-     * @return a message confirming that all sessions were signed out
+     * @return the response body with a message confirming that all sessions were signed out
      * @throws UnauthorizedException if the cookie is missing, expired or invalid
      * @throws NotFoundException if the user has no sessions
      */
-    public String signOutAll(HttpServletRequest request, HttpServletResponse response){
+    public Envelopes.MessageResult signOutAll(HttpServletRequest request, HttpServletResponse response){
         // Finding cookie, throwing exception if not found
         String cookie = cookieService
                 .findCookie(request)
@@ -101,7 +102,7 @@ public class SignOutService {
 
             // Removing cookie once session is deleted and returning msg
             cookieService.removeCookie(response);
-            return "Successfully signed out all sessions";
+            return new Envelopes.MessageResult("Successfully signed out all sessions");
 
         } catch (ExpiredJwtException e){
             throw new UnauthorizedException("Token has expired");
