@@ -122,6 +122,20 @@ services:
     depends_on:
       - notification-db
       - kafka
+  
+  db-seed-service:
+    build: ./db-seeding/db-seeding
+    env_file:
+      - ./db-seeding/db-seeding/.env
+    expose:
+      - "3007"
+    depends_on:
+      - notification-db
+      - user-db
+      - auth-db
+      - payment-db
+      - booking-db
+      - inventory-db
 
   
   gateway-ratelimit-cache:
@@ -142,5 +156,7 @@ services:
       - inventory-service
       - image-service
       - payment-service
+      - notification-service
       - gateway-ratelimit-cache
       - gateway-blocklist-cache
+      - db-seed-service

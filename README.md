@@ -14,6 +14,7 @@ This project is set up to be run with docker. Install docker if not already inst
   - [inventory-db readme-file](/inventory-db/README.md)
   - [payment-db readme-file](/payment-db/README.md)
   - [notification-db readme-file](/notification-db/README.md)
+  - [DB seeding readme-file](/db-seeding/db-seeding/README.md)
 2. Create `.env` files with content described in readme files
 3. To run project
   - Run from current location

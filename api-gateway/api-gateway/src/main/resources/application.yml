@@ -59,6 +59,17 @@ spring:
                     redis-rate-limiter.replenishRate: 10
                     redis-rate-limiter.burstCapacity: 20
 
+            # For seeding DB with mockup data
+            - id: db-seed-service
+              uri: http://db-seed-service:3007
+              predicates:
+                - Path=/seeding/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 20
+
             # To make documentation available for payment-service
             - id: payment-service
               uri: http://payment-service:3005
@@ -101,6 +112,12 @@ gateway:
       methods: [ GET ]
     - path: /inventory/roomtypes/{roomTypeId}/variants
       methods: [ GET ]
+
+      # For seeding db with mockup data
+    - path: /seeding
+      methods: [ GET, POST ]
+
+
     # Swagger for the inventory-service. Public for now, for browser access during development
     - path: /inventory/swagger-ui.html
       methods: [ GET ]
