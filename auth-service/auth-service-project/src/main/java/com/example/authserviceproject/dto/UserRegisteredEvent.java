@@ -1,5 +1,7 @@
 package com.example.authserviceproject.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.util.UUID;
 
 /**
@@ -11,4 +13,16 @@ import java.util.UUID;
  * @param email the user's email address
  * @param phoneNumber the user's phone number in international format, including the country calling code
  */
-public record UserRegisteredEvent(UUID userId, String firstName, String lastName, String email, String phoneNumber) {}
+@Schema(description = "A new user has signed up. The user-service creates the user's profile")
+public record UserRegisteredEvent(
+        @Schema(description = "The id of the new user, the same in all services", example = "3fa85f64-5717-4562-b3fc-2c963f66afa6", requiredMode = Schema.RequiredMode.REQUIRED)
+        UUID userId,
+        @Schema(description = "The user's first name", example = "Kari", requiredMode = Schema.RequiredMode.REQUIRED)
+        String firstName,
+        @Schema(description = "The user's last name", example = "Nordmann", requiredMode = Schema.RequiredMode.REQUIRED)
+        String lastName,
+        @Schema(description = "The user's email address", example = "kari@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
+        String email,
+        @Schema(description = "The user's phone number, in international format with the country calling code", example = "+4791234567", requiredMode = Schema.RequiredMode.REQUIRED)
+        String phoneNumber
+) {}

@@ -7,10 +7,14 @@ This project is set up to be run with docker. Install docker if not already inst
   - [auth-service readme-file](/auth-service/auth-service-project/README.md)
   - [inventory-service readme-file](/inventory-service/inventory-service-project/README.md)
   - [user-service readme-file](/user-service/user-service-project/README.md)
+  - [payment-service readme-file](/payment-service/payment-service-project/README.md)
+  - [notification-service readme-file](/notification-service/notification-service-project/README.md)
   - [user-db readme-file](/user-db/README.md)
   - [auth-db readme-file](/auth-db/README.md)
   - [inventory-db readme-file](/inventory-db/README.md)
-2. Create .env files with content described in readme files
+  - [payment-db readme-file](/payment-db/README.md)
+  - [notification-db readme-file](/notification-db/README.md)
+2. Create `.env` files with content described in readme files
 3. To run project
   - Run from current location
   - Use command `docker compose up --build`
@@ -25,3 +29,4 @@ This project is set up to be run with docker. Install docker if not already inst
   - [User Swagger doc](http://localhost:8080/users/swagger-ui/index.html)
   - [User kafka doc](http://localhost:8080/users/springwolf/asyncapi-ui.html)
   - [Auth Swagger doc](http://localhost:8080/auth/swagger-ui/index.html)
+  - [Auth kafka doc](http://localhost:8080/auth/springwolf/asyncapi-ui.html)

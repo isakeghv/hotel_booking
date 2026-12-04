@@ -39,6 +39,9 @@ public class OpenApiConfig {
             The browser sends the cookie by itself.
             5. **Sign out:** of the current session, or of all the user's sessions. Removes the cookie.
 
+            The Kafka events the auth-service publishes to the other services: \
+            [Kafka documentation](/auth/springwolf/asyncapi-ui.html).
+
             ## Conventions
             - **Responses** are wrapped in an object with one key, e.g. `{"accessToken": "..."}`. The key is named \
             in each endpoint.
