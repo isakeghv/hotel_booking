@@ -120,6 +120,9 @@ public class VariantController {
                     for the stay and number of rooms. Only what is specific to each variant is returned; the room type \
                     itself comes from the room type and search endpoints.
 
+                    As it provides both room-variants along with the prices, the duration, and amount of rooms must be \
+                    included in the query.
+
                     `total` is the full price for all rooms for the whole stay, room and variant together. \
                     `pricePerNight` is `total / nights`, rounded up, so it adds up also when a variant has a price \
                     per stay. Sorted by `total`, cheapest first.
