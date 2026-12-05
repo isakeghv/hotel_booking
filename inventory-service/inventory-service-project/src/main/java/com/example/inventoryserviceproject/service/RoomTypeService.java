@@ -6,6 +6,7 @@ import com.example.inventoryserviceproject.exception.NotFoundException;
 import com.example.inventoryserviceproject.mapper.RoomTypeResMapper;
 import com.example.inventoryserviceproject.model.*;
 import com.example.inventoryserviceproject.repository.BedRepository;
+import com.example.inventoryserviceproject.repository.ExtraRepository;
 import com.example.inventoryserviceproject.repository.RoomBedsRepository;
 import com.example.inventoryserviceproject.repository.RoomIncludesRepository;
 import com.example.inventoryserviceproject.dto.response.RoomTypeResponse;
@@ -17,8 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Service containing the business logic for room types, including their
@@ -36,6 +40,7 @@ public class RoomTypeService {
     private final ExtrasService extrasService;
     private final RoomTypeResMapper roomTypeResMapper;
     private final VariantRepository variantRepository;
+    private final ExtraRepository extraRepository;
 
     /**
      * Creates the service with the repositories, services and mapper it uses.
@@ -48,6 +53,7 @@ public class RoomTypeService {
      * @param extrasService          service for extras
      * @param roomTypeResMapper      mapper that builds the room type response
      * @param variantRepository      repository for variants
+     * @param extraRepository        repository for extras
      */
     public RoomTypeService(
             RoomBedsRepository roomBedsRepository,
@@ -57,8 +63,10 @@ public class RoomTypeService {
             RoomIncludesRepository roomIncludesRepository,
             ExtrasService extrasService,
             RoomTypeResMapper roomTypeResMapper,
-            VariantRepository variantRepository
+            VariantRepository variantRepository,
+            ExtraRepository extraRepository
             ){
+        this.extraRepository = extraRepository;
         this.roomBedsRepository = roomBedsRepository;
         this.bedRepository = bedRepository;
         this.roomTypesRepository = roomTypesRepository;
@@ -124,7 +132,30 @@ public class RoomTypeService {
         List<Bed> beds = getRoomBeds(roomId);
         List<ImageData> imageData = imageService.getImageData(roomId);
 
-        return roomTypeResMapper.toResponse(room, beds, roomBeds, imageData);
+        List<RoomIncludes> includes = roomIncludesRepository.findAllByIdRoomTypeId(roomId);
+        Map<UUID, Extra> extrasById = getActiveExtras(includes);
+
+        return roomTypeResMapper.toResponse(room, beds, roomBeds, imageData, includes, extrasById);
+    }
+
+    /**
+     * Loads the extras of the given room-extra links in one query. Inactive
+     * extras are left out, so they are not shown as included.
+     *
+     * @param includes the room-extra links
+     * @return the active extras, by id, or an empty map if there are none
+     */
+    private Map<UUID, Extra> getActiveExtras(List<RoomIncludes> includes){
+        if (includes.isEmpty()) return Map.of();
+
+        List<UUID> extraIds = includes.stream()
+                .map(RoomIncludes::getExtraId)
+                .toList();
+
+        return extraRepository.findAllById(extraIds)
+                .stream()
+                .filter(Extra::getIsActive)
+                .collect(Collectors.toMap(Extra::getExtraId, Function.identity()));
     }
 
     /**

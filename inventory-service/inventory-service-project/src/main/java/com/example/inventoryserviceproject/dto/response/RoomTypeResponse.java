@@ -11,8 +11,18 @@ public record RoomTypeResponse(
         String name,
         int capacity,
         List<BedInfo> beds,
-        List<Image> images
+        List<Image> images,
+        List<IncludedExtra> includes
 ) {
+    /**
+     * An extra included with a room type, e.g. breakfast.
+     *
+     * @param extraId the id of the extra
+     * @param name    the name of the extra
+     * @param amount  how many of the extra are included, or null when the amount is not to be shown
+     */
+    public record IncludedExtra(UUID extraId, String name, Integer amount) {}
+
     /**
      * An image belonging to a room type. The primary image is listed first.
      */
