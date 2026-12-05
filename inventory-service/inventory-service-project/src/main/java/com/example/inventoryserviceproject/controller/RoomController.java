@@ -206,6 +206,20 @@ public class RoomController {
     }
 
     /**
+     * Retrieves one page of the overview of all rooms (room numbers), sorted
+     * by room number, lowest first. 20 rooms per page; "see more" asks for the
+     * next page.
+     *
+     * @param page the page, from 1 (default 1). Values below 1 give page 1
+     * @return a response with the rooms of the page
+     */
+    @GetMapping("/rooms")
+    public ResponseEntity<Envelopes.RoomsResult> getRooms(@RequestParam(defaultValue = "1") int page){
+        Envelopes.RoomsResult rooms = roomService.getRooms(page);
+        return ClientResponse.ok(rooms);
+    }
+
+    /**
      * Sets a specific room (not room type) as unavailable for a period of
      * time. The caller's permission level decides whether the period is
      * stored as a booking or as the room being set as unavailable, see

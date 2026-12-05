@@ -4,12 +4,15 @@ import com.example.inventoryserviceproject.cache.CartItem;
 import com.example.inventoryserviceproject.cache.ReservedCache;
 import com.example.inventoryserviceproject.dto.request.ReviewNewRoom;
 import com.example.inventoryserviceproject.dto.request.ReviewOccupyRoom;
+import com.example.inventoryserviceproject.dto.response.Envelopes;
 import com.example.inventoryserviceproject.dto.response.OccupiedRoomResponse;
+import com.example.inventoryserviceproject.dto.response.RoomOverviewResponse;
 import com.example.inventoryserviceproject.exception.ConflictException;
 import com.example.inventoryserviceproject.exception.InternalServerException;
 import com.example.inventoryserviceproject.exception.NotFoundException;
 import com.example.inventoryserviceproject.exception.UnauthorizedException;
 import com.example.inventoryserviceproject.mapper.OccupiedRoomResMapper;
+import com.example.inventoryserviceproject.mapper.RoomOverviewResMapper;
 import com.example.inventoryserviceproject.model.OccupiedRoom;
 import com.example.inventoryserviceproject.model.Room;
 import com.example.inventoryserviceproject.repository.OccupiedRoomRepository;
@@ -18,6 +21,8 @@ import com.example.inventoryserviceproject.repository.RoomTypesRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,10 +42,13 @@ import java.util.stream.Collectors;
  */
 @Service
 public class RoomService {
+    private static final int ROOMS_PER_PAGE = 20;
+
     private final RoomRepository roomRepository;
     private final OccupiedRoomRepository occupiedRoomRepository;
     private final RoomTypesRepository roomTypesRepository;
     private final OccupiedRoomResMapper occupiedRoomResMapper;
+    private final RoomOverviewResMapper roomOverviewResMapper;
     private final ReservedCache reservedCache;
     private final LocalTime checkInTime;
     private final LocalTime checkOutTime;
@@ -52,6 +60,7 @@ public class RoomService {
      * @param occupiedRoomRepository repository for the periods rooms are unavailable
      * @param roomTypesRepository    repository for room types
      * @param occupiedRoomResMapper  mapper that builds the occupied room response
+     * @param roomOverviewResMapper  mapper that builds the room overview response
      * @param reservedCache          cache holding rooms in users' carts
      * @param checkInTime            the hotel's check-in time, e.g. 15:00
      * @param checkOutTime           the hotel's check-out time, e.g. 12:00
@@ -61,6 +70,7 @@ public class RoomService {
             OccupiedRoomRepository occupiedRoomRepository,
             RoomTypesRepository roomTypesRepository,
             OccupiedRoomResMapper occupiedRoomResMapper,
+            RoomOverviewResMapper roomOverviewResMapper,
             ReservedCache reservedCache,
             @Value("${hotel.checkin.time}") String checkInTime,
             @Value("${hotel.checkout.time}") String checkOutTime
@@ -69,6 +79,7 @@ public class RoomService {
         this.occupiedRoomRepository = occupiedRoomRepository;
         this.roomTypesRepository = roomTypesRepository;
         this.occupiedRoomResMapper = occupiedRoomResMapper;
+        this.roomOverviewResMapper = roomOverviewResMapper;
         this.reservedCache = reservedCache;
         this.checkInTime = LocalTime.parse(checkInTime);
         this.checkOutTime = LocalTime.parse(checkOutTime);
@@ -237,6 +248,29 @@ public class RoomService {
         return occupations.stream()
                 .map(occupiedRoomResMapper::toResponse)
                 .toList();
+    }
+
+    /**
+     * Retrieves one page of the overview of all rooms, active and inactive,
+     * sorted by room number, lowest first. {@value #ROOMS_PER_PAGE} rooms per
+     * page: page 1 gives rooms 1-20, page 2 gives 21-40. Does not check whether
+     * more pages exist; a page past the last one is empty.
+     *
+     * @param page the page, from 1. Values below 1 give page 1
+     * @return the response body with the rooms of the page
+     */
+    public Envelopes.RoomsResult getRooms(int page){
+        // Pages start at 1 for the caller, at 0 for Spring Data
+        int pageIndex = Math.max(page, 1) - 1;
+        Pageable pageable = PageRequest.of(pageIndex, ROOMS_PER_PAGE);
+
+        // Room type is joined in the same query (@EntityGraph)
+        List<Room> rooms = roomRepository.findAllByOrderByRoomNumberAsc(pageable);
+        List<RoomOverviewResponse> roomOverviews = rooms.stream()
+                .map(roomOverviewResMapper::toResponse)
+                .toList();
+
+        return new Envelopes.RoomsResult(roomOverviews);
     }
 
     /**

@@ -48,6 +48,9 @@ public final class Envelopes {
     /** Body when a room (room number) is created. */
     public record CreatedRoomResult(Room room) {}
 
+    /** Body of one page of the overview of all rooms. */
+    public record RoomsResult(List<RoomOverviewResponse> rooms) {}
+
     /** Body of the periods set by staff. */
     public record OccupationsResult(
             @Schema(description = "The periods, earliest first")

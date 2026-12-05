@@ -283,6 +283,9 @@ gateway:
     - path: /inventory/variants/{variantId}/extras/{extrasId}
       methods: [POST]
       allowed-levels: [2, 3]
+    - path: /inventory/rooms
+      methods: [GET]
+      allowed-levels: [1, 2, 3]
     - path: /booking/cart/rooms
       methods: [POST]
       allowed-levels: [0]

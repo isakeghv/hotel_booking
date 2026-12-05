@@ -8,6 +8,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.databind.exc.InvalidFormatException;
 import tools.jackson.databind.exc.MismatchedInputException;
@@ -75,6 +76,20 @@ public class GlobalExceptionHandler {
             err.put("err", "Malformed json request body");
         }
         return ResponseEntity.badRequest().body(err);
+    }
+
+    /**
+     * Handles path variables and query parameters of the wrong type, e.g.
+     * {@code ?page=abc}. Spring's own message is technical, so only the
+     * parameter's name is given.
+     *
+     * @param ex the exception thrown when a parameter could not be converted
+     * @return a 400 response naming the invalid parameter under the key {@code err}
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex){
+        String message = "Parameter '" + ex.getName() + "' has an invalid value";
+        return ClientResponse.badRequest(message);
     }
 
     /**
