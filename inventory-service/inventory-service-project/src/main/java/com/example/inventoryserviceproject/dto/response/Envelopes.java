@@ -49,7 +49,9 @@ public final class Envelopes {
     public record CreatedRoomResult(Room room) {}
 
     /** Body of one page of the overview of all rooms. */
-    public record RoomsResult(List<RoomOverviewResponse> rooms) {}
+    public record RoomsResult(
+            @Schema(description = "The rooms of the page, lowest room number first. Empty past the last page")
+            List<RoomOverviewResponse> rooms) {}
 
     /** Body of the periods set by staff. */
     public record OccupationsResult(
@@ -58,6 +60,11 @@ public final class Envelopes {
 
     /** Body of the variants of a room type. */
     public record VariantsResult(RoomTypeVariantsResponse variants) {}
+
+    /** Body of the overview of a room type's variants, without prices. */
+    public record VariantOverviewResult(
+            @Schema(description = "The room type with all its variants")
+            VariantOverviewResponse roomType) {}
 
     /** Body of a single variant. */
     public record VariantResult(VariantResponse variant) {}

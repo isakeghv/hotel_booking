@@ -127,18 +127,49 @@ public class VariantController {
                     `pricePerNight` is `total / nights`, rounded up, so it adds up also when a variant has a price \
                     per stay. Sorted by `total`, cheapest first.
 
+                    For all variants of a room type without prices (staff), use `GET /inventory/roomtypes/{roomTypeId}/variants`.
+
                     **Response key:** `variants`.
                     """)
     @ApiResponse(responseCode = "200", description = "The variants, cheapest first")
     @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ValidationErrorResult.class)), description = "Invalid input. `err` lists each invalid field with a message")
     @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The room type does not exist, is not active, or has no active variants")
-    @GetMapping("/roomtypes/{roomTypeId}/variants")
+    @GetMapping("/availability/roomtypes/{roomTypeId}/variants")
     public ResponseEntity<Envelopes.VariantsResult> getRoomTypeVariants(
             @PathVariable UUID roomTypeId,
             @Valid @ParameterObject @ModelAttribute ReviewVariantQuery query
     ){
         RoomTypeVariantsResponse variants = variantService.getRoomTypeVariants(roomTypeId, query);
         return ClientResponse.ok(new Envelopes.VariantsResult(variants));
+    }
+
+    /**
+     * Retrieves an overview of all variants of a room type, active and
+     * inactive, without prices.
+     *
+     * @param roomTypeId the id of the room type
+     * @return a response with the room type and its variants
+     */
+    @Operation(
+            summary = "List all variants of a room type",
+            description = """
+                    **Access: Staff.**
+
+                    An overview of all variants of a room type, active and inactive, without prices. The room type is \
+                    included once, with its variants sorted by name. Empty `variants` if the room type has none.
+
+                    For the variants priced for a stay (customers), use \
+                    `GET /inventory/availability/roomtypes/{roomTypeId}/variants`.
+
+                    **Response key:** `roomType`.
+                    """)
+    @ApiResponse(responseCode = "200", description = "The room type with its variants")
+    @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The id is not a valid UUID")
+    @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The room type does not exist")
+    @GetMapping("/roomtypes/{roomTypeId}/variants")
+    public ResponseEntity<Envelopes.VariantOverviewResult> getVariantOverview(@PathVariable UUID roomTypeId){
+        Envelopes.VariantOverviewResult overview = variantService.getVariantOverview(roomTypeId);
+        return ClientResponse.ok(overview);
     }
 
     /**

@@ -34,7 +34,7 @@ public class OpenApiConfig {
 
             ## Booking flow (for the booking-service)
             1. Customer searches: `GET /inventory/availability` returns available room types with prices.
-            2. Customer picks a room type: `GET /inventory/roomtypes/{roomTypeId}/variants` returns its variants with prices.
+            2. Customer picks a room type: `GET /inventory/availability/roomtypes/{roomTypeId}/variants` returns its variants with prices.
             3. Customer adds rooms to the cart: `GET /inventory/availability/variants/{variantId}` holds the rooms \
             for **30 minutes** from the first room added, and returns an `itemId` per room. Store these.
             4. Customer adds extras: `GET /inventory/availability/extras/{extraId}` prices an extra for the stay in the cart.

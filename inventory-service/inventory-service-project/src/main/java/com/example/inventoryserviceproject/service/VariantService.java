@@ -7,7 +7,9 @@ import com.example.inventoryserviceproject.exception.InternalServerException;
 import com.example.inventoryserviceproject.exception.NotFoundException;
 import com.example.inventoryserviceproject.dto.request.ReviewVariantQuery;
 import com.example.inventoryserviceproject.dto.response.RoomTypeVariantsResponse;
+import com.example.inventoryserviceproject.dto.response.Envelopes;
 import com.example.inventoryserviceproject.dto.response.VariantIncludesResponse;
+import com.example.inventoryserviceproject.dto.response.VariantOverviewResponse;
 import com.example.inventoryserviceproject.dto.response.VariantResponse;
 import com.example.inventoryserviceproject.mapper.VariantResMapper;
 import com.example.inventoryserviceproject.model.*;
@@ -187,6 +189,24 @@ public class VariantService {
                                 variant,
                                 includesByVariant.getOrDefault(variant.getVariantId(), List.of()),
                                 extrasById)));
+    }
+
+    /**
+     * Retrieves an overview of all variants of a room type, active and
+     * inactive, without prices. The room type is included once.
+     *
+     * @param roomTypeId the id of the room type
+     * @return the response body with the room type and its variants, sorted by name
+     * @throws NotFoundException if the room type does not exist
+     */
+    public Envelopes.VariantOverviewResult getVariantOverview(UUID roomTypeId){
+        RoomType roomType = roomTypesRepository.findById(roomTypeId)
+                .orElseThrow(() -> new NotFoundException("Room-type not found"));
+
+        List<RoomTypeVariant> variants = variantRepository.findAllByRoomTypeIdOrderByVariantNameAsc(roomTypeId);
+        VariantOverviewResponse overview = variantResMapper.toOverviewResponse(roomType, variants);
+
+        return new Envelopes.VariantOverviewResult(overview);
     }
 
     public void createRoomTypeVariant(ReviewNewRoomVariant request, UUID roomTypeId){

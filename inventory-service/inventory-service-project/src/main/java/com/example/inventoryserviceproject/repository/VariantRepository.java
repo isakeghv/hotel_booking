@@ -56,4 +56,12 @@ public interface VariantRepository extends JpaRepository<RoomTypeVariant, UUID> 
      * @return the variant, or empty if it does not exist or belongs to another room type
      */
     Optional<RoomTypeVariant> findByVariantIdAndRoomTypeId(UUID variantId, UUID roomTypeId);
+
+    /**
+     * Finds all variants of a room type, active and inactive.
+     *
+     * @param roomTypeId the id of the room type
+     * @return the variants sorted by name, or an empty list if there are none
+     */
+    List<RoomTypeVariant> findAllByRoomTypeIdOrderByVariantNameAsc(UUID roomTypeId);
 }

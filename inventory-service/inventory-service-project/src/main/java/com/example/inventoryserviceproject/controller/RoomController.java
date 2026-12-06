@@ -132,7 +132,10 @@ public class RoomController {
             description = """
                     **Access: Signed in.**
 
-                    Returns a room type with its price, capacity, beds and images.
+                    Returns a room type with its price, capacity, beds, images and included extras.
+
+                    `includes` lists the extras included with the room type, sorted by name. Inactive extras are left \
+                    out. `amount` is `null` when the amount is not to be shown, e.g. "Breakfast" instead of "2 × Breakfast".
 
                     **Response key:** `room`.
                     """)
@@ -213,8 +216,28 @@ public class RoomController {
      * @param page the page, from 1 (default 1). Values below 1 give page 1
      * @return a response with the rooms of the page
      */
+    @Operation(
+            tags = "Rooms",
+            summary = "List all rooms",
+            description = """
+                    **Access: Staff.**
+
+                    An overview of all rooms (room numbers), active and inactive, with the room type each belongs to. \
+                    Sorted by room number, lowest first.
+
+                    20 rooms per page: page 1 gives rooms 1–20, page 2 gives 21–40. A missing page, 0 or a negative \
+                    number gives page 1. "See more" asks for the next page. Whether more pages exist is not checked: \
+                    a page past the last one returns an empty list.
+
+                    **Response key:** `rooms`.
+                    """)
+    @ApiResponse(responseCode = "200", description = "The rooms of the page, lowest room number first")
+    @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "`page` is not a number")
     @GetMapping("/rooms")
-    public ResponseEntity<Envelopes.RoomsResult> getRooms(@RequestParam(defaultValue = "1") int page){
+    public ResponseEntity<Envelopes.RoomsResult> getRooms(
+            @Parameter(description = "The page, from 1. 1 gives rooms 1–20, 2 gives 21–40. Missing, 0 or negative gives page 1")
+            @RequestParam(defaultValue = "1") int page
+    ){
         Envelopes.RoomsResult rooms = roomService.getRooms(page);
         return ClientResponse.ok(rooms);
     }

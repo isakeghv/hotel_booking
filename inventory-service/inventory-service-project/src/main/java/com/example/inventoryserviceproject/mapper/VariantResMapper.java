@@ -2,6 +2,8 @@ package com.example.inventoryserviceproject.mapper;
 
 import com.example.inventoryserviceproject.dto.response.RoomTypeVariantsResponse;
 import com.example.inventoryserviceproject.dto.response.VariantIncludesResponse;
+import com.example.inventoryserviceproject.dto.response.VariantOverviewResponse;
+import com.example.inventoryserviceproject.model.RoomType;
 import com.example.inventoryserviceproject.dto.response.VariantResponse;
 import com.example.inventoryserviceproject.model.Extra;
 import com.example.inventoryserviceproject.model.RoomTypeVariant;
@@ -108,6 +110,37 @@ public class VariantResMapper {
         return new VariantIncludesResponse(variant.getVariantName(), toIncludedExtras(includes, extrasById));
     }
 
+    /**
+     * Builds the overview of a room type's variants, without prices.
+     *
+     * @param roomType the room type
+     * @param variants the variants of the room type, in the order to return them
+     * @return the overview response
+     */
+    public VariantOverviewResponse toOverviewResponse(RoomType roomType, List<RoomTypeVariant> variants){
+        List<VariantOverviewResponse.VariantSummary> variantSummaries = variants.stream()
+                .map(variant -> new VariantOverviewResponse.VariantSummary(
+                        variant.getVariantId(),
+                        variant.getVariantName(),
+                        variant.isActive()))
+                .toList();
+
+        return new VariantOverviewResponse(
+                roomType.getRoomTypeId(),
+                roomType.getName(),
+                roomType.getIsActive(),
+                variantSummaries);
+    }
+
+    /**
+     * Builds the list of included extras shared by the single and multiple
+     * variant responses. Included extras missing from {@code extrasById} are
+     * left out.
+     *
+     * @param includes   the extras included with the variant
+     * @param extrasById the extras to show, by id
+     * @return the included extras, sorted by name
+     */
     private List<VariantResponse.IncludedExtra> toIncludedExtras(List<VariantIncludes> includes, Map<UUID, Extra> extrasById){
         return includes.stream()
                 .filter(include -> extrasById.containsKey(include.getExtraId()))

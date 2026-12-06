@@ -12,6 +12,7 @@ public record RoomTypeResponse(
         int capacity,
         List<BedInfo> beds,
         List<Image> images,
+        @Schema(description = "Extras included with the room type, sorted by name. Inactive extras are left out. Empty if it includes none")
         List<IncludedExtra> includes
 ) {
     /**
@@ -21,7 +22,16 @@ public record RoomTypeResponse(
      * @param name    the name of the extra
      * @param amount  how many of the extra are included, or null when the amount is not to be shown
      */
-    public record IncludedExtra(UUID extraId, String name, Integer amount) {}
+    @Schema(description = "An extra included with the room type")
+    public record IncludedExtra(
+            @Schema(description = "Id of the extra")
+            UUID extraId,
+            @Schema(description = "Name of the extra", example = "Breakfast")
+            String name,
+            @Schema(description = "How many of the extra are included. Null when the amount is not to be shown, e.g. \"Breakfast\" instead of \"2 × Breakfast\"",
+                    nullable = true, example = "2")
+            Integer amount
+    ) {}
 
     /**
      * An image belonging to a room type. The primary image is listed first.
