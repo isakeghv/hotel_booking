@@ -30,7 +30,7 @@ import java.util.UUID;
  */
 @Tag(name = "Availability")
 @RestController
-@RequestMapping("/inventory")
+@RequestMapping("/api/inventory")
 public class AvailabilityController {
     private final AvailabilityService availabilityService;
 

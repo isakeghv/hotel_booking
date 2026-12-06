@@ -22,7 +22,7 @@ import java.util.List;
  */
 @Tag(name = "Beds")
 @RestController
-@RequestMapping("/inventory")
+@RequestMapping("/api/inventory")
 public class BedController {
     private final BedService bedService;
 

@@ -29,7 +29,7 @@ import java.util.UUID;
  */
 @Tag(name = "Variants")
 @RestController
-@RequestMapping("/inventory")
+@RequestMapping("/api/inventory")
 public class VariantController {
     private final VariantService variantService;
 

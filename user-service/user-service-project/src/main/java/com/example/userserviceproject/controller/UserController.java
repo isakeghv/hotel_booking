@@ -21,7 +21,7 @@ import java.util.UUID;
 
 @Tag(name = "Users")
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 public class UserController {
     private final UserService userService;
 

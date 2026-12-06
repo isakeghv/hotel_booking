@@ -12,7 +12,7 @@ spring:
             - id: auth-service
               uri: http://auth-service:3000
               predicates:
-                - Path=/auth/**
+                - Path=/api/auth/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -22,7 +22,7 @@ spring:
             - id: user-service
               uri: http://user-service:3001
               predicates:
-                - Path=/users/**
+                - Path=/api/users/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -32,7 +32,7 @@ spring:
             - id: inventory-service
               uri: http://inventory-service:3002
               predicates:
-                - Path=/inventory/**
+                - Path=/api/inventory/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -42,7 +42,7 @@ spring:
             - id: image-service
               uri: http://image-service:3003
               predicates:
-                - Path=/images/**
+                - Path=/api/images/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -52,7 +52,7 @@ spring:
             - id: booking-service
               uri: http://booking-service:3004
               predicates:
-                - Path=/booking/**
+                - Path=/api/booking/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -63,7 +63,7 @@ spring:
             - id: db-seed-service
               uri: http://db-seed-service:3007
               predicates:
-                - Path=/seeding/**
+                - Path=/api/seeding/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -74,7 +74,7 @@ spring:
             - id: payment-service
               uri: http://payment-service:3005
               predicates:
-                - Path=/payment/swagger-ui.html,/payment/swagger-ui/**,/payment/v3/**,/payment/springwolf/**
+                - Path=/api/payment/swagger-ui.html,/api/payment/swagger-ui/**,/api/payment/v3/**,/api/payment/springwolf/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -85,7 +85,7 @@ spring:
             - id: notification-service
               uri: http://notification-service:3006
               predicates:
-                - Path=/notification/springwolf/**
+                - Path=/api/notification/springwolf/**
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -100,240 +100,240 @@ management:
 
 gateway:
   public-paths:
-    - path: /images/{filename}
+    - path: /api/images/{filename}
       methods: [GET]
-    - path: /auth/refresh
+    - path: /api/auth/refresh
       methods: [GET]
-    - path: /auth/signin
+    - path: /api/auth/signin
       methods: [POST]
-    - path: /auth/signup
+    - path: /api/auth/signup
       methods: [POST]
-    - path: /inventory/availability
+    - path: /api/inventory/availability
       methods: [ GET ]
-    - path: /inventory/availability/roomtypes/{roomTypeId}/variants
+    - path: /api/inventory/availability/roomtypes/{roomTypeId}/variants
       methods: [ GET ]
 
       # For seeding db with mockup data
-    - path: /seeding
+    - path: /api/seeding
       methods: [ GET, POST ]
 
 
     # Swagger for the inventory-service. Public for now, for browser access during development
-    - path: /inventory/swagger-ui.html
+    - path: /api/inventory/swagger-ui.html
       methods: [ GET ]
-    - path: /inventory/swagger-ui/{file}
+    - path: /api/inventory/swagger-ui/{file}
       methods: [ GET ]
-    - path: /inventory/v3/api-docs
+    - path: /api/inventory/v3/api-docs
       methods: [ GET ]
-    - path: /inventory/v3/api-docs/swagger-config
+    - path: /api/inventory/v3/api-docs/swagger-config
       methods: [ GET ]
 
     # Springwolf for inventory-service, public for now, for browser access during development
-    - path: /inventory/springwolf/{file}
+    - path: /api/inventory/springwolf/{file}
       methods: [ GET ]
-    - path: /inventory/springwolf/assets/{file}
+    - path: /api/inventory/springwolf/assets/{file}
       methods: [ GET ]
-    - path: /inventory/springwolf/media/{file}
+    - path: /api/inventory/springwolf/media/{file}
       methods: [ GET ]
 
     # Swagger for the booking-service. Public for now, for browser access during development
-    - path: /booking/swagger-ui.html
+    - path: /api/booking/swagger-ui.html
       methods: [ GET ]
-    - path: /booking/swagger-ui/{file}
+    - path: /api/booking/swagger-ui/{file}
       methods: [ GET ]
-    - path: /booking/v3/api-docs
+    - path: /api/booking/v3/api-docs
       methods: [ GET ]
-    - path: /booking/v3/api-docs/swagger-config
+    - path: /api/booking/v3/api-docs/swagger-config
       methods: [ GET ]
 
     # Springwolf for booking-service, public for now, for browser access during development
-    - path: /booking/springwolf/{file}
+    - path: /api/booking/springwolf/{file}
       methods: [ GET ]
-    - path: /booking/springwolf/assets/{file}
+    - path: /api/booking/springwolf/assets/{file}
       methods: [ GET ]
-    - path: /booking/springwolf/media/{file}
+    - path: /api/booking/springwolf/media/{file}
       methods: [ GET ]
 
     # Swagger for the payment-service. Public for now, for browser access during development
-    - path: /payment/swagger-ui.html
+    - path: /api/payment/swagger-ui.html
       methods: [ GET ]
-    - path: /payment/swagger-ui/{file}
+    - path: /api/payment/swagger-ui/{file}
       methods: [ GET ]
-    - path: /payment/v3/api-docs
+    - path: /api/payment/v3/api-docs
       methods: [ GET ]
-    - path: /payment/v3/api-docs/swagger-config
+    - path: /api/payment/v3/api-docs/swagger-config
       methods: [ GET ]
 
     # Springwolf for payment-service, public for now, for browser access during development
-    - path: /payment/springwolf/{file}
+    - path: /api/payment/springwolf/{file}
       methods: [ GET ]
-    - path: /payment/springwolf/assets/{file}
+    - path: /api/payment/springwolf/assets/{file}
       methods: [ GET ]
-    - path: /payment/springwolf/media/{file}
+    - path: /api/payment/springwolf/media/{file}
       methods: [ GET ]
 
 
     # Springwolf for notification-service, public for now, for browser access during development
-    - path: /notification/springwolf/{file}
+    - path: /api/notification/springwolf/{file}
       methods: [ GET ]
-    - path: /notification/springwolf/assets/{file}
+    - path: /api/notification/springwolf/assets/{file}
       methods: [ GET ]
-    - path: /notification/springwolf/media/{file}
+    - path: /api/notification/springwolf/media/{file}
       methods: [ GET ]
-    - path: /notification/springwolf/docs
+    - path: /api/notification/springwolf/docs
       methods: [ GET ]
 
     # Swagger for the user-service. Public for now, for browser access during development
-    - path: /users/swagger-ui.html
+    - path: /api/users/swagger-ui.html
       methods: [ GET ]
-    - path: /users/swagger-ui/{file}
+    - path: /api/users/swagger-ui/{file}
       methods: [ GET ]
-    - path: /users/v3/api-docs
+    - path: /api/users/v3/api-docs
       methods: [ GET ]
-    - path: /users/v3/api-docs/swagger-config
+    - path: /api/users/v3/api-docs/swagger-config
       methods: [ GET ]
 
     # Springwolf for user-service, public for now, for browser access during development
-    - path: /users/springwolf/{file}
+    - path: /api/users/springwolf/{file}
       methods: [ GET ]
-    - path: /users/springwolf/assets/{file}
+    - path: /api/users/springwolf/assets/{file}
       methods: [ GET ]
-    - path: /users/springwolf/media/{file}
+    - path: /api/users/springwolf/media/{file}
       methods: [ GET ]
-    - path: /users/springwolf/docs
+    - path: /api/users/springwolf/docs
       methods: [ GET ]
 
     # Swagger for the auth-service. Public for now, for browser access during development
-    - path: /auth/swagger-ui.html
+    - path: /api/auth/swagger-ui.html
       methods: [ GET ]
-    - path: /auth/swagger-ui/{file}
+    - path: /api/auth/swagger-ui/{file}
       methods: [ GET ]
-    - path: /auth/v3/api-docs
+    - path: /api/auth/v3/api-docs
       methods: [ GET ]
-    - path: /auth/v3/api-docs/swagger-config
+    - path: /api/auth/v3/api-docs/swagger-config
       methods: [ GET ]
 
     # Springwolf for auth-service, public for now, for browser access during development
-    - path: /auth/springwolf/{file}
+    - path: /api/auth/springwolf/{file}
       methods: [ GET ]
-    - path: /auth/springwolf/assets/{file}
+    - path: /api/auth/springwolf/assets/{file}
       methods: [ GET ]
-    - path: /auth/springwolf/media/{file}
+    - path: /api/auth/springwolf/media/{file}
       methods: [ GET ]
-    - path: /auth/springwolf/docs
+    - path: /api/auth/springwolf/docs
       methods: [ GET ]
 
   sign-out-paths:
-    - path: /auth/signout
+    - path: /api/auth/signout
       methods: [POST]
       allowed-levels: [0, 1, 2, 3]
-    - path: /auth/signout/sessions
+    - path: /api/auth/signout/sessions
       methods: [POST]
       allowed-levels: [0, 1, 2, 3]
 
   route-permissions:
-    - path: /booking/cart/rooms
+    - path: /api/booking/cart/rooms
       methods: [ POST ]
       allowed-levels: [ 0 ]
-    - path: /inventory/beds
+    - path: /api/inventory/beds
       methods: [GET, POST]
       allowed-levels: [2, 3]
-    - path: /inventory/extras
+    - path: /api/inventory/extras
       methods: [POST]
       allowed-levels: [2, 3]
-    - path: /inventory/extras
+    - path: /api/inventory/extras
       methods: [GET]
       allowed-levels: [0, 1, 2, 3]
-    - path: /inventory/roomtypes
+    - path: /api/inventory/roomtypes
       methods: [POST]
       allowed-levels: [2, 3]
-    - path: /inventory/roomtypes
+    - path: /api/inventory/roomtypes
       methods: [GET]
       allowed-levels: [0, 1, 2, 3]
-    - path: /inventory/roomtypes/{roomTypeId}
+    - path: /api/inventory/roomtypes/{roomTypeId}
       methods: [GET]
       allowed-levels: [0, 1, 2, 3]
-    - path: /inventory/roomtypes/{roomTypeId}/images
+    - path: /api/inventory/roomtypes/{roomTypeId}/images
       methods: [POST]
       allowed-levels: [2, 3]
-    - path: /inventory/roomtypes/{roomTypeId}/beds/{bedId}
+    - path: /api/inventory/roomtypes/{roomTypeId}/beds/{bedId}
       methods: [POST]
       allowed-levels: [2, 3]
-    - path: /inventory/roomtypes/{roomTypeId}/extras/{extraId}
+    - path: /api/inventory/roomtypes/{roomTypeId}/extras/{extraId}
       methods: [POST]
       allowed-levels: [2, 3]
-    - path: /auth/sessions
+    - path: /api/auth/sessions
       methods: [GET]
       allowed-levels: [0, 1, 2, 3]
-    - path: /inventory/roomtypes/{roomTypeId}/variants
+    - path: /api/inventory/roomtypes/{roomTypeId}/variants
       methods: [POST]
       allowed-levels: [2, 3]
-    - path: /inventory/roomtypes/{roomTypeId}/variants
+    - path: /api/inventory/roomtypes/{roomTypeId}/variants
       methods: [GET]
       allowed-levels: [1, 2, 3]
-    - path: /inventory/roomtypes/{roomTypeId}/room
+    - path: /api/inventory/roomtypes/{roomTypeId}/room
       methods: [POST]
       allowed-levels: [2, 3]
-    - path: /inventory/rooms/{roomId}/occupied
+    - path: /api/inventory/rooms/{roomId}/occupied
       methods: [POST]
       allowed-levels: [1, 2, 3]
-    - path: /inventory/rooms/{roomId}/occupied/{occupiedId}
+    - path: /api/inventory/rooms/{roomId}/occupied/{occupiedId}
       methods: [ DELETE ]
       allowed-levels: [1, 2, 3 ]
-    - path: /inventory/occupied/employee
+    - path: /api/inventory/occupied/employee
       methods: [ GET ]
       allowed-levels: [1, 2, 3 ]
-    - path: /inventory/variants/{variantId}/extras/{extrasId}
+    - path: /api/inventory/variants/{variantId}/extras/{extrasId}
       methods: [POST]
       allowed-levels: [2, 3]
-    - path: /inventory/rooms
+    - path: /api/inventory/rooms
       methods: [GET]
       allowed-levels: [1, 2, 3]
-    - path: /booking/cart/rooms
+    - path: /api/booking/cart/rooms
       methods: [POST]
       allowed-levels: [0]
-    - path: /booking/cart
+    - path: /api/booking/cart
       methods: [GET, DELETE]
       allowed-levels: [0]
-    - path: /booking/cart/rooms/{itemId}
+    - path: /api/booking/cart/rooms/{itemId}
       methods: [DELETE]
       allowed-levels: [0]
-    - path: /booking/cart/rooms/{itemId}/extras/{extraId}
+    - path: /api/booking/cart/rooms/{itemId}/extras/{extraId}
       methods: [PATCH, DELETE]
       allowed-levels: [0]
-    - path: /booking/confirm
+    - path: /api/booking/confirm
       methods: [POST]
       allowed-levels: [0]
-    - path: /booking/bookings/me
+    - path: /api/booking/bookings/me
       methods: [GET]
       allowed-levels: [0]
-    - path: /booking/bookings/me/{bookingId}
+    - path: /api/booking/bookings/me/{bookingId}
       methods: [GET]
       allowed-levels: [0]
-    - path: /booking/bookings/me/{bookingId}/cancel
+    - path: /api/booking/bookings/me/{bookingId}/cancel
       methods: [POST]
       allowed-levels: [0]
-    - path: /booking/bookings/me/{bookingId}/items/{itemId}/cancel
+    - path: /api/booking/bookings/me/{bookingId}/items/{itemId}/cancel
       methods: [POST]
       allowed-levels: [0]
-    - path: /booking/bookings/me/{bookingId}/items/{itemId}/extras/{extraId}/cancel
+    - path: /api/booking/bookings/me/{bookingId}/items/{itemId}/extras/{extraId}/cancel
       methods: [POST]
       allowed-levels: [0]
-    - path: /booking/bookings
+    - path: /api/booking/bookings
       methods: [GET]
       allowed-levels: [1, 2, 3]
-    - path: /booking/bookings/{bookingId}
+    - path: /api/booking/bookings/{bookingId}
       methods: [GET]
       allowed-levels: [1, 2, 3]
-    - path: /booking/users/{userId}/bookings
+    - path: /api/booking/users/{userId}/bookings
       methods: [GET]
       allowed-levels: [1, 2, 3]
-    - path: /booking/items/{itemId}/check-in
+    - path: /api/booking/items/{itemId}/check-in
       methods: [PATCH]
       allowed-levels: [1, 2, 3]
-    - path: /booking/items/{itemId}/check-out
+    - path: /api/booking/items/{itemId}/check-out
       methods: [PATCH]
       allowed-levels: [1, 2, 3]
-    - path: /booking/bookings/{bookingId}/cancel
+    - path: /api/booking/bookings/{bookingId}/cancel
       methods: [POST]
       allowed-levels: [1, 2, 3]

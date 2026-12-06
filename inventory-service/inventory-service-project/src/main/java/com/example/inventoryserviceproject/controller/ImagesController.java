@@ -25,7 +25,7 @@ import java.util.UUID;
  */
 @Tag(name = "Images")
 @RestController
-@RequestMapping("/inventory")
+@RequestMapping("/api/inventory")
 public class ImagesController {
     private final ImageService imageService;
 

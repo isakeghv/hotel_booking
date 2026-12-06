@@ -32,7 +32,7 @@ import java.util.UUID;
  */
 @Tag(name = "Room types")
 @RestController
-@RequestMapping("/inventory")
+@RequestMapping("/api/inventory")
 public class RoomController {
     private final RoomTypeService roomTypeService;
     private final RoomBedsService roomBedsService;

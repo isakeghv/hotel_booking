@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Tag(name = "Sign in")
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 public class Refresh {
     private final RefreshService service;
 

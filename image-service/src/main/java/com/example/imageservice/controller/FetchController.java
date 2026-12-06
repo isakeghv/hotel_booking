@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
  * REST controller for retrieving stored image files.
  */
 @RestController
-@RequestMapping("/images")
+@RequestMapping("/api/images")
 public class FetchController {
     private final FetchService fetchService;
 

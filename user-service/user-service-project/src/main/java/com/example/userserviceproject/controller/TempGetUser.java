@@ -16,7 +16,7 @@ import java.util.UUID;
 // Temp, used while developing
 @Hidden
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 public class TempGetUser {
     private final UserRepository userRepository;
 

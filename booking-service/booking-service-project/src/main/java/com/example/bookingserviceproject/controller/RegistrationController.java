@@ -24,7 +24,7 @@ import java.util.UUID;
  */
 @Tag(name = "Registration")
 @RestController
-@RequestMapping("/booking")
+@RequestMapping("/api/booking")
 public class RegistrationController {
     private final RegistrationService registrationService;
 

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Tag(name = "Sessions")
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 public class Session {
 
     private final SessionService service;

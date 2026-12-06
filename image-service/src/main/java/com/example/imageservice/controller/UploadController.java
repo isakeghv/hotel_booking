@@ -12,7 +12,7 @@ import java.util.Map;
  * REST controller for uploading image files to storage.
  */
 @RestController
-@RequestMapping("/images")
+@RequestMapping("/api/images")
 public class UploadController {
     private final UploadService uploadService;
 

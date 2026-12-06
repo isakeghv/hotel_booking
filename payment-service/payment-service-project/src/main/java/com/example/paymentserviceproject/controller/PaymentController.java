@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Charges bookings. Internal only: called by the booking-service.
  */
 @RestController
-@RequestMapping("/payments")
+@RequestMapping("/api/payments")
 @Tag(name = "Payments")
 public class PaymentController {
 

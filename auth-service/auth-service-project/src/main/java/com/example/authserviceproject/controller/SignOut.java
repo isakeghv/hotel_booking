@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Tag(name = "Sign out")
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 public class SignOut {
     private final SignOutService service;
 

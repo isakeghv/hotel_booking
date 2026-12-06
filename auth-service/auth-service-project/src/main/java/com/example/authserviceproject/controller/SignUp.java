@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Tag(name = "Sign up")
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 public class SignUp {
     private final RegistrationService service;
 
