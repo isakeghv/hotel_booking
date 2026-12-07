@@ -1,0 +1,98 @@
+# Compose file to run with docker-compose.yml. For during dev:
+# - making swagger/springWolf documentation available.
+# - starting db-seed-service and allowing it to contact necessary db's.
+networks:
+  gw-payment:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.20.1.0/24
+  gw-notification:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.20.2.0/24
+  gw-seed:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.20.3.0/24
+
+services:
+
+  payment-service:
+    networks: [
+      gw-payment
+      ]
+    environment:
+      SPRINGDOC_API_DOCS_ENABLED: "true"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+      SPRINGWOLF_ENABLED: "true"
+
+  notification-service:
+    networks: [
+      gw-notification
+      ]
+    environment:
+        SPRINGWOLF_ENABLED: "true"
+
+  auth-service:
+      environment:
+        SPRINGDOC_API_DOCS_ENABLED: "true"
+        SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+        SPRINGWOLF_ENABLED: "true"
+
+  booking-service:
+      environment:
+        SPRINGDOC_API_DOCS_ENABLED: "true"
+        SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+        SPRINGWOLF_ENABLED: "true"
+
+  inventory-service:
+      environment:
+        SPRINGDOC_API_DOCS_ENABLED: "true"
+        SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+        SPRINGWOLF_ENABLED: "true"
+
+  user-service:
+      environment:
+        SPRINGDOC_API_DOCS_ENABLED: "true"
+        SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+        SPRINGWOLF_ENABLED: "true"
+
+  image-service:
+      environment:
+        SPRINGDOC_API_DOCS_ENABLED: "true"
+        SPRINGDOC_SWAGGER_UI_ENABLED: "true"
+
+  db-seed-service:
+    build: ./db-seeding/db-seeding
+    env_file:
+      - ./db-seeding/db-seeding/.env
+    expose:
+      - "3007"
+    depends_on:
+      - notification-db
+      - user-db
+      - auth-db
+      - payment-db
+      - booking-db
+      - inventory-db
+    networks: [
+      gw-seed,
+      auth-network, 
+      user-network, 
+      inventory-network,
+      booking-network, 
+      payment-network, 
+      notification-network
+      ]
+  
+  api-gateway:
+    networks: [
+      gw-payment, 
+      gw-notification, 
+      gw-seed
+      ]
+    depends_on:
+      - db-seed-service

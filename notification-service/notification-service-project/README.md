@@ -13,4 +13,4 @@ Create a .env in current folder, and add:
 ## Running
 - Run from root of project (position relative to current file: ../../)
 - Docker must be installed
-- Run, using command `docker compose up --build`
+- Check [specifications in main README.md file for how to run using docker](../../README.md#docker)

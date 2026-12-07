@@ -1,45 +1,134 @@
+networks:
+  edge:
+  
+  gw-cache:
+    internal: true
+
+  gw-inventory:
+    internal: true
+  gw-user:
+    internal: true
+  gw-auth:
+    internal: true
+  gw-image:
+    internal: true
+  gw-booking:
+    internal: true
+
+  inventory-network:
+    internal: true
+  booking-network:
+    internal: true
+  payment-network:
+    internal: true
+  notification-network:
+    internal: true
+  auth-network:
+    internal: true
+  user-network:
+    internal: true
+
+  auth-user:
+    internal: true
+  user-notification:
+    internal: true
+  user-booking:
+    internal: true
+  inventory-image:
+    internal: true
+  booking-payment:
+    internal: true
+  booking-inventory:
+    internal: true
+  
+  booking-kafka:
+    internal: true
+  payment-kafka:
+    internal: true
+  notification-kafka:
+    internal: true
+  inventory-kafka:
+    internal: true
+  user-kafka:
+    internal: true
+  auth-kafka:
+    internal: true
+  
+
 volumes:
   image-storage:
 
 services:
   auth-db:
+    networks: [ 
+      auth-network
+      ]
     image: 'postgres:latest'
     env_file:
       - ./auth-db/.env
 
   user-db:
+    networks: [ 
+      user-network
+      ]
     image: 'postgres:latest'
     env_file:
       - ./user-db/.env
 
   inventory-db:
+    networks: [ 
+      inventory-network
+      ]
     image: 'postgres:latest'
     env_file:
       - ./inventory-db/.env
 
   booking-db:
+    networks: [ 
+      booking-network
+      ]
     image: 'postgres:latest'
     env_file:
       - ./booking-db/.env
 
   payment-db:
+    networks: [ 
+      payment-network
+      ]
     image: 'postgres:latest'
     env_file:
       - ./payment-db/.env
 
   notification-db:
+    networks: [ 
+      notification-network
+      ]
     image: 'postgres:latest'
     env_file:
       - ./notification-db/.env
 
 
   kafka:
+    networks: [ 
+      booking-kafka,
+      payment-kafka,
+      notification-kafka,
+      user-kafka,
+      auth-kafka,
+      inventory-kafka
+      ]
     image: apache/kafka:latest
     env_file:
       - ./kafka/.env
 
 
   auth-service:
+    networks: [ 
+      auth-network, 
+      auth-user, 
+      gw-auth, 
+      auth-kafka
+      ]
     build: ./auth-service/auth-service-project
     env_file:
       - ./auth-service/auth-service-project/.env
@@ -50,6 +139,14 @@ services:
       - kafka
 
   user-service:
+    networks: [ 
+      user-network, 
+      auth-user, 
+      user-booking,
+      gw-user, 
+      user-notification,
+      user-kafka
+      ]
     build: ./user-service/user-service-project
     env_file:
       - ./user-service/user-service-project/.env
@@ -59,19 +156,32 @@ services:
       - user-db
       - kafka
   
-  # Cache for 
-  # - content provided to user
-  # - making inventory-items temporarily unavailable
   inventory-reserved-cache:
+    networks: [ 
+      inventory-network 
+      ]
     image: 'redis:latest'
 
   booking-cache:
     image: 'redis:latest'
+    networks: [ 
+      booking-network 
+      ]
 
   payment-cache:
+    networks: [ 
+      payment-network 
+      ]
     image: 'redis:latest'
 
   inventory-service:
+    networks: [ 
+      inventory-network, 
+      inventory-image, 
+      booking-inventory, 
+      gw-inventory, 
+      inventory-kafka
+      ]
     build: ./inventory-service/inventory-service-project
     env_file:
       - ./inventory-service/inventory-service-project/.env
@@ -83,6 +193,11 @@ services:
       - inventory-reserved-cache
   
   image-service:
+    # image-service does not use kafka and has therefore no kafka-network
+    networks: [ 
+      gw-image, 
+      inventory-image
+      ]
     build: ./image-service
     env_file:
       - ./image-service/.env
@@ -92,6 +207,14 @@ services:
       - image-storage:/app/images
 
   booking-service:
+    networks: [ 
+      booking-inventory, 
+      booking-payment,
+      user-booking, 
+      gw-booking, 
+      booking-network, 
+      booking-kafka
+      ]
     build: ./booking-service/booking-service-project
     env_file:
       - ./booking-service/booking-service-project/.env
@@ -103,6 +226,11 @@ services:
       - booking-cache
 
   payment-service:
+    networks: [ 
+      booking-payment, 
+      payment-network, 
+      payment-kafka
+      ]
     build: ./payment-service/payment-service-project
     env_file:
       - ./payment-service/payment-service-project/.env
@@ -114,6 +242,11 @@ services:
       - payment-cache
 
   notification-service:
+    networks: [ 
+      user-notification,
+      notification-network,
+      notification-kafka
+      ]
     build: ./notification-service/notification-service-project
     env_file:
       - ./notification-service/notification-service-project/.env
@@ -122,32 +255,35 @@ services:
     depends_on:
       - notification-db
       - kafka
-  
-  db-seed-service:
-    build: ./db-seeding/db-seeding
-    env_file:
-      - ./db-seeding/db-seeding/.env
-    expose:
-      - "3007"
-    depends_on:
-      - notification-db
-      - user-db
-      - auth-db
-      - payment-db
-      - booking-db
-      - inventory-db
 
-  
   gateway-ratelimit-cache:
+    networks: [ 
+      gw-cache
+      ]
     image: 'redis:latest'
   
   gateway-blocklist-cache:
+    networks: [ 
+      gw-cache
+     ]
     image: 'redis:latest'
 
   api-gateway:
+    networks: [ 
+      gw-cache,
+      gw-inventory,
+      gw-booking,
+      gw-auth,
+      gw-user,
+      gw-image,
+      edge,
+      ]
     build: ./api-gateway/api-gateway
     env_file:
       - ./api-gateway/api-gateway/.env
+
+    # Port will be removed once front-end container is set up
+    # and api can be contacted from frontend instead of using postman
     ports:
       - "8080:8080"
     depends_on:
@@ -159,4 +295,3 @@ services:
       - notification-service
       - gateway-ratelimit-cache
       - gateway-blocklist-cache
-      - db-seed-service
