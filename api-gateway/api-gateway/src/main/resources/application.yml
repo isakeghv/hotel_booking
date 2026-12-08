@@ -337,3 +337,9 @@ gateway:
     - path: /api/booking/bookings/{bookingId}/cancel
       methods: [POST]
       allowed-levels: [1, 2, 3]
+    - path: /api/inventory/roomtypes/{roomTypeId}/images/{imageId}/primary
+      methods: [PUT]
+      allowed-levels: [2, 3]
+    - path: /api/inventory/roomtypes/{roomTypeId}/images
+      methods: [POST]
+      allowed-levels: [ 2, 3 ]

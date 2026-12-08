@@ -25,7 +25,7 @@ import java.util.UUID;
  */
 @Tag(name = "Cart")
 @RestController
-@RequestMapping("/booking/cart")
+@RequestMapping("/api/booking/cart")
 public class CartController {
     private final CartService cartService;
 
