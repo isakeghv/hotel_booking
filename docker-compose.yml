@@ -284,8 +284,8 @@ services:
 
     # Port will be removed once front-end container is set up
     # and api can be contacted from frontend instead of using postman
-    ports:
-      - "8080:8080"
+    expose:
+      - "8080"
     depends_on:
       - auth-service
       - user-service
