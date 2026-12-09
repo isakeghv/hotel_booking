@@ -1,0 +1,130 @@
+* {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --font-heading:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-body:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+    
+  --color-bg: #ffffff;
+  --color-surface: #f7f5f2;
+  --color-surface-raised: #ffffff;
+  --color-text: #1c2430;
+  --color-text-muted: #5a6472;
+  --color-text-inverse: #ffffff;
+  --color-border: #ddd8d0;
+  --color-border-strong: #7a8494;
+
+  --color-link: #0e6672;
+  --color-link-hover: #0b5560;
+  --color-link-active: #08454e;
+
+  --color-focus-ring: #1d63b8;
+
+  --color-primary: #0e6672;
+  --color-primary-hover: #0b5560;
+  --color-primary-active: #08454e;
+  --color-on-primary: #ffffff;
+  --color-primary-subtle: #e6f2f3;
+  --color-primary-subtle-text: #0a4c55;
+
+  --color-secondary: #3d4a5c;
+  --color-secondary-hover: #323d4c;
+  --color-secondary-active: #27303c;
+  --color-on-secondary: #ffffff;
+
+  --color-accent: #e3a72f;
+  --color-accent-hover: #d49621;
+  --color-accent-active: #c2861a;
+  --color-on-accent: #1f1708;
+  --color-accent-border: #8f6206;
+
+  --color-success: #1e7a46;
+  --color-success-hover: #18663a;
+  --color-success-active: #12522e;
+  --color-on-success: #ffffff;
+  --color-success-subtle: #e7f4ec;
+  --color-success-subtle-text: #145530;
+
+  --color-warning: #f2b53a;
+  --color-warning-hover: #e5a322;
+  --color-warning-active: #d4931a;
+  --color-on-warning: #2b1d00;
+  --color-warning-border: #8f6206;
+  --color-warning-subtle: #fdf4e1;
+  --color-warning-subtle-text: #6b4300;
+
+  --color-danger: #c62f3a;
+  --color-danger-hover: #ad2530;
+  --color-danger-active: #921e28;
+  --color-on-danger: #ffffff;
+  --color-danger-subtle: #fbe9ea;
+  --color-danger-subtle-text: #8a1c25;
+
+  --color-info: #71abf2;
+  --color-info-hover: #8bb6ea;
+  --color-info-active: #589aea;
+  --color-on-info: #ffffff;
+  --color-info-subtle: #e6eff9;
+  --color-info-subtle-text: #144a8a;
+
+  --color-disabled-bg: #e9ecef;
+  --color-disabled-text: #8a929e;
+
+  --spacing-xs: 0.25rem;
+  --spacing-s: 0.5rem;
+  --spacing-m: 1rem;
+  --spacing-l: clamp(1.25rem, 1rem + 1vw, 1.5rem);
+  --spacing-xl: clamp(1.5rem, 1rem + 2vw, 2rem);
+  --spacing-xxl: clamp(2rem, 1.25rem + 3vw, 3rem);
+
+  --radius-xs: 0.25rem;
+  --radius-s: 0.5rem;
+  --radius-m: calc(var(--radius-xs) + var(--spacing-s));
+  --radius-l: calc(var(--radius-s) + var(--spacing-s));
+  --radius-xl: calc(var(--radius-s) + var(--spacing-m));
+  --radius-xxl: calc(var(--radius-l) + var(--spacing-m));
+  --radius-full: 9999rem;
+
+  --font-size-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --font-size-body: clamp(1rem, 0.95rem + 0.125vw, 1.0625rem);
+  --font-size-h4: clamp(1.125rem, 1.083rem + 0.185vw, 1.25rem);
+  --font-size-h3: clamp(1.3125rem, 1.25rem + 0.278vw, 1.5rem);
+  --font-size-h2: clamp(1.625rem, 1.417rem + 0.926vw, 2.25rem);
+  --font-size-h1: clamp(2.375rem, 2.042rem + 1.481vw, 3.375rem);
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-family: var(--font-heading);
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-family: var(--font-heading);
+}
+
+h3 {
+  font-size: var(--font-size-h3);
+  font-family: var(--font-heading);
+}
+
+h4 {
+  font-size: var(--font-size-h4);
+  font-family: var(--font-heading);
+}
+
+p,
+button,
+li,
+span,
+a {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+}

@@ -1,0 +1,77 @@
+.button{
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out;
+    padding: var(--spacing-s) var(--spacing-m);
+
+    border-radius: var(--radius-xl);
+}
+
+.button--primary{
+    background-color: var(--color-primary);
+    border: none;
+    color: white;
+}
+
+.button--primary:hover{
+    background-color: var(--color-primary-hover);
+}
+
+.button--primary:active{
+    background-color: var(--color-primary-active);
+}
+
+.button--success{
+    background-color: var(--color-success);
+    border: none;
+    color: white;
+}
+
+.button--success:hover{
+    background-color: var(--color-success-hover);
+}
+
+.button--success:active{
+    background-color: var(--color-success-active);
+}
+
+.button--warning{
+    background-color: var(--color-warning);
+    border: none;
+    color: white;
+}
+
+.button--warning:hover{
+    background-color: var(--color-warning-hover);
+}
+
+.button--warning:active{
+    background-color: var(--color-warning-active);
+}
+
+.button--danger{
+    background-color: var(--color-danger);
+    border: none;
+    color: white;
+}
+
+.button--danger:hover{
+    background-color: var(--color-danger-hover);
+}
+
+.button--danger:active{
+    background-color: var(--color-danger-active);
+}
+
+.button--info{
+    background-color: var(--color-info);
+    border: none;
+    color: black;
+}
+
+.button--info:hover{
+    background-color: var(--color-info-hover);
+}
+
+.button--info:active{
+    background-color: var(--color-info-active);
+}

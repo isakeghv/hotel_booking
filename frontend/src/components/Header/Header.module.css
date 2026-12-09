@@ -1,0 +1,236 @@
+.header{
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-m);
+    padding: var(--spacing-m) var(--spacing-xl);
+
+    background-color: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.brand{
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-s);
+
+    font-size: var(--font-size-h4);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+    text-decoration: none;
+
+    /* push everything after the brand to the right */
+    margin-right: auto;
+}
+
+.brand::before{
+    content: "";
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary);
+}
+
+.brand:focus-visible,
+.iconButton:focus-visible,
+.navLink:focus-visible{
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
+
+/* ---------- Sign in / sign up ---------- */
+
+.register__nav{
+    display: flex;
+    align-items: center;
+}
+
+.register__list{
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.register__item{
+    display: flex;
+    align-items: center;
+}
+
+/* ---------- Icon buttons (open / close) ---------- */
+
+.iconButton{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+
+    background: none;
+    border: none;
+    border-radius: var(--radius-s);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.iconButton:hover{
+    background-color: var(--color-surface);
+}
+
+.iconButton svg{
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+}
+
+/* ---------- Drawer ---------- */
+
+.backdrop{
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background-color: rgb(28 36 48 / 0.4);
+    animation: fadeIn 0.15s ease-out;
+}
+
+.drawer{
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 21;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-l);
+    width: min(20rem, 85vw);
+    padding: var(--spacing-m) var(--spacing-l);
+
+    overflow-y: auto;
+
+    background-color: var(--color-surface-raised);
+    box-shadow: calc(-1 * var(--spacing-s)) 0 var(--spacing-xxl) rgb(0 0 0 / 0.12);
+    animation: slideIn 0.15s ease-out;
+}
+
+.drawerHeader{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: var(--spacing-m);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.drawerTitle{
+    font-size: var(--font-size-small);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.navList{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.navLink{
+    display: block;
+    padding: var(--spacing-s) var(--spacing-m);
+    border-left: 3px solid transparent;
+    border-radius: 0 var(--radius-s) var(--radius-s) 0;
+
+    font-size: var(--font-size-h4);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navLink:hover{
+    background-color: var(--color-surface);
+    color: var(--color-primary);
+}
+
+.navLinkActive{
+    border-left-color: var(--color-primary);
+    background-color: var(--color-primary-subtle);
+    color: var(--color-primary-subtle-text);
+    font-weight: 500;
+}
+
+/* Account actions at the bottom of the drawer, only shown on small viewports */
+.drawerFooter{
+    display: none;
+    flex-direction: column;
+    gap: var(--spacing-s);
+    margin-top: auto;
+    padding-top: var(--spacing-m);
+    border-top: 1px solid var(--color-border);
+}
+
+.drawerFooter .register__list{
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.drawerFooter .register__item > *,
+.drawerFooter > button{
+    flex: 1;
+    width: 100%;
+    text-align: center;
+}
+
+/* ---------- Small viewports ---------- */
+
+@media (max-width: 40rem){
+    .header{
+        padding: var(--spacing-s) var(--spacing-m);
+    }
+
+    .register__nav{
+        display: none;
+    }
+
+    .drawerFooter{
+        display: flex;
+    }
+
+    .drawer{
+        width: 100%;
+        box-shadow: none;
+    }
+}
+
+@keyframes slideIn{
+    from{ transform: translateX(100%); }
+    to{ transform: none; }
+}
+
+@keyframes fadeIn{
+    from{ opacity: 0; }
+    to{ opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .drawer,
+    .backdrop{
+        animation: none;
+    }
+
+    .iconButton,
+    .navLink{
+        transition: none;
+    }
+}

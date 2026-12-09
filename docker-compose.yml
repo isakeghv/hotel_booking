@@ -295,3 +295,14 @@ services:
       - notification-service
       - gateway-ratelimit-cache
       - gateway-blocklist-cache
+
+  frontend:
+    networks: [ 
+      edge
+      ]
+    build: ./frontend
+    depends_on: [
+      api-gateway
+    ]
+    ports:
+      - "80:80"

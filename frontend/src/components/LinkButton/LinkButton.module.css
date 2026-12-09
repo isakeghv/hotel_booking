@@ -1,0 +1,77 @@
+.link{
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out;
+    padding: var(--spacing-s) var(--spacing-m);
+    text-decoration: none;
+    border-radius: var(--radius-xl);
+}
+
+.link--primary{
+    background-color: var(--color-primary);
+    border: none;
+    color: white;
+}
+
+.link--primary:hover{
+    background-color: var(--color-primary-hover);
+}
+
+.link--primary:active{
+    background-color: var(--color-primary-active);
+}
+
+.link--success{
+    background-color: var(--color-success);
+    border: none;
+    color: white;
+}
+
+.link--success:hover{
+    background-color: var(--color-success-hover);
+}
+
+.link--success:active{
+    background-color: var(--color-success-active);
+}
+
+.link--warning{
+    background-color: var(--color-warning);
+    border: none;
+    color: white;
+}
+
+.link--warning:hover{
+    background-color: var(--color-warning-hover);
+}
+
+.link--warning:active{
+    background-color: var(--color-warning-active);
+}
+
+.link--danger{
+    background-color: var(--color-danger);
+    border: none;
+    color: white;
+}
+
+.link--danger:hover{
+    background-color: var(--color-danger-hover);
+}
+
+.link--danger:active{
+    background-color: var(--color-danger-active);
+}
+
+.link--info{
+    background-color: var(--color-info);
+    border: none;
+    color: black;
+}
+
+.link--info:hover{
+    background-color: var(--color-info-hover);
+}
+
+.link--info:active{
+    background-color: var(--color-info-active);
+}
