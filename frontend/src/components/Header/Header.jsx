@@ -6,7 +6,7 @@ import LinkButton from "../LinkButton/LinkButton";
 import Button from "../Button/Button";
 
 export default function Header() {
-  const { permissionLevel } = useAuth();
+  const { permissionLevel, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -19,9 +19,7 @@ export default function Header() {
     { to: "/", label: "Contact" },
   ];
 
-  const customerItems = [
-    { to: "/", label: "My bookings" },
-  ];
+  const customerItems = [{ to: "/", label: "My bookings" }];
 
   if (isSignedIn) navItems.push(...customerItems);
 
@@ -48,13 +46,7 @@ export default function Header() {
 
   const accountActions = (
     <>
-      {isSignedIn && (
-        <Button
-          text="Sign out"
-          danger
-          onClick={() => console.log("Sign out")}
-        />
-      )}
+      {isSignedIn && <Button text="Sign out" danger onClick={signOut} />}
       {!isSignedIn && (
         <ul className={styles.register__list}>
           <li className={styles.register__item}>

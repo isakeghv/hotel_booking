@@ -1,8 +1,14 @@
-import { createContext, useCallback, useMemo, useState, useEffect, useContext } from "react";
-import {session} from '../utils/httpPaths.js';
+import {
+  createContext,
+  useCallback,
+  useMemo,
+  useState,
+  useEffect,
+  useContext,
+} from "react";
+import { session } from "../utils/httpPaths.js";
 
 export const AuthContext = createContext(null);
-
 
 function decodeJwt(token) {
   try {
@@ -18,12 +24,13 @@ function decodeJwt(token) {
 }
 
 export const auth = {
-    tokenIsExpired: () => true,
-    refreshToken: async () => null
-}
+  tokenIsExpired: () => true,
+  refreshToken: async () => null,
+};
 
 export function AuthProvider({ children }) {
-  const [ accessToken, setAccessToken ] = useState(null);
+  const [accessToken, setAccessToken] = useState(null);
+  const [isFetchingToken, setIsFetchingToken] = useState(true);
 
   const claims = useMemo(
     () => (accessToken ? decodeJwt(accessToken) : null),
@@ -39,29 +46,48 @@ export function AuthProvider({ children }) {
 
   const refreshToken = useCallback(async () => {
     const response = await fetch(session.refresh, {
-      method: "POST",
+      method: "GET",
       credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
     });
 
     if (!response.ok) {
-        setAccessToken(null);
-        return null
+      setAccessToken(null);
+      setIsFetchingToken(false);
+      return null;
     }
+
     const { accessToken } = await response.json();
     setAccessToken(accessToken);
+    setIsFetchingToken(false);
 
-    return accessToken
-    
+    return accessToken;
   }, []);
+
+  const signOut = async () => {
+    const response = await fetch(session.signout, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    setAccessToken(null)
+  };
 
   useEffect(() => {
     auth.tokenIsExpired = isExpired;
     auth.refreshToken = refreshToken;
-  }, [ isExpired ]);
+  }, [isExpired]);
 
-  useEffect(()=>{
+  useEffect(() => {
+    setIsFetchingToken(true);
     refreshToken();
-  }, [])
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -70,8 +96,18 @@ export function AuthProvider({ children }) {
       refreshToken,
       permissionLevel,
       isExpired,
+      signOut,
+      isFetchingToken,
     }),
-    [ accessToken, setAccessToken, refreshToken, permissionLevel, isExpired],
+    [
+      accessToken,
+      setAccessToken,
+      refreshToken,
+      permissionLevel,
+      isExpired,
+      signOut,
+      isFetchingToken,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
