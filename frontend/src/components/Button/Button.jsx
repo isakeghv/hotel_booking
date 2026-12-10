@@ -11,6 +11,7 @@ export default function Button({
   title,
   children,
   onClick,
+  type = "submit",
 }) {
   const className = () => {
     const modifier = () => {
@@ -22,7 +23,6 @@ export default function Button({
     };
 
     return `button--${modifier()}`;
-
   };
 
   const ariaLabel = aria || text;
@@ -34,6 +34,7 @@ export default function Button({
         aria-label={ariaLabel}
         title={title}
         onClick={onClick}
+        type={type}
       >
         {children}
       </button>
@@ -41,10 +42,11 @@ export default function Button({
 
   return (
     <button
-        className={`${styles.button} ${styles[className()]}`}
+      className={`${styles.button} ${styles[className()]}`}
       aria-label={aria}
       title={title}
       onClick={onClick}
+      type={type}
     >
       {text}
     </button>

@@ -61,7 +61,7 @@ export default function Header() {
             <LinkButton success to="/" text="Sign up" />
           </li>
           <li className={styles.register__item}>
-            <LinkButton to="/" text="Sign in" />
+            <LinkButton to="/signin" text="Sign in" />
           </li>
         </ul>
       )}

@@ -1,0 +1,19 @@
+.form__section{
+    width: 20rem;
+
+    @media screen and (max-width: 500px) {
+    width: calc(80vw - var(--spacing-l));
+    }
+}
+
+.form__container{
+    margin: auto auto;
+    display: flex;
+    justify-content: center;
+    padding: var(--spacing-xxl) 0 0;
+}
+
+.form__title{
+    font-size: var(--font-size-h2);
+    margin: 0 0 var(--spacing-l);
+}

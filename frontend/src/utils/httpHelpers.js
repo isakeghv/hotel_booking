@@ -15,10 +15,10 @@ const formattedError = (httpRes, statusCode) => {
     if (statusCode == 400) {
         const response = httpRes.err.map(e => ({ field: e.field, message: e.error }));
         const type = "Validation";
-        return { type, responses: response }
+        return { ok: false, type, errors: response }
     }
 
-    return { message: httpRes?.err, type: errType[statusCode] }
+    return { ok: false, error: httpRes?.err, type: errType[statusCode] }
 }
 
 const httpMethod = {
@@ -30,12 +30,12 @@ const httpMethod = {
 }
 
 const handleApiResponse = async (req, response) => {
+    const statusCode = req.status;
     if (!req.ok) {
-        const statusCode = req.status;
         return formattedError(response, statusCode);
     }
 
-    return response;
+    return { data: response, statusCode, ok: true };
 }
 
 /**

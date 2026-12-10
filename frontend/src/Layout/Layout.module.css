@@ -1,3 +1,4 @@
 .main{
     color: var(--color-text);
+    min-height: calc(100dvh - 4.5rem);
 }

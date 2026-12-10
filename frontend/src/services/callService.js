@@ -12,3 +12,9 @@ const account = {
         return await request.post({ path, data })
     }
 }
+
+const api = {
+    account
+}
+
+export default api;

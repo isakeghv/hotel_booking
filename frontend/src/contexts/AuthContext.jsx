@@ -59,6 +59,10 @@ export function AuthProvider({ children }) {
     auth.refreshToken = refreshToken;
   }, [ isExpired ]);
 
+  useEffect(()=>{
+    refreshToken();
+  }, [])
+
   const value = useMemo(
     () => ({
       accessToken,
