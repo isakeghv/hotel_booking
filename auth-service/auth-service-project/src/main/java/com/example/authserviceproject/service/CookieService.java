@@ -18,7 +18,7 @@ import java.util.Optional;
 public class CookieService {
     @Value("${cookie.secure:true}")
     private boolean cookieSecure;
-    @Value("${cookie.path:/auth}")
+    @Value("${cookie.path:/api/auth}")
     private String cookiePath;
     @Value("${cookie.name:refreshToken}")
     private String cookieName;
