@@ -75,13 +75,13 @@ export default function CustomerBookingItem({}) {
   };
 
   const handleCancelItem = () => {
-    // TODO : cancel item
+    // TODO : add functionality to cancel item
     console.log("Cancel item", itemID);
     setCancelTarget(null);
   };
 
   const handleCancelExtra = (extra) => {
-    // TODO : cancel extra
+    // TODO : add functionality to cancel an extra
     console.log("Cancel extra", extra.extraId);
     setCancelTarget(null);
   };

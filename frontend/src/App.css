@@ -129,7 +129,8 @@ label,
 input,
 dt,
 dd,
-dl {
+dl,
+img {
   font-family: var(--font-body);
   font-size: var(--font-size-body);
 }

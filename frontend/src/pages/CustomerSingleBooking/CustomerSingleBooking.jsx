@@ -79,7 +79,7 @@ export default function CustomerSingleBooking({}) {
   };
 
   const handleCancelBooking = () => {
-    // TODO : cancel booking
+    // TODO : add functionality to cancel a booking
     console.log("Cancel booking", bookingID);
     setShowCancelPopUp(false);
   };
