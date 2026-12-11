@@ -4,7 +4,7 @@ import * as httpPath from '../utils/httpPaths.js';
 const account = {
     signIn: async (data) => {
         const path = httpPath.account.signIn;
-        return await request.post({ path, data, credentials: true})
+        return await request.post({ path, data, credentials: true })
     },
 
     signup: async (data) => {
@@ -14,23 +14,35 @@ const account = {
 }
 
 const booking = {
-    customerBookings: async (token, page) =>{
+    customerBookings: async (token, page) => {
         const path = httpPath.booking.customerBookings(page);
-        return await request.get({path, token})
+        return await request.get({ path, token })
     },
-    singleCustomerBooking: async (token, id) =>{
+    singleCustomerBooking: async (token, id) => {
         const path = httpPath.booking.singleCustomerBooking(id);
-        return await request.get({path, token})
+        return await request.get({ path, token })
     },
-    bookingItem: async(token, bookingID, itemID) =>{
+    bookingItem: async (token, bookingID, itemID) => {
         const path = httpPath.booking.bookingItem(bookingID, itemID);
-        return await request.get({path, token})
+        return await request.get({ path, token })
+    }
+}
+
+const inventory = {
+    customerSearchAvailability: async (guests, rooms, from, to) => {
+        const path = httpPath.available.rooms(guests, rooms, from, to)
+        return await request.get({ path });
+    },
+    customerSearchVariants: async (id, rooms, from, to) => {
+        const path = httpPath.available.variants(id, rooms, from, to)
+        return await request.get({ path });
     }
 }
 
 const api = {
     account,
-    booking
+    booking,
+    inventory
 }
 
 export default api;

@@ -14,6 +14,8 @@ export default function Input({
   minLength,
   maxLength,
   errMsg,
+  minValue= null,
+  maxValue = null,
 }) {
   const [focused, setFocused] = useState(false);
   const [hasTypedValue, setHasTypedValue] = useState(false);
@@ -46,7 +48,7 @@ export default function Input({
           {label}
           {required && "*"}
         </label>
-        <input
+        {(!minValue && !maxValue) && <input
           minLength={minLength}
           maxLength={maxLength}
           disabled={disabled}
@@ -62,7 +64,24 @@ export default function Input({
             handleChange(e);
             handleErrorMessage(e.target.value);
           }}
-        />
+        />}
+        {(minValue || maxValue) && <input
+          min={minValue}
+          max={maxValue}
+          disabled={disabled}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder={placeholder}
+          type={type}
+          id={id}
+          required={required}
+          value={value}
+          className={styles.input}
+          onChange={(e) => {
+            handleChange(e);
+            handleErrorMessage(e.target.value);
+          }}
+        />}
         {errorMessage && (
           <label htmlFor={id} aria-label={aria} className={styles.input__err}>
             {errorMessage}

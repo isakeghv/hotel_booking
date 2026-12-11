@@ -11,7 +11,8 @@ export const session = {
 }
 
 export const available = {
-    rooms: "/api/inventory/availability",
+    rooms: (guests, rooms, from, to) => `/api/inventory/availability?guests=${guests}&rooms=${rooms}&from=${from}&to=${to}`,
+    variants: (id, rooms, from, to) => `/api/inventory/availability/roomtypes/${id}/variants?rooms=${rooms}&from=${from}&to=${to}`
 }
 
 export const addon = {}

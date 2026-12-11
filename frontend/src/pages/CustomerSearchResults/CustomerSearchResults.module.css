@@ -1,0 +1,7 @@
+.results{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-l);
+    background-color: var(--color-bg);
+    padding: var(--spacing-xxl);
+}

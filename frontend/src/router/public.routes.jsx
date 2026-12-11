@@ -5,6 +5,7 @@ import EmployeePage from "../pages/EmployeePage/EmployeePage";
 import Home from "../pages/Home/Home";
 import UserRoomTypePage from "../pages/UserRoomTypePage/UserRoomTypePage";
 import UserRoomTypesPage from "../pages/UserRoomTypesPage/UserRoomTypesPage";
+import CustomerSearchResults from "../pages/CustomerSearchResults/CustomerSearchResults";
 
 const publicRoutes = [
   {
@@ -18,6 +19,10 @@ const publicRoutes = [
   {
     path: "room-types/:roomTypeID",
     element: <UserRoomTypePage />,
+  },
+  {
+    path: "search",
+    element: <CustomerSearchResults />,
   },
 ];
 
