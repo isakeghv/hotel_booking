@@ -5,6 +5,8 @@ import Layout from "../../Layout/Layout";
 import Form from "../../components/Form/Form";
 import { useState } from "react";
 import Input from "../../components/Input/Input";
+import Loading from "../../components/Loading/Loading";
+import LoadingPage from "../LoadingPage/LoadingPage";
 
 export default function Home({}) {
   const [email, setEmail] = useState("");
@@ -16,6 +18,6 @@ export default function Home({}) {
     console.log(email, pwd)
   };
   return (
-    <></>
+    <p>Temp homepage</p>
   );
 }

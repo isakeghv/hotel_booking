@@ -23,7 +23,7 @@ export const request = {
     },
 
     get: async ({ path, token, credentials = false }) => {
-        let accessToken = checkAccessToken(token);
+        let accessToken = await checkAccessToken(token);
 
         const method = httpMethod.get;
         const options = getReqOptions({ method, accessToken, credentials })
@@ -32,7 +32,7 @@ export const request = {
     },
 
     patch: async ({ path, data, token, credentials = false }) => {
-        let accessToken = checkAccessToken(token);
+        let accessToken = await checkAccessToken(token);
 
         const method = httpMethod.patch;
         const options = getReqOptions({ method, accessToken, data, credentials })
@@ -41,7 +41,7 @@ export const request = {
     },
 
     put: async ({ path, data, token, credentials = false }) => {
-        let accessToken = checkAccessToken(token);
+        let accessToken = await checkAccessToken(token);
 
         const method = httpMethod.put;
         const options = getReqOptions({ method, accessToken, data, credentials })
@@ -50,7 +50,7 @@ export const request = {
     },
 
     delete: async ({ path, data, token, credentials = false }) => {
-        let accessToken = checkAccessToken(token);
+        let accessToken = await checkAccessToken(token);
 
         const method = httpMethod.delete;
         const options = getReqOptions({ method, accessToken, data, credentials })

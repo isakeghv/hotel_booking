@@ -1,0 +1,20 @@
+.booking__container{
+    position: relative;
+    background-color: var(--color-surface);
+    transition: background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.booking__container--active{
+    background-color: var(--color-surface-raised);
+    box-shadow: var(--color-text-muted) var(--spacing-s);
+}
+
+.booking__button{
+    top: 0;
+    left: 0;
+    position: absolute;
+    opacity: 0;
+    height: 100%;
+    width: 100%;
+    cursor: pointer;
+}

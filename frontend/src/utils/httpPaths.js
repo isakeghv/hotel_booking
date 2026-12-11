@@ -18,7 +18,11 @@ export const addon = {}
 
 export const bed = {}
 
-export const booking = {}
+export const booking = {
+    customerBookings: page => `/api/booking/bookings/me?page=${page}`,
+    singleCustomerBooking: id => `/api/booking/bookings/me/${id}`,
+    bookingItem: (bookingID, itemID) => `/api/booking/bookings/me/${bookingID}/items/${itemID}`
+}
 
 export const cart = {}
 

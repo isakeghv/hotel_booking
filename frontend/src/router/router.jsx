@@ -25,6 +25,7 @@ export const router = createBrowserRouter([
       ...managerRoutes,
       ...staffRoutes,
       ...customerRoutes
+      // TODO : Add 404 page
     ],
   },
 ]);

@@ -6,12 +6,10 @@ import LinkButton from "../LinkButton/LinkButton";
 import Button from "../Button/Button";
 
 export default function Header() {
-  const { permissionLevel, signOut } = useAuth();
+  const { permissionLevel, signOut, accessToken } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
-
-  const isSignedIn = !!permissionLevel;
-
+  
   const navItems = [
     { to: "/", label: "Home" },
     { to: "/", label: "Rooms" },
@@ -19,9 +17,11 @@ export default function Header() {
     { to: "/", label: "Contact" },
   ];
 
-  const customerItems = [{ to: "/", label: "My bookings" }];
+  const customerItems = [
+    { to: "/my-bookings", label: "My bookings" }
+];
 
-  if (isSignedIn) navItems.push(...customerItems);
+  if (permissionLevel == 0) navItems.push(...customerItems);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -46,8 +46,8 @@ export default function Header() {
 
   const accountActions = (
     <>
-      {isSignedIn && <Button text="Sign out" danger onClick={signOut} />}
-      {!isSignedIn && (
+      {accessToken && <Button text="Sign out" danger onClick={signOut} />}
+      {!accessToken && (
         <ul className={styles.register__list}>
           <li className={styles.register__item}>
             <LinkButton success to="/" text="Sign up" />

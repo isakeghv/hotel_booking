@@ -1,0 +1,21 @@
+.container{
+    padding: var(--spacing-xxl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xxl);
+    align-items: center;
+    justify-content: center;
+}
+
+.container__headline{
+    position: relative;
+    margin: 0;
+    text-align: center;
+}
+
+.container__dots{
+    position: absolute;
+    left: 100%;
+    bottom: 0;
+    font-size: var(--font-h1);
+}

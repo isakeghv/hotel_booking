@@ -1,0 +1,23 @@
+.popup{
+    width: min(28rem, calc(100vw - var(--spacing-m) * 2));
+    max-width: none;
+    padding: 0;
+
+    background: transparent;
+    border: none;
+}
+
+.popup::backdrop{
+    background-color: rgb(28 36 48 / 0.5);
+}
+
+.popup__content{
+    box-sizing: border-box;
+    padding: var(--spacing-l);
+
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-l);
+    box-shadow: 0 var(--spacing-s) var(--spacing-xxl) rgb(0 0 0 / 0.16);
+}

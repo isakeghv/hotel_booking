@@ -13,22 +13,22 @@ const navigateHome = (location) => {
   return <Navigate to="/" replace state={{ from: location }} />;
 };
 
-const ProtectedSignedOutPaths = () => {
+const ProtectedSignedOutPaths = ({page}) => {
   const { accessToken, isFetchingToken } = useAuth();
   const location = useLocation();
 
   if (isFetchingToken) return <LoadingPage />;
   if (accessToken) return navigateHome(location);
-  return <Outlet />;
+  return page;
 };
 
-const ProtectedSignedInPaths = () => {
+const ProtectedSignedInPaths = ({page}) => {
   const { accessToken, isFetchingToken } = useAuth();
   const location = useLocation();
 
   if (isFetchingToken) return <LoadingPage />;
   if (!accessToken) return <SignIn />;
-  return <Outlet />;
+  return page;
 };
 
 const ProtectedPermissionPaths = ({ allow, page }) => {

@@ -13,8 +13,24 @@ const account = {
     }
 }
 
+const booking = {
+    customerBookings: async (token, page) =>{
+        const path = httpPath.booking.customerBookings(page);
+        return await request.get({path, token})
+    },
+    singleCustomerBooking: async (token, id) =>{
+        const path = httpPath.booking.singleCustomerBooking(id);
+        return await request.get({path, token})
+    },
+    bookingItem: async(token, bookingID, itemID) =>{
+        const path = httpPath.booking.bookingItem(bookingID, itemID);
+        return await request.get({path, token})
+    }
+}
+
 const api = {
-    account
+    account,
+    booking
 }
 
 export default api;
