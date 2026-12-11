@@ -4,11 +4,15 @@ import com.example.bookingserviceproject.cache.CartContents;
 import com.example.bookingserviceproject.cache.CartItem;
 import com.example.bookingserviceproject.client.InventoryClient;
 import com.example.bookingserviceproject.dto.inventory.InventoryPrimaryImage;
+import com.example.bookingserviceproject.dto.inventory.InventoryRoomType;
+import com.example.bookingserviceproject.dto.inventory.InventoryVariant;
+import com.example.bookingserviceproject.dto.response.BookingItemResponse;
 import com.example.bookingserviceproject.dto.response.BookingResponse;
 import com.example.bookingserviceproject.dto.response.MyBookingsResponse;
 import com.example.bookingserviceproject.exception.NotFoundException;
 import com.example.bookingserviceproject.exception.PassThroughException;
 import com.example.bookingserviceproject.exception.ServiceUnavailableException;
+import com.example.bookingserviceproject.mapper.BookingItemResMapper;
 import com.example.bookingserviceproject.mapper.BookingMapper;
 import com.example.bookingserviceproject.mapper.BookingResMapper;
 import com.example.bookingserviceproject.mapper.MyBookingsResMapper;
@@ -35,6 +39,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -59,6 +65,8 @@ public class BookingService {
     private final InventoryClient inventoryClient;
     private final MyBookingsResMapper myBookingsResMapper;
     private final BookingResMapper bookingResMapper;
+    private final BookingItemResMapper bookingItemResMapper;
+    private final ExecutorService externalCallExecutor;
 
     /**
      * Creates the service with its dependencies.
@@ -67,14 +75,17 @@ public class BookingService {
      * @param bookingItemRepository  the booked rooms
      * @param bookingAddonRepository the extras on booked rooms
      * @param bookingMapper          mapper from a cart to the entities
-     * @param inventoryClient        client for the inventory-service, which has the room types' images
+     * @param inventoryClient        client for the inventory-service, which has the room types and variants
      * @param myBookingsResMapper    mapper from bookings to their overviews
      * @param bookingResMapper       mapper from a booking to its response
+     * @param bookingItemResMapper   mapper from a booked room to its response
+     * @param externalCallExecutor   executor for calls to other services that run at the same time
      */
     public BookingService(BookingRepository bookingRepository, BookingItemRepository bookingItemRepository,
                           BookingAddonRepository bookingAddonRepository, BookingMapper bookingMapper,
                           InventoryClient inventoryClient, MyBookingsResMapper myBookingsResMapper,
-                          BookingResMapper bookingResMapper){
+                          BookingResMapper bookingResMapper, BookingItemResMapper bookingItemResMapper,
+                          ExecutorService externalCallExecutor){
         this.bookingRepository = bookingRepository;
         this.bookingItemRepository = bookingItemRepository;
         this.bookingAddonRepository = bookingAddonRepository;
@@ -82,6 +93,8 @@ public class BookingService {
         this.inventoryClient = inventoryClient;
         this.myBookingsResMapper = myBookingsResMapper;
         this.bookingResMapper = bookingResMapper;
+        this.bookingItemResMapper = bookingItemResMapper;
+        this.externalCallExecutor = externalCallExecutor;
     }
 
     /**
@@ -139,6 +152,74 @@ public class BookingService {
 
         Set<UUID> roomTypeIds = details.items().stream().map(BookingItem::getRoomTypeId).collect(Collectors.toSet());
         return bookingResMapper.toResponse(details, primaryImages(roomTypeIds));
+    }
+
+    /**
+     * Returns one room of one of the user's bookings, with its extras and what
+     * its room type and variant include. If inventory cannot be reached, or no
+     * longer has the room type or variant, the room is returned without what they include.
+     *
+     * @param userId    the id of the user
+     * @param bookingId the id of the booking
+     * @param itemId    the id of the booked room
+     * @return the booked room
+     * @throws NotFoundException if the user has no booking with this id, or the booking has no room with this id
+     */
+    public BookingItemResponse getMyBookingItem(UUID userId, UUID bookingId, UUID itemId){
+        BookingDetails details = bookingRepository.findByBookingIdAndUserId(bookingId, userId)
+                .map(this::loadDetails)
+                .orElseThrow(() -> new NotFoundException("Booking not found"));
+        BookingItem item = details.findItem(itemId)
+                .orElseThrow(() -> new NotFoundException("Room not found in this booking"));
+
+        UUID roomTypeId = item.getRoomTypeId();
+        Set<UUID> variantIds = Set.of(item.getVariantId());
+        CompletableFuture<InventoryRoomType> roomType =
+                CompletableFuture.supplyAsync(() -> roomType(roomTypeId), externalCallExecutor);
+        CompletableFuture<Map<UUID, InventoryVariant>> variants =
+                CompletableFuture.supplyAsync(() -> variants(variantIds), externalCallExecutor);
+
+        // Each call falls back on its own, so waiting for them never fails because inventory did
+        InventoryVariant variant = variants.join().get(item.getVariantId());
+        return bookingItemResMapper.toResponse(details, item, roomType.join(), variant);
+    }
+
+    /**
+     * Fetches a room type from inventory. What it includes is only shown in the
+     * room's details, so if inventory is slow, down or no longer has it, the
+     * details are returned without it instead of failing.
+     *
+     * @param roomTypeId the room type
+     * @return the room type, or null if it could not be fetched
+     */
+    private InventoryRoomType roomType(UUID roomTypeId){
+        try {
+            return inventoryClient.getRoomType(roomTypeId);
+        } catch (ServiceUnavailableException | PassThroughException e){
+            log.warn("Room type {} is returned without its details: {}", roomTypeId, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Fetches the variants, for what they include. They are only shown in the
+     * booking views, so if inventory is slow, down or refuses, the views are
+     * returned without them instead of failing.
+     *
+     * @param variantIds the variants
+     * @return the variants found by variant id, or empty if there are none or they could not be fetched
+     */
+    public Map<UUID, InventoryVariant> variants(Set<UUID> variantIds){
+        if (variantIds.isEmpty()) return Map.of();
+        // Never more than inventory accepts. Variants beyond the limit are shown without what they include
+        Set<UUID> requested = variantIds.size() <= InventoryClient.MAX_IDS_PER_REQUEST ? variantIds
+                : variantIds.stream().limit(InventoryClient.MAX_IDS_PER_REQUEST).collect(Collectors.toSet());
+        try {
+            return inventoryClient.getVariants(requested);
+        } catch (ServiceUnavailableException | PassThroughException e){
+            log.warn("Bookings are returned without their variants' includes: {}", e.getMessage());
+            return Map.of();
+        }
     }
 
     /**

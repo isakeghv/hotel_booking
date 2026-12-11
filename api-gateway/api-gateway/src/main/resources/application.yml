@@ -316,6 +316,9 @@ gateway:
     - path: /api/booking/bookings/me/{bookingId}/items/{itemId}/cancel
       methods: [POST]
       allowed-levels: [0]
+    - path: /api/booking/bookings/me/{bookingId}/items/{itemId}
+      methods: [GET]
+      allowed-levels: [0]
     - path: /api/booking/bookings/me/{bookingId}/items/{itemId}/extras/{extraId}/cancel
       methods: [POST]
       allowed-levels: [0]

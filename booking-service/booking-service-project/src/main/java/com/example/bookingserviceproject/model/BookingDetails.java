@@ -1,6 +1,8 @@
 package com.example.bookingserviceproject.model;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * A booking with its rooms and extras, as saved or loaded together. Each of
@@ -44,6 +46,18 @@ public record BookingDetails(
      */
     public boolean hasCheckedInGuest(){
         return activeItems().stream().anyMatch(BookingItem::isCheckedIn);
+    }
+
+    /**
+     * Finds one of this booking's rooms.
+     *
+     * @param itemId the id of the room
+     * @return the room, or empty if the booking has no room with this id
+     */
+    public Optional<BookingItem> findItem(UUID itemId){
+        return items.stream()
+                .filter(item -> item.getItemId().equals(itemId))
+                .findFirst();
     }
 
     /**

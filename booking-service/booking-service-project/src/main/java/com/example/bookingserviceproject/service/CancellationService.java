@@ -257,9 +257,7 @@ public class CancellationService {
         // A missing booking and a room that is not in it give the same answer, so nobody learns which ids exist
         Booking booking = lockMyBooking(userId, bookingId, "Room not found");
         BookingDetails details = loadDetails(booking);
-        BookingItem item = details.items().stream()
-                .filter(room -> room.getItemId().equals(itemId))
-                .findFirst()
+        BookingItem item = details.findItem(itemId)
                 .orElseThrow(() -> new NotFoundException("Room not found"));
 
         CancellationRules.checkCanBeCancelled(booking);

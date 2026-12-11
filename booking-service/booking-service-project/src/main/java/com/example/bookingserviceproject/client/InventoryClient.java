@@ -3,6 +3,7 @@ package com.example.bookingserviceproject.client;
 import com.example.bookingserviceproject.dto.inventory.InventoryExtraPrice;
 import com.example.bookingserviceproject.dto.inventory.InventoryPrimaryImage;
 import com.example.bookingserviceproject.dto.inventory.InventoryReservation;
+import com.example.bookingserviceproject.dto.inventory.InventoryRoomType;
 import com.example.bookingserviceproject.dto.inventory.InventoryVariant;
 import com.example.bookingserviceproject.exception.PassThroughException;
 import com.example.bookingserviceproject.exception.ServiceUnavailableException;
@@ -36,6 +37,7 @@ public class InventoryClient {
     private static final String EXTRA_UNAVAILABLE = "Extras cannot be added right now. Please try again later";
     private static final String IMAGES_UNAVAILABLE = "Images cannot be fetched right now";
     private static final String VARIANTS_UNAVAILABLE = "Variants cannot be fetched right now";
+    private static final String ROOM_TYPE_UNAVAILABLE = "The room type cannot be fetched right now";
     private static final String DEFAULT_REFUSAL = "The request could not be completed";
 
     // Inventory's limit of ids per request, for both primary images and variants
@@ -194,6 +196,36 @@ public class InventoryClient {
             throw new ServiceUnavailableException(VARIANTS_UNAVAILABLE);
         }
         return result.variants();
+    }
+
+    /**
+     * Fetches one room type, with its beds, images and included extras.
+     *
+     * @param roomTypeId the room type
+     * @return the room type
+     * @throws PassThroughException        if inventory refuses, e.g. 404 room type not found
+     * @throws ServiceUnavailableException if inventory fails or cannot be reached
+     */
+    public InventoryRoomType getRoomType(UUID roomTypeId){
+        InventoryRoomType.Result result;
+        try {
+            result = restClient.get()
+                    .uri("/inventory/roomtypes/{roomTypeId}", roomTypeId)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (request, response) -> {
+                        throw toException(response, ROOM_TYPE_UNAVAILABLE);
+                    })
+                    .body(InventoryRoomType.Result.class);
+        } catch (ResourceAccessException e){
+            log.error("Inventory-service could not be reached to fetch room type {}: {}", roomTypeId, e.getMessage());
+            throw new ServiceUnavailableException(ROOM_TYPE_UNAVAILABLE);
+        }
+
+        if (result == null || result.room() == null){
+            log.error("Inventory-service returned no room type {}", roomTypeId);
+            throw new ServiceUnavailableException(ROOM_TYPE_UNAVAILABLE);
+        }
+        return result.room();
     }
 
     /**

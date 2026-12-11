@@ -1,6 +1,5 @@
 package com.example.bookingserviceproject.service;
 
-import com.example.bookingserviceproject.client.InventoryClient;
 import com.example.bookingserviceproject.client.UserClient;
 import com.example.bookingserviceproject.dto.inventory.InventoryPrimaryImage;
 import com.example.bookingserviceproject.dto.inventory.InventoryVariant;
@@ -10,7 +9,6 @@ import com.example.bookingserviceproject.dto.response.UserBookingOverview;
 import com.example.bookingserviceproject.dto.response.UserBookingsResponse;
 import com.example.bookingserviceproject.dto.user.BasicUserInfo;
 import com.example.bookingserviceproject.exception.NotFoundException;
-import com.example.bookingserviceproject.exception.PassThroughException;
 import com.example.bookingserviceproject.exception.ServiceUnavailableException;
 import com.example.bookingserviceproject.mapper.StaffBookingResMapper;
 import com.example.bookingserviceproject.mapper.StaffBookingsResMapper;
@@ -50,7 +48,6 @@ public class StaffBookingService {
     private final BookingItemRepository bookingItemRepository;
     private final BookingAddonRepository bookingAddonRepository;
     private final UserClient userClient;
-    private final InventoryClient inventoryClient;
     private final BookingService bookingService;
     private final ExecutorService externalCallExecutor;
     private final StaffBookingsResMapper staffBookingsResMapper;
@@ -63,22 +60,20 @@ public class StaffBookingService {
      * @param bookingItemRepository  the booked rooms
      * @param bookingAddonRepository the extras on booked rooms
      * @param userClient             client for the user-service, which has the users' names
-     * @param inventoryClient        client for the inventory-service, which has the variants
-     * @param bookingService         service that fetches the room types' images
+     * @param bookingService         service that fetches the room types' images and the variants
      * @param externalCallExecutor   executor for calling other services in parallel
      * @param staffBookingsResMapper mapper from bookings to their overviews
      * @param staffBookingResMapper  mapper from a booking to its response
      */
     public StaffBookingService(BookingRepository bookingRepository, BookingItemRepository bookingItemRepository,
                                BookingAddonRepository bookingAddonRepository, UserClient userClient,
-                               InventoryClient inventoryClient, BookingService bookingService,
+                               BookingService bookingService,
                                ExecutorService externalCallExecutor, StaffBookingsResMapper staffBookingsResMapper,
                                StaffBookingResMapper staffBookingResMapper){
         this.bookingRepository = bookingRepository;
         this.bookingItemRepository = bookingItemRepository;
         this.bookingAddonRepository = bookingAddonRepository;
         this.userClient = userClient;
-        this.inventoryClient = inventoryClient;
         this.bookingService = bookingService;
         this.externalCallExecutor = externalCallExecutor;
         this.staffBookingsResMapper = staffBookingsResMapper;
@@ -111,7 +106,7 @@ public class StaffBookingService {
         Set<UUID> variantIds = details.items().stream().map(BookingItem::getVariantId).collect(Collectors.toSet());
         Set<UUID> roomTypeIds = details.items().stream().map(BookingItem::getRoomTypeId).collect(Collectors.toSet());
         CompletableFuture<Map<UUID, InventoryVariant>> variants =
-                CompletableFuture.supplyAsync(() -> variants(variantIds), externalCallExecutor);
+                CompletableFuture.supplyAsync(() -> bookingService.variants(variantIds), externalCallExecutor);
         CompletableFuture<Map<UUID, InventoryPrimaryImage>> images =
                 CompletableFuture.supplyAsync(() -> bookingService.primaryImages(roomTypeIds), externalCallExecutor);
 
@@ -219,27 +214,6 @@ public class StaffBookingService {
         } catch (ServiceUnavailableException e){
             log.warn("Returned without the name of user {}: {}", userId, e.getMessage());
             return null;
-        }
-    }
-
-    /**
-     * Fetches the variants, for what they include. If inventory is slow, down
-     * or refuses, the booking is returned with every {@code includes} empty
-     * instead of failing.
-     *
-     * @param variantIds the variants
-     * @return the variants found by variant id, or empty if there are none or they could not be fetched
-     */
-    private Map<UUID, InventoryVariant> variants(Set<UUID> variantIds){
-        if (variantIds.isEmpty()) return Map.of();
-        // Never more than inventory accepts. Variants beyond the limit are shown with includes empty
-        Set<UUID> requested = variantIds.size() <= InventoryClient.MAX_IDS_PER_REQUEST ? variantIds
-                : variantIds.stream().limit(InventoryClient.MAX_IDS_PER_REQUEST).collect(Collectors.toSet());
-        try {
-            return inventoryClient.getVariants(requested);
-        } catch (ServiceUnavailableException | PassThroughException e){
-            log.warn("A booking is returned without its variants' includes: {}", e.getMessage());
-            return Map.of();
         }
     }
 

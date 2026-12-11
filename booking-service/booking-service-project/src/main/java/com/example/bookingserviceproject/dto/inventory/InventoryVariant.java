@@ -11,7 +11,7 @@ import java.util.UUID;
  * {@code GET /inventory/variants}. The variant id is the key it is stored under.
  *
  * @param name     the variant's current name in inventory
- * @param includes the extras included with the variant, empty if none
+ * @param includes the extras included with the variant, sorted by name by inventory, empty if none
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InventoryVariant(String name, List<Include> includes) {

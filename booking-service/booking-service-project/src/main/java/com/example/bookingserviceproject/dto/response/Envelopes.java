@@ -24,6 +24,9 @@ public final class Envelopes {
     /** Body when one booking is returned. */
     public record BookingResult(BookingResponse booking) {}
 
+    /** Body when one booked room is returned. */
+    public record BookingItemResult(BookingItemResponse item) {}
+
     /** Body of the user's booking overviews. */
     public record MyBookingsResult(MyBookingsResponse bookings) {}
 

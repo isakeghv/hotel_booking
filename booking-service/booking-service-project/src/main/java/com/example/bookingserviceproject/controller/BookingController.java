@@ -1,6 +1,7 @@
 package com.example.bookingserviceproject.controller;
 
 import com.example.bookingserviceproject.dto.request.ReviewConfirmBooking;
+import com.example.bookingserviceproject.dto.response.BookingItemResponse;
 import com.example.bookingserviceproject.dto.response.BookingResponse;
 import com.example.bookingserviceproject.dto.response.Envelopes;
 import com.example.bookingserviceproject.dto.response.MyBookingsResponse;
@@ -140,6 +141,43 @@ public class BookingController {
     ){
         BookingResponse booking = bookingService.getMyBooking(userId, bookingId);
         return ClientResponse.ok(new Envelopes.BookingResult(booking));
+    }
+
+    /**
+     * Returns one room of one of the user's bookings, with its extras, prices,
+     * statuses and what its room type and variant include.
+     *
+     * @param bookingId the id of the booking
+     * @param itemId    the id of the booked room
+     * @param userId    the id of the signed-in user, set by the gateway
+     * @return a response with the booked room
+     */
+    @Operation(
+            summary = "Get one room of my booking",
+            description = """
+                    **Access: Customer.**
+
+                    The booked room with its stay, status, room type (capacity, beds, primary image, included extras), \
+                    variant (included extras), booked extras and prices. `cancelled` is also true when the whole booking is cancelled.
+
+                    Names, prices and dates are as booked. Capacity, beds, image and included extras come from the \
+                    inventory-service as they are now; if they cannot be fetched, they are null (the image's fields are null).
+
+                    An included extra's `amount` is null when the amount is not to be shown, e.g. "Wi-Fi" instead of "1 × Wi-Fi".
+
+                    **Response key:** `item`.
+                    """)
+    @ApiResponse(responseCode = "200", description = "The booked room")
+    @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "An id in the path is not a valid UUID")
+    @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "Booking not found, also when it belongs to someone else. Or the booking has no room with this id")
+    @GetMapping("/bookings/me/{bookingId}/items/{itemId}")
+    public ResponseEntity<Envelopes.BookingItemResult> getMyBookingItem(
+            @Parameter(description = "The id of the booking") @PathVariable UUID bookingId,
+            @Parameter(description = "The id of the booked room") @PathVariable UUID itemId,
+            @Parameter(hidden = true) @RequestHeader("X-User-Id") UUID userId
+    ){
+        BookingItemResponse item = bookingService.getMyBookingItem(userId, bookingId, itemId);
+        return ClientResponse.ok(new Envelopes.BookingItemResult(item));
     }
 
     /**
