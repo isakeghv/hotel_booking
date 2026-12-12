@@ -130,7 +130,8 @@ input,
 dt,
 dd,
 dl,
-img {
+img,
+figure {
   font-family: var(--font-body);
   font-size: var(--font-size-body);
 }
