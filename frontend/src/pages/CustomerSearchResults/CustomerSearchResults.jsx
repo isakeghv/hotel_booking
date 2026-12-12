@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import styles from "./CustomerSearchResults.module.css";
-import { useSearchParams } from "react-router";
+import { useSearchParams, useNavigate } from "react-router";
 import api from "../../services/callService";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import CustomerSearchResultSlab from "../../components/CustomerSearchResultSlab/CustomerSearchResultSlab";
 import Loading from "../../components/Loading/Loading";
 import VariantPreviewSlab from "../../components/VariantPreviewSlab/VariantPreviewSlab";
+import ErrorPage from "../ErrorPage/ErrorPage";
 
 export default function CustomerSearchResults({}) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const rooms = searchParams.get("rooms");
   const guests = searchParams.get("guests");
@@ -60,6 +62,10 @@ export default function CustomerSearchResults({}) {
     setIsLoadingVariants(null);
   };
 
+  const handleNavigateRoomType = async (id) =>{
+    navigate(`/roomtypes/${id}`)
+  }
+
   useEffect(() => {
     setSearchErr(null);
     setIsLoading(true);
@@ -69,6 +75,10 @@ export default function CustomerSearchResults({}) {
 
   if (isLoading) {
     return <LoadingPage text="Searching options" />;
+  }
+
+  if (searchErr){
+    return <ErrorPage errorResponse={searchErr}/>
   }
 
   return (
@@ -81,6 +91,7 @@ export default function CustomerSearchResults({}) {
               onClick={(id) => {
                 if (!variants[option?.roomTypeId]) handleGetVariants(id);
               }}
+              onNavigate={handleNavigateRoomType}
             >
               {isLoadingVariants == option.roomTypeId && (
                 <Loading text="Loading variants" />

@@ -102,6 +102,7 @@
 .slab__actions{
     grid-area: actions;
     display: flex;
+    gap: var(--spacing-m);
     justify-content: flex-end;
     padding: var(--spacing-m) var(--spacing-l);
     border-top: 1px solid var(--color-border);
@@ -144,6 +145,7 @@
     }
 
     .slab__actions{
+        flex-direction: column;
         padding: var(--spacing-m);
     }
 
@@ -165,6 +167,24 @@
         height: 100%;
         aspect-ratio: auto;
         border-radius: var(--radius-l) 0 0 0;
+    }
+
+    .slab__actions{
+        display: grid;
+        grid-template-columns: subgrid;
+        gap: 0;
+        padding: var(--spacing-m) 0;
+    }
+
+    .slab__actions > button:first-child{
+        grid-column: 2;
+        justify-self: end;
+        margin-inline: var(--spacing-l) var(--spacing-s);
+    }
+
+    .slab__actions > button:last-child{
+        grid-column: 3;
+        margin-inline: var(--spacing-l);
     }
 
     .slab__prices{
