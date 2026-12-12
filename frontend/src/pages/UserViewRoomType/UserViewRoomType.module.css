@@ -1,0 +1,109 @@
+.container{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-l);
+    width: 100%;
+    max-width: 72rem;
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: var(--spacing-l) var(--spacing-xl);
+}
+
+.room{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-xl);
+}
+
+.room__gallery{
+    min-width: 0;
+}
+
+.room__info{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-l);
+    min-width: 0;
+}
+
+.heading{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.heading__title{
+    margin: 0;
+    font-size: var(--font-size-h2);
+    color: var(--color-text);
+}
+
+.heading__price{
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+.heading__amount{
+    font-size: var(--font-size-h3);
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.facts{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--spacing-m) var(--spacing-l);
+    margin: 0;
+    padding-top: var(--spacing-m);
+    border-top: 1px solid var(--color-border);
+}
+
+.facts__item dt{
+    font-size: var(--font-size-small);
+    color: var(--color-text-muted);
+}
+
+.facts__item dd{
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.includes{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-s);
+    padding: var(--spacing-l);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-l);
+}
+
+.includes__title{
+    margin: 0;
+    font-size: var(--font-size-h4);
+    color: var(--color-text);
+}
+
+.includes__list{
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (max-width: 40rem){
+    .container{
+        padding: var(--spacing-m);
+    }
+
+    .includes{
+        padding: var(--spacing-m);
+    }
+}
+
+@media (min-width: 56rem){
+    .room{
+        grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+        align-items: start;
+    }
+}
