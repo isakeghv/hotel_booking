@@ -5,6 +5,7 @@ import CustomerPage from "../pages/CustomerPage/CustomerPage";
 import CustomerBookings from "../pages/CustomerBookings/CustomerBookings";
 import CustomerSingleBooking from "../pages/CustomerSingleBooking/CustomerSingleBooking";
 import CustomerBookingItem from "../pages/CustomerBookingItem/CustomerBookingItem";
+import UserViewRoomType from "../pages/UserViewRoomType/UserViewRoomType";
 
 const customerRoutes = [
   {
@@ -40,6 +41,15 @@ const customerRoutes = [
       <ProtectedPaths.permission
         allow={Permissions.customer}
         page={<CustomerBookingItem />}
+      />
+    ),
+  },
+  {
+    path: "roomtypes/:roomTypeID",
+    element: (
+      <ProtectedPaths.permission
+        allow={Permissions.customer}
+        page={<UserViewRoomType />}
       />
     ),
   },
