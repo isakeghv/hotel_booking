@@ -1,0 +1,28 @@
+.err{
+    display: flex;
+    flex-direction: column;
+    padding: var(--spacing-xxl);
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing-xxl) * 2);
+}
+
+.err__paragraph{
+    font-size: var(--font-size-h4);
+}
+
+.err__container{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-m);
+    align-items: center;
+    justify-content: center;
+}
+
+.err__paragraph{
+    margin: 0 auto;
+}
+
+.err_detail{
+    margin: 0 0 var(--spacing-l) 0;
+}
