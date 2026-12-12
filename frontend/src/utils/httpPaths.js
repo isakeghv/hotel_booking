@@ -31,7 +31,9 @@ export const registration = {}
 
 export const image = {}
 
-export const roomType = {}
+export const roomType = {
+    singleRoomType: id => `/api/inventory/roomtypes/${id}`,
+}
 
 export const roomTypeVariant = {}
 

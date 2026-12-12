@@ -36,6 +36,10 @@ const inventory = {
     customerSearchVariants: async (id, rooms, from, to) => {
         const path = httpPath.available.variants(id, rooms, from, to)
         return await request.get({ path });
+    },
+    singleRoomType: async (id, token) =>{
+        const path = httpPath.roomType.singleRoomType(id);
+        return await request.get({path, token});
     }
 }
 
