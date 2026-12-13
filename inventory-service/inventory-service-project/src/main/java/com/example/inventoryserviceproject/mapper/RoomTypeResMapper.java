@@ -3,6 +3,7 @@ package com.example.inventoryserviceproject.mapper;
 import com.example.inventoryserviceproject.model.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import com.example.inventoryserviceproject.dto.response.DescriptionResponse;
 import com.example.inventoryserviceproject.dto.response.RoomTypeResponse;
 
 import java.util.Comparator;
@@ -17,14 +18,17 @@ import java.util.stream.Collectors;
 @Component
 public class RoomTypeResMapper {
     private final String imageBaseUrl;
+    private final DescriptionResMapper descriptionResMapper;
 
     /**
      * Creates the mapper.
      *
-     * @param imageBaseUrl base URL that image file names are appended to
+     * @param imageBaseUrl         base URL that image file names are appended to
+     * @param descriptionResMapper mapper that builds the description responses
      */
-    public RoomTypeResMapper(@Value("${image.base.url}") String imageBaseUrl) {
+    public RoomTypeResMapper(@Value("${image.base.url}") String imageBaseUrl, DescriptionResMapper descriptionResMapper) {
         this.imageBaseUrl = imageBaseUrl;
+        this.descriptionResMapper = descriptionResMapper;
     }
 
     /**
@@ -36,6 +40,7 @@ public class RoomTypeResMapper {
      * @param images     the images belonging to the room type, with the primary image first
      * @param includes   the extras included with the room type
      * @param extrasById the extras to show, by id. Included extras missing from it are left out
+     * @param information  the descriptions of the room type, in the order to return them
      * @return the response object
      */
     public RoomTypeResponse toResponse(
@@ -44,7 +49,8 @@ public class RoomTypeResMapper {
             List<RoomBed> roomBeds,
             List<ImageData> images,
             List<RoomIncludes> includes,
-            Map<UUID, Extra> extrasById
+            Map<UUID, Extra> extrasById,
+            List<RoomInformation> information
     ) {
         Map<UUID, Integer> amountByBedId = roomBeds.stream()
                 .collect(Collectors.toMap(RoomBed::getBedId, RoomBed::getAmount, (a, b) -> a));
@@ -77,6 +83,10 @@ public class RoomTypeResMapper {
                 .sorted(Comparator.comparing(RoomTypeResponse.IncludedExtra::name))
                 .toList();
 
+        List<DescriptionResponse> descriptions = information.stream()
+                .map(descriptionResMapper::toResponse)
+                .toList();
+
         return new RoomTypeResponse(
                 info.getRoomTypeId(),
                 info.getRoomPrice(),
@@ -84,6 +94,7 @@ public class RoomTypeResMapper {
                 info.getCapacity(),
                 bedInfos,
                 imageInfos,
-                includedExtras);
+                includedExtras,
+                descriptions);
     }
 }

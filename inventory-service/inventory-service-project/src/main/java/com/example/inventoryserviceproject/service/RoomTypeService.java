@@ -9,6 +9,7 @@ import com.example.inventoryserviceproject.repository.BedRepository;
 import com.example.inventoryserviceproject.repository.ExtraRepository;
 import com.example.inventoryserviceproject.repository.RoomBedsRepository;
 import com.example.inventoryserviceproject.repository.RoomIncludesRepository;
+import com.example.inventoryserviceproject.repository.RoomInformationRepository;
 import com.example.inventoryserviceproject.dto.response.RoomTypeResponse;
 import com.example.inventoryserviceproject.repository.RoomTypesRepository;
 import com.example.inventoryserviceproject.repository.VariantRepository;
@@ -41,6 +42,7 @@ public class RoomTypeService {
     private final RoomTypeResMapper roomTypeResMapper;
     private final VariantRepository variantRepository;
     private final ExtraRepository extraRepository;
+    private final RoomInformationRepository roomInformationRepository;
 
     /**
      * Creates the service with the repositories, services and mapper it uses.
@@ -54,6 +56,7 @@ public class RoomTypeService {
      * @param roomTypeResMapper      mapper that builds the room type response
      * @param variantRepository      repository for variants
      * @param extraRepository        repository for extras
+     * @param roomInformationRepository repository for room type descriptions
      */
     public RoomTypeService(
             RoomBedsRepository roomBedsRepository,
@@ -64,9 +67,11 @@ public class RoomTypeService {
             ExtrasService extrasService,
             RoomTypeResMapper roomTypeResMapper,
             VariantRepository variantRepository,
-            ExtraRepository extraRepository
+            ExtraRepository extraRepository,
+            RoomInformationRepository roomInformationRepository
             ){
         this.extraRepository = extraRepository;
+        this.roomInformationRepository = roomInformationRepository;
         this.roomBedsRepository = roomBedsRepository;
         this.bedRepository = bedRepository;
         this.roomTypesRepository = roomTypesRepository;
@@ -113,7 +118,8 @@ public class RoomTypeService {
     }
 
     /**
-     * Retrieves a room type with its calculated capacity, beds and images.
+     * Retrieves a room type with its calculated capacity, beds, images,
+     * included extras and descriptions.
      *
      * @param roomId the id of the room type
      * @return the room type response
@@ -135,7 +141,9 @@ public class RoomTypeService {
         List<RoomIncludes> includes = roomIncludesRepository.findAllByIdRoomTypeId(roomId);
         Map<UUID, Extra> extrasById = getActiveExtras(includes);
 
-        return roomTypeResMapper.toResponse(room, beds, roomBeds, imageData, includes, extrasById);
+        List<RoomInformation> information = roomInformationRepository.findAllByRoomTypeIdOrderByIsMainDescriptionDescTitleAsc(roomId);
+
+        return roomTypeResMapper.toResponse(room, beds, roomBeds, imageData, includes, extrasById, information);
     }
 
     /**

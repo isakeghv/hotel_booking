@@ -130,9 +130,12 @@ public class RoomController {
     @Operation(
             summary = "Get a room type",
             description = """
-                    **Access: Signed in.**
+                    **Access: Public.**
 
-                    Returns a room type with its price, capacity, beds, images and included extras.
+                    Returns a room type with its price, capacity, beds, images, included extras and descriptions.
+
+                    `descriptions` lists all descriptions of the room type, each with a `title` and its `information` \
+                    lines. The main description comes first, the others are sorted by title.
 
                     `includes` lists the extras included with the room type, sorted by name. Inactive extras are left \
                     out. `amount` is `null` when the amount is not to be shown, e.g. "Breakfast" instead of "2 × Breakfast".

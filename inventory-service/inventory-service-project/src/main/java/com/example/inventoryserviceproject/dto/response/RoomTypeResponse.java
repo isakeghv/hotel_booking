@@ -13,7 +13,9 @@ public record RoomTypeResponse(
         List<BedInfo> beds,
         List<Image> images,
         @Schema(description = "Extras included with the room type, sorted by name. Inactive extras are left out. Empty if it includes none")
-        List<IncludedExtra> includes
+        List<IncludedExtra> includes,
+        @Schema(description = "All descriptions of the room type, the main description first, the others sorted by title. Empty if it has none")
+        List<DescriptionResponse> descriptions
 ) {
     /**
      * An extra included with a room type, e.g. breakfast.

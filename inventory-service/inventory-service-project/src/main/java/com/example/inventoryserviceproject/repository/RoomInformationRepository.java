@@ -19,4 +19,13 @@ public interface RoomInformationRepository extends JpaRepository<RoomInformation
      * @return the main descriptions, or an empty list if there are none
      */
     List<RoomInformation> findAllByRoomTypeIdInAndIsMainDescriptionTrue(Collection<UUID> roomTypeIds);
+
+    /**
+     * Finds all descriptions of a room type, the main description first and
+     * the others sorted by title.
+     *
+     * @param roomTypeId the id of the room type
+     * @return the descriptions, or an empty list if there are none
+     */
+    List<RoomInformation> findAllByRoomTypeIdOrderByIsMainDescriptionDescTitleAsc(UUID roomTypeId);
 }
