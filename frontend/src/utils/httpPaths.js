@@ -25,7 +25,11 @@ export const booking = {
     bookingItem: (bookingID, itemID) => `/api/booking/bookings/me/${bookingID}/items/${itemID}`
 }
 
-export const cart = {}
+export const cart = {
+    getCart: `/api/booking/cart`,
+    addRooms: `/api/booking/cart/rooms`,
+    addExtra: (itemID, extraID) => `/api/booking/cart/rooms/${itemID}/extras/${extraID}`,
+}
 
 export const registration = {}
 

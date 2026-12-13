@@ -28,6 +28,17 @@ const booking = {
     }
 }
 
+const cart = {
+    getCart: async(token) =>{
+        const path = httpPath.cart.getCart;
+        return await request.get({token, path});
+    },
+    addRoom: async(data, token) =>{
+        const path = httpPath.cart.addRooms;
+        return await request.post({token, data, path})
+    }
+}
+
 const inventory = {
     customerSearchAvailability: async (guests, rooms, from, to) => {
         const path = httpPath.available.rooms(guests, rooms, from, to)
@@ -46,7 +57,8 @@ const inventory = {
 const api = {
     account,
     booking,
-    inventory
+    inventory,
+    cart
 }
 
 export default api;
