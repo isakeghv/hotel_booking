@@ -7,6 +7,7 @@ export default function VariantPreviewSlab({
   currency,
   buttonText = "Select",
   onClick,
+  canSelect
 }) {
   const headingId = useId();
 
@@ -57,12 +58,13 @@ export default function VariantPreviewSlab({
           </div>
         </dl>
 
-        <Button
+        {canSelect && <Button
           type="button"
           text={buttonText}
           aria={`${buttonText} ${variant?.name}`}
           onClick={() => onClick?.(variant?.variantId)}
-        />
+        />}
+        {!canSelect && <p className={styles.variant__paragraph}>Sign in to select</p>}
       </div>
     </article>
   );

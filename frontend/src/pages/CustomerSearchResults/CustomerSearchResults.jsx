@@ -7,9 +7,13 @@ import CustomerSearchResultSlab from "../../components/CustomerSearchResultSlab/
 import Loading from "../../components/Loading/Loading";
 import VariantPreviewSlab from "../../components/VariantPreviewSlab/VariantPreviewSlab";
 import ErrorPage from "../ErrorPage/ErrorPage";
+import { useAuth } from "../../contexts/AuthContext";
+import { useCart } from "../../contexts/CartContext";
 
 export default function CustomerSearchResults({}) {
+  const { accessToken, permissionLevel } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const {getCart} = useCart();
   const navigate = useNavigate();
 
   const rooms = searchParams.get("rooms");
@@ -62,9 +66,9 @@ export default function CustomerSearchResults({}) {
     setIsLoadingVariants(null);
   };
 
-  const handleNavigateRoomType = async (id) =>{
-    navigate(`/roomtypes/${id}`)
-  }
+  const handleNavigateRoomType = async (id) => {
+    navigate(`/roomtypes/${id}`);
+  };
 
   useEffect(() => {
     setSearchErr(null);
@@ -72,13 +76,31 @@ export default function CustomerSearchResults({}) {
     getAvailability();
     setVariants({});
   }, [searchParams]);
+  
+  const handleAddVariantToCart = async (id) => {
+    const data = {
+        variantId: id,
+        amount: Number(rooms),
+        from: from,
+        to: to
+    }
+
+    const res = await api.cart.addRoom(data, accessToken);
+
+    if (!res.ok){
+        setSearchErr(res)
+        return
+    }
+
+    await getCart()
+  };
 
   if (isLoading) {
     return <LoadingPage text="Searching options" />;
   }
 
-  if (searchErr){
-    return <ErrorPage errorResponse={searchErr}/>
+  if (searchErr) {
+    return <ErrorPage errorResponse={searchErr} />;
   }
 
   return (
@@ -105,9 +127,10 @@ export default function CustomerSearchResults({}) {
                   return (
                     <VariantPreviewSlab
                       variant={variant}
+                      canSelect={accessToken && permissionLevel === 0}
                       key={i}
                       currency={option?.currency}
-                      onClick={(e) => console.log(e)}
+                      onClick={(id) => handleAddVariantToCart(id)}
                     />
                   );
                 });
