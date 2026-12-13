@@ -4,12 +4,13 @@ import styles from "./Header.module.css";
 import { useAuth } from "../../contexts/AuthContext";
 import LinkButton from "../LinkButton/LinkButton";
 import Button from "../Button/Button";
+import Cart from "../Cart/Cart";
 
-export default function Header() {
+export default function Header({children}) {
   const { permissionLevel, signOut, accessToken } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
-  
+
   const navItems = [
     { to: "/", label: "Home" },
     { to: "/", label: "Rooms" },
@@ -66,7 +67,10 @@ export default function Header() {
         Hotel Booking
       </Link>
 
-      <nav className={styles.register__nav}>{accountActions}</nav>
+      <nav className={styles.register__nav}>
+        {children}
+        {accountActions}
+        </nav>
 
       <div ref={menuRef}>
         <button
@@ -123,7 +127,10 @@ export default function Header() {
                   );
                 })}
               </ul>
-              <div className={styles.drawerFooter}>{accountActions}</div>
+              <div className={styles.drawerFooter}>
+                {children}
+                {accountActions}
+                </div>
             </nav>
           </>
         )}
