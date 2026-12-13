@@ -10,17 +10,15 @@ import ExtraItem from "../../components/ExtraItem/ExtraItem";
 
 export default function UserViewRoomType() {
   const { roomTypeID } = useParams();
-  const { accessToken } = useAuth();
   const [room, setRoom] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [err, setErr] = useState(null);
 
   const handleGetRoomInfo = async () => {
-    const res = await api.inventory.singleRoomType(roomTypeID, accessToken);
+    const res = await api.inventory.singleRoomType(roomTypeID);
 
     setIsLoading(false);
 
-    console.log(res);
     if (!res.ok) {
       setErr(res);
       return;
@@ -39,8 +37,8 @@ export default function UserViewRoomType() {
     return <LoadingPage text="Fetching room-information" />;
   }
 
-  if (err){
-    return <ErrorPage errorResponse={err}/>
+  if (err) {
+    return <ErrorPage errorResponse={err} />;
   }
 
   const beds = room?.beds
@@ -96,7 +94,24 @@ export default function UserViewRoomType() {
             </section>
           )}
         </div>
-        <p>TODO : Update endpoint to include information</p>
+        <section className={styles.information}>
+          <h2 className={styles.information__headline}>Information</h2>
+          {room?.descriptions?.map((item, i) => (
+            <article className={styles.information__article} key={i}>
+              <h3 className={styles.information__subtitle}>{item.title}</h3>
+              {item?.information?.map((info, j) => (
+                <>
+                {info.isMainDescription && <p className={styles.information__paragraph} key={j}>
+                  {info}
+                </p>}
+                {!info.isMainDescription && <p className={styles.information__paragraph} key={j}>
+                  {info}
+                </p>}
+                </>
+              ))}
+            </article>
+          ))}
+        </section>
       </div>
     </article>
   );

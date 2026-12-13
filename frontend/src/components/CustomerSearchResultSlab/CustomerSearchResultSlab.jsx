@@ -97,6 +97,7 @@ export default function CustomerSearchResultSlab({
           text="View room-details"
           onClick={() => onNavigate(roomType?.roomTypeId)}
           aria="View room-details"
+          isLinkStyle
         />
         <Button
           danger={isOpen}
