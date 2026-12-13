@@ -6,6 +6,7 @@ import Home from "../pages/Home/Home";
 import UserRoomTypePage from "../pages/UserRoomTypePage/UserRoomTypePage";
 import UserRoomTypesPage from "../pages/UserRoomTypesPage/UserRoomTypesPage";
 import CustomerSearchResults from "../pages/CustomerSearchResults/CustomerSearchResults";
+import UserViewRoomType from "../pages/UserViewRoomType/UserViewRoomType";
 
 const publicRoutes = [
   {
@@ -23,6 +24,10 @@ const publicRoutes = [
   {
     path: "search",
     element: <CustomerSearchResults />,
+  },
+  {
+    path: "roomtypes/:roomTypeID",
+    element: <UserViewRoomType />
   },
 ];
 

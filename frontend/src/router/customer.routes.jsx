@@ -44,15 +44,6 @@ const customerRoutes = [
       />
     ),
   },
-  {
-    path: "roomtypes/:roomTypeID",
-    element: (
-      <ProtectedPaths.permission
-        allow={Permissions.customer}
-        page={<UserViewRoomType />}
-      />
-    ),
-  },
 ];
 
 export default customerRoutes;

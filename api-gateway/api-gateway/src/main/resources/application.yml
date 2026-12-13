@@ -113,6 +113,10 @@ gateway:
     - path: /api/inventory/availability/roomtypes/{roomTypeId}/variants
       methods: [ GET ]
 
+
+    - path: /api/inventory/roomtypes/{roomTypeId}
+      methods: [GET]
+
       # For seeding db with mockup data
     - path: /api/seeding
       methods: [ GET, POST ]
@@ -248,9 +252,6 @@ gateway:
       methods: [POST]
       allowed-levels: [2, 3]
     - path: /api/inventory/roomtypes
-      methods: [GET]
-      allowed-levels: [0, 1, 2, 3]
-    - path: /api/inventory/roomtypes/{roomTypeId}
       methods: [GET]
       allowed-levels: [0, 1, 2, 3]
     - path: /api/inventory/roomtypes/{roomTypeId}/images
