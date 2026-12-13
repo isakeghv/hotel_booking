@@ -12,8 +12,9 @@ export default function Button({
   children,
   onClick,
   type = "submit",
+  isLinkStyle = false,
 }) {
-  const className = () => {
+  const className = (main) => {
     const modifier = () => {
       if (warning) return "warning";
       if (danger) return "danger";
@@ -22,33 +23,34 @@ export default function Button({
       return "primary";
     };
 
-    return `button--${modifier()}`;
+    return `${main}--${modifier()}`;
   };
 
   const ariaLabel = aria || text;
 
-  if (!text && children)
+  if (isLinkStyle)
     return (
       <button
-        className={`${styles.button} ${styles[className()]}`}
-        aria-label={ariaLabel}
+        className={`${styles.link} ${styles[className("link")]}`}
+        aria-label={aria}
         title={title}
         onClick={onClick}
         type={type}
       >
-        {children}
+        {text}
       </button>
     );
 
   return (
     <button
-      className={`${styles.button} ${styles[className()]}`}
+      className={`${styles.button} ${styles[className("button")]}`}
       aria-label={aria}
       title={title}
       onClick={onClick}
       type={type}
     >
-      {text}
+      {!text && children && <>{children}</>}
+      {text && !children && <>{text}</>}
     </button>
   );
 }
