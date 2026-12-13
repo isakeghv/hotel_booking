@@ -12,7 +12,7 @@ export default function UserViewRoomType() {
   const { roomTypeID } = useParams();
   const [room, setRoom] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [err, setErr] = useState(null);
+  const [error, setError] = useState(null);
 
   const handleGetRoomInfo = async () => {
     const res = await api.inventory.singleRoomType(roomTypeID);
@@ -20,7 +20,7 @@ export default function UserViewRoomType() {
     setIsLoading(false);
 
     if (!res.ok) {
-      setErr(res);
+      setError(res);
       return;
     }
 
@@ -28,7 +28,7 @@ export default function UserViewRoomType() {
   };
 
   useEffect(() => {
-    setErr(null);
+    setError(null);
     setIsLoading(true);
     handleGetRoomInfo();
   }, [roomTypeID]);
@@ -37,8 +37,8 @@ export default function UserViewRoomType() {
     return <LoadingPage text="Fetching room-information" />;
   }
 
-  if (err) {
-    return <ErrorPage errorResponse={err} />;
+  if (error) {
+    return <ErrorPage errorResponse={error} />;
   }
 
   const beds = room?.beds

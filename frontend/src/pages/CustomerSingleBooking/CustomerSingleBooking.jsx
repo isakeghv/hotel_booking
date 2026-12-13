@@ -10,13 +10,14 @@ import BookingItemSlab from "../../components/BookingItemSlab/BookingItemSlab";
 import PopUpWindow from "../../components/PopUpWindow/PopUpWindow";
 import { useNavigate, useLocation } from "react-router";
 import LoadingPage from "../LoadingPage/LoadingPage";
+import ErrorPage from "../ErrorPage/ErrorPage";
 
 export default function CustomerSingleBooking({}) {
   const { bookingID } = useParams();
   const { accessToken } = useAuth();
   const [booking, setBooking] = useState();
   const [isLoading, setIsLoading] = useState(true);
-  const [errMsg, setErrMsg] = useState(null);
+  const [err, setErr] = useState(null);
   const [canCancel, setCanCancel] = useState(false);
   const [showCancelPopUp, setShowCancelPopUp] = useState(false);
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ export default function CustomerSingleBooking({}) {
     setIsLoading(false);
 
     if (!res.ok) {
-      setErrMsg({ type: res.type, error: res?.errors || res?.error });
+        setErr(res);
       return;
     }
 
@@ -53,7 +54,7 @@ export default function CustomerSingleBooking({}) {
   };
 
   useEffect(() => {
-    setErrMsg(null);
+    setErr(null);
     setIsLoading(true);
     fetchBooking();
   }, [bookingID]);
@@ -88,15 +89,13 @@ export default function CustomerSingleBooking({}) {
     return <LoadingPage text="Loading booking" />;
   }
 
+  if (err){
+    return <ErrorPage errorResponse={err}/>
+  }
+
   return (
     <article className={styles.container} aria-labelledby="booking-title">
       <BackButton page="my bookings" onClick={() => navigate("/my-bookings")} />
-
-      {errMsg && (
-        <p className={styles.error} role="alert">
-          Could not load the booking{errMsg.type ? ` (${errMsg.type})` : ""}.
-        </p>
-      )}
 
       {booking && (
         <>

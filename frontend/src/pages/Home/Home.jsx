@@ -40,7 +40,6 @@ export default function Home({}) {
   const navigate = useNavigate();
 
   const handleSubmit = () => {
-    console.log(fromDate, toDate, rooms, guests);
     navigate(
       `/search?rooms=${rooms}&guests=${guests}&from=${fromDate}&to=${toDate}`,
     );

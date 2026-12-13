@@ -19,15 +19,11 @@ const publicRoutes = [
   },
   {
     path: "room-types/:roomTypeID",
-    element: <UserRoomTypePage />,
+    element: <UserViewRoomType />,
   },
   {
     path: "search",
     element: <CustomerSearchResults />,
-  },
-  {
-    path: "roomtypes/:roomTypeID",
-    element: <UserViewRoomType />
   },
 ];
 
