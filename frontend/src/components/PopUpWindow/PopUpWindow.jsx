@@ -6,6 +6,7 @@ export default function PopUpWindow({
   onExit,
   labelledBy,
   describedBy,
+  wide = false,
 }) {
   const dialogRef = useRef(null);
 
@@ -26,7 +27,7 @@ export default function PopUpWindow({
   return (
     <dialog
       ref={dialogRef}
-      className={styles.popup}
+      className={`${styles.popup} ${wide ? styles["popup--wide"] : ""}`}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       onCancel={handleCancel}

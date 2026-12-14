@@ -3,6 +3,9 @@ import { auth } from "../contexts/AuthContext.jsx";
 
 const getApiResponse = async (path, options) => {
     const request = await fetch(path, options);
+    if (request.status == 204){
+        return handleApiResponse(request, {})
+    }
     const response = await request.json();
     return handleApiResponse(request, response)
 }

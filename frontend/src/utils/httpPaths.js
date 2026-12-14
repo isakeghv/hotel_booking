@@ -15,7 +15,9 @@ export const available = {
     variants: (id, rooms, from, to) => `/api/inventory/availability/roomtypes/${id}/variants?rooms=${rooms}&from=${from}&to=${to}`
 }
 
-export const addon = {}
+export const addon = {
+    getAddonExtras: `/api/inventory/extras`
+}
 
 export const bed = {}
 
@@ -29,6 +31,8 @@ export const cart = {
     getCart: `/api/booking/cart`,
     addRooms: `/api/booking/cart/rooms`,
     addExtra: (itemID, extraID) => `/api/booking/cart/rooms/${itemID}/extras/${extraID}`,
+    singleItem: itemID => `/api/booking/cart/rooms/${itemID}`
+
 }
 
 export const registration = {}

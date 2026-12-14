@@ -169,16 +169,9 @@ export default function Cart({ onNavigate, data }) {
               <Button
                 isLinkStyle
                 type="button"
-                text="Open and modify cart"
-                aria="Open and modify cart"
+                text="Go to cart"
+                aria="Go to cart"
                 onClick={() => handleNavigate(`/cart`)}
-              />
-              <Button
-                isLinkStyle
-                type="button"
-                text="Go to checkout"
-                aria="Go to checkout"
-                onClick={() => handleNavigate(`/checkout`)}
               />
             </>
           )}

@@ -7,6 +7,7 @@ import CustomerSingleBooking from "../pages/CustomerSingleBooking/CustomerSingle
 import CustomerBookingItem from "../pages/CustomerBookingItem/CustomerBookingItem";
 import UserViewRoomType from "../pages/UserViewRoomType/UserViewRoomType";
 import CartPage from "../pages/CartPage/CartPage";
+import CheckoutPage from "../pages/CheckoutPage/CheckoutPage";
 
 const customerRoutes = [
   {
@@ -54,6 +55,13 @@ const customerRoutes = [
       />
     ),
   },
+  {
+    path: "checkout",
+    element: (
+        <ProtectedPaths.permission allow={Permissions.customer}
+        page={<CheckoutPage />} />
+    )
+  }
 ];
 
 export default customerRoutes;

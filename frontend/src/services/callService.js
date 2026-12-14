@@ -36,6 +36,22 @@ const cart = {
     addRoom: async(data, token) =>{
         const path = httpPath.cart.addRooms;
         return await request.post({token, data, path})
+    },
+    deleteCart: async(token) =>{
+        const path = httpPath.cart.getCart;
+        return await request.delete({token, path});
+    },
+    deleteExtra: async(token, itemID, extraID) =>{
+        const path = httpPath.cart.addExtra(itemID, extraID);
+        return await request.delete({token, path});
+    },
+    addExtra: async(token, itemID, extraID, data) =>{
+        const path = httpPath.cart.addExtra(itemID, extraID);
+        return await request.patch({token, path, data});
+    },
+    removeItem: async(token, itemID) =>{
+        const path = httpPath.cart.singleItem(itemID);
+        return await request.delete({token, path});
     }
 }
 
@@ -51,6 +67,10 @@ const inventory = {
     singleRoomType: async (id) =>{
         const path = httpPath.roomType.singleRoomType(id);
         return await request.get({path});
+    },
+    getAddonExtras: async (token) =>{
+        const path = httpPath.addon.getAddonExtras;
+        return await request.get({path, token});
     }
 }
 

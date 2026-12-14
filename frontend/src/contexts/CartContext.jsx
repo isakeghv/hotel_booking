@@ -14,12 +14,14 @@ export const CartContext = createContext(null);
 export function CartProvider({ children }) {
   const { accessToken, permissionLevel, isFetchingToken } = useAuth();
   const [shoppingCart, setShoppingCart] = useState(null);
+  const [isFetchingCart, setIsFetchingCart] = useState(true);
 
   const getCart = useCallback(async () => {
     if (isFetchingToken || !accessToken || permissionLevel !== 0) return;
 
     const res = await api.cart.getCart(accessToken);
 
+    setIsFetchingCart(false)
     if (!res.ok) {
         setShoppingCart(null);
         return;
@@ -30,6 +32,7 @@ export function CartProvider({ children }) {
   }, [accessToken, permissionLevel, isFetchingToken]);
 
   useEffect(() => {
+    setIsFetchingCart(true)
     getCart();
   }, [getCart]);
 
@@ -38,6 +41,8 @@ export function CartProvider({ children }) {
       shoppingCart,
       setShoppingCart,
       getCart,
+      isFetchingCart,
+      setIsFetchingCart
     }),
     [shoppingCart, getCart],
   );

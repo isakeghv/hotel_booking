@@ -87,6 +87,8 @@ services:
       payment-network, 
       notification-network
       ]
+    volumes:
+      - image-storage:/app/images
   
   api-gateway:
     ports:
