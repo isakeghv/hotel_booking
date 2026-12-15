@@ -25,7 +25,7 @@ export default function CustomerSearchResults({}) {
 
   const [searchErr, setSearchErr] = useState(null);
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState("Searching options");
   const [isLoadingVariants, setIsLoadingVariants] = useState(null);
   const [variants, setVariants] = useState({});
   const [options, setOptions] = useState([]);
@@ -45,7 +45,7 @@ export default function CustomerSearchResults({}) {
       to,
     );
 
-    setIsLoading(false);
+    setIsLoading(null);
 
     if (!res.ok) {
       setSearchErr(res);
@@ -81,12 +81,13 @@ export default function CustomerSearchResults({}) {
 
   useEffect(() => {
     setSearchErr(null);
-    setIsLoading(true);
+    setIsLoading("Searching options");
     getAvailability();
     setVariants({});
   }, [searchParams]);
-  
+
   const handleAddVariantToCart = async (id, capacity) => {
+    setIsLoading("Updating options")
     const data = {
       variantId: id,
       amount: Number(rooms),
@@ -100,8 +101,10 @@ export default function CustomerSearchResults({}) {
 
     const res = await api.cart.addRoom(data, accessToken);
 
+
     if (!res.ok) {
       setSearchErr(res);
+      setIsLoading(null)
       return;
     }
 
@@ -118,9 +121,9 @@ export default function CustomerSearchResults({}) {
       const addonsRes = await api.inventory.getAddonExtras(accessToken);
       if (!addonsRes.ok) return;
 
-      setExtras(
-        addonsRes.data?.extras?.filter((extra) => extra.addonPossible && extra.isActive) ?? [],
-      );
+      setIsLoading(null);
+
+      setExtras(addonsRes.data?.extras);
     }
 
     setAddonErr(null);
@@ -192,7 +195,7 @@ export default function CustomerSearchResults({}) {
   }, {});
 
   if (isLoading) {
-    return <LoadingPage text="Searching options" />;
+    return <LoadingPage text={isLoading} />;
   }
 
   if (searchErr) {
@@ -226,7 +229,9 @@ export default function CustomerSearchResults({}) {
                       canSelect={accessToken && permissionLevel === 0}
                       key={i}
                       currency={option?.currency}
-                      onClick={(id) => handleAddVariantToCart(id, option?.capacity)}
+                      onClick={(id) =>
+                        handleAddVariantToCart(id, option?.capacity)
+                      }
                     />
                   );
                 });

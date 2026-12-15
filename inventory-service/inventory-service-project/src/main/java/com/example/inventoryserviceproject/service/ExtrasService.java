@@ -1,6 +1,7 @@
 package com.example.inventoryserviceproject.service;
 
 import com.example.inventoryserviceproject.dto.request.ReviewNewExtra;
+import com.example.inventoryserviceproject.dto.response.Envelopes;
 import com.example.inventoryserviceproject.exception.InternalServerException;
 import com.example.inventoryserviceproject.exception.NotFoundException;
 import com.example.inventoryserviceproject.model.Extra;
@@ -17,6 +18,8 @@ import java.util.UUID;
  */
 @Service
 public class ExtrasService {
+    private static final int CUSTOMER_PERMISSION_LEVEL = 0;
+
     private final ExtraRepository extraRepository;
 
     /**
@@ -46,14 +49,22 @@ public class ExtrasService {
     }
 
     /**
-     * Retrieves all extras. Returns an empty list rather than failing when
-     * none exist.
+     * Retrieves the extras the caller may see. Customers (permission level 0)
+     * only get the active extras that can be added to a booking
+     * ({@code addonPossible}), so they are never offered the others. Staff get
+     * all extras, active and inactive. Returns an
+     * empty list rather than failing when none exist.
      *
-     * @return the list of extras, possibly empty
+     * @param permissionLevel the caller's permission level, added by the API gateway
+     * @return the response body with the extras, possibly empty
      */
-    public List<Extra> getAllExtras(){
+    public Envelopes.ExtrasResult getAllExtras(int permissionLevel){
         // Always return List, even if empty -> not having items should not throw err for user
-        return extraRepository.findAll();
+        List<Extra> extras = permissionLevel == CUSTOMER_PERMISSION_LEVEL
+                ? extraRepository.findAllByAddonPossibleTrueAndIsActiveTrue()
+                : extraRepository.findAll();
+
+        return new Envelopes.ExtrasResult(extras);
     }
 
     /**

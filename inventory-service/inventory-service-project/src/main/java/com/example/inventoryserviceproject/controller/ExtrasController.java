@@ -6,6 +6,7 @@ import com.example.inventoryserviceproject.dto.response.Envelopes;
 import com.example.inventoryserviceproject.service.ExtrasService;
 import com.example.inventoryserviceproject.utils.ClientResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -13,8 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * REST controller for managing extras, the add-on items that can be
@@ -60,8 +59,10 @@ public class ExtrasController {
     }
 
     /**
-     * Retrieves all available extras.
+     * Retrieves the extras the caller may see. Customers only get the active
+     * extras that can be added to a booking; staff get all extras.
      *
+     * @param permissionLevel the caller's permission level, added by the API gateway
      * @return a response containing the list of extras
      */
     @Operation(
@@ -69,12 +70,17 @@ public class ExtrasController {
             description = """
                     **Access: Signed in.**
 
+                    Customers (permission level 0) only get the active extras that can be added to a booking \
+                    (`addonPossible: true`). Staff get all extras, active and inactive.
+
                     **Response key:** `extras`.
                     """)
-    @ApiResponse(responseCode = "200", description = "All extras")
+    @ApiResponse(responseCode = "200", description = "The extras the caller may see")
     @GetMapping("/extras")
-    public ResponseEntity<Envelopes.ExtrasResult> getAllExtras(){
-        List<Extra> extras = extrasService.getAllExtras();
-        return ClientResponse.ok(new Envelopes.ExtrasResult(extras));
+    public ResponseEntity<Envelopes.ExtrasResult> getAllExtras(
+            @Parameter(description = "The caller's permission level, added by the API gateway") @RequestHeader("X-Permission-Level") int permissionLevel
+    ){
+        Envelopes.ExtrasResult extras = extrasService.getAllExtras(permissionLevel);
+        return ClientResponse.ok(extras);
     }
 }
