@@ -19,7 +19,8 @@ import java.util.Map;
 @Service
 public class InventoryService {
     private static final String INSERT_ROOM_TYPE = "INSERT INTO room_type (type_id, room_price, name, is_active) VALUES (?, ?, ?, ?)";
-    private static final String INSERT_EXTRA = "INSERT INTO extras (extra_id, name, price, addon_possible, is_active, is_price_fixed) VALUES (?, ?, ?, ?, ?, ?)";
+    private static final String INSERT_EXTRA_CATEGORY = "INSERT INTO extra_categories (category_id, category) VALUES (?, ?)";
+    private static final String INSERT_EXTRA = "INSERT INTO extras (extra_id, name, price, addon_possible, is_active, is_price_fixed, category_id) VALUES (?, ?, ?, ?, ?, ?, ?)";
     private static final String INSERT_BED = "INSERT INTO bed_types (bed_id, width, height, capacity, name) VALUES (?, ?, ?, ?, ?)";
     private static final String INSERT_VARIANT = "INSERT INTO room_type_variants (variant_id, type_id, variant_name, extra_price, is_active, is_price_fixed) VALUES (?, ?, ?, ?, ?, ?)";
     private static final String INSERT_ROOM = "INSERT INTO room_numbers (room_id, type_id, room_number, is_active) VALUES (?, ?, ?, ?)";
@@ -42,9 +43,16 @@ public class InventoryService {
         }
         inventoryJdbc.batchUpdate(INSERT_ROOM_TYPE, roomTypes);
 
+        // Categories before extras: every extra references its category
+        List<Object[]> extraCategories = new ArrayList<>();
+        for (ExtraCategory c : inventory.extraCategories().values()){
+            extraCategories.add(new Object[]{c.categoryId(), c.category()});
+        }
+        inventoryJdbc.batchUpdate(INSERT_EXTRA_CATEGORY, extraCategories);
+
         List<Object[]> extras = new ArrayList<>();
         for (Extra e : inventory.extras().values()){
-            extras.add(new Object[]{e.extraId(), e.name(), e.price(), e.addonPossible(), e.isActive(), e.isPriceFixed()});
+            extras.add(new Object[]{e.extraId(), e.name(), e.price(), e.addonPossible(), e.isActive(), e.isPriceFixed(), e.categoryId()});
         }
         inventoryJdbc.batchUpdate(INSERT_EXTRA, extras);
 
@@ -97,7 +105,7 @@ public class InventoryService {
         inventoryJdbc.batchUpdate(INSERT_IMAGE, images);
     }
 
-    private InventoryContent createInventory(){
+    private InventoryContent createInventory(String imageExtension){
         Map<RoomTypeData, RoomType> roomTypes = new EnumMap<>(RoomTypeData.class);
         for (RoomTypeData data : RoomTypeData.values()){
             roomTypes.put(data, data.get());
@@ -106,6 +114,11 @@ public class InventoryService {
         Map<BedData, Bed> beds = new EnumMap<>(BedData.class);
         for (BedData data : BedData.values()){
             beds.put(data, data.get());
+        }
+
+        Map<ExtraCategoryData, ExtraCategory> extraCategories = new EnumMap<>(ExtraCategoryData.class);
+        for (ExtraCategoryData data : ExtraCategoryData.values()){
+            extraCategories.put(data, data.get());
         }
 
         Map<ExtraData, Extra> extras = new EnumMap<>(ExtraData.class);
@@ -167,10 +180,10 @@ public class InventoryService {
         for (com.example.dbseeding.data.inventoryData.ImageData data : com.example.dbseeding.data.inventoryData.ImageData.values()){
             RoomTypeData roomTypeData = roomTypeOf(data.name());
             RoomType roomType = roomTypes.get(roomTypeData);
-            images.add(data.get(roomType.roomTypeId()));
+            images.add(data.get(roomType.roomTypeId(), imageExtension));
         }
 
-        return new InventoryContent(roomTypes, variants, rooms, beds, extras, occupiedRooms,
+        return new InventoryContent(roomTypes, variants, rooms, beds, extraCategories, extras, occupiedRooms,
                 roomBeds, roomIncludes, variantIncludes, images);
     }
 
@@ -225,8 +238,14 @@ public class InventoryService {
         };
     }
 
-    public InventoryContent getAndInsertInventory(){
-        InventoryContent inventory = createInventory();
+    /**
+     * Builds the inventory and inserts it in the inventory database.
+     *
+     * @param imageExtension the extension of the uploaded image, without a dot, used in the image file names
+     * @return the inserted inventory
+     */
+    public InventoryContent getAndInsertInventory(String imageExtension){
+        InventoryContent inventory = createInventory(imageExtension);
         insertInDb(inventory);
         return inventory;
     }

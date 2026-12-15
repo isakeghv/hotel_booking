@@ -10,6 +10,7 @@ public record InventoryContent(
         Map<RoomTypeVariantData, RoomTypeVariant> variants,
         Map<RoomData, Room> rooms,
         Map<BedData, Bed> beds,
+        Map<ExtraCategoryData, ExtraCategory> extraCategories,
         Map<ExtraData, Extra> extras,
         Map<OccupiedRoomData, OccupiedRoom> occupiedRooms,
         List<RoomBed> roomBeds,

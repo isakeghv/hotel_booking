@@ -8,6 +8,7 @@ public record Extra(
          int price,
          boolean addonPossible,
          boolean isActive,
-         boolean isPriceFixed
+         boolean isPriceFixed,
+         UUID categoryId
 ) {
 }

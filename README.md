@@ -49,14 +49,15 @@ will not be available if running separately from docker-compose.yml.
 To seed the databases with mockup-data:
 
 - Make sure the [dev-build is running](#docker)
-- use endpoint `/api/seeding`, method `GET`
-  Doing so adds data to the databases:
-- Auth-db
-- Booking-db
-- User-db
-- Inventory-db
-- Notification-db
-- Payment-db
+- use endpoint `/api/seeding`, method `POST`
+- When using endpoint, include an image as formdata. That image will be used as a placeholder image (key: image) for the mockup-data.
+- Doing so adds data to the databases:
+  - Auth-db
+  - Booking-db
+  - User-db
+  - Inventory-db
+  - Notification-db
+  - Payment-db
 
 ### Mockup users
 
