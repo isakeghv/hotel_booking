@@ -1,8 +1,9 @@
 package com.example.inventoryserviceproject.controller;
 
 import com.example.inventoryserviceproject.dto.request.ReviewNewExtra;
-import com.example.inventoryserviceproject.model.Extra;
+import com.example.inventoryserviceproject.dto.request.ReviewNewExtraCategory;
 import com.example.inventoryserviceproject.dto.response.Envelopes;
+import com.example.inventoryserviceproject.service.ExtraCategoryService;
 import com.example.inventoryserviceproject.service.ExtrasService;
 import com.example.inventoryserviceproject.utils.ClientResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,14 +25,17 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/inventory")
 public class ExtrasController {
     private final ExtrasService extrasService;
+    private final ExtraCategoryService extraCategoryService;
 
     /**
-     * Creates the controller with the service it delegates to.
+     * Creates the controller with the services it delegates to.
      *
-     * @param extrasService service containing the extras business logic
+     * @param extrasService        service containing the extras business logic
+     * @param extraCategoryService service containing the business logic for categories of extras
      */
-    public ExtrasController(ExtrasService extrasService){
+    public ExtrasController(ExtrasService extrasService, ExtraCategoryService extraCategoryService){
         this.extrasService = extrasService;
+        this.extraCategoryService = extraCategoryService;
     }
 
     /**
@@ -46,16 +50,42 @@ public class ExtrasController {
                     **Access: Manager.**
 
                     Adds an extra, e.g. breakfast. `addonPossible` decides whether customers can buy it separately, \
-                    or only get it included in rooms. `isPriceFixed` decides whether the price is per stay or per night.
+                    or only get it included in rooms. `isPriceFixed` decides whether the price is per stay or per night. \
+                    `categoryId` is required: get the categories from `GET /api/inventory/extras/categories`.
 
                     **Response key:** `extra`.
                     """)
     @ApiResponse(responseCode = "201", description = "The created extra")
     @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ValidationErrorResult.class)), description = "Invalid input. `err` lists each invalid field with a message")
+    @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The category does not exist")
     @PostMapping("/extras")
     public ResponseEntity<Envelopes.CreatedExtraResult> createExtraController(@Valid @RequestBody ReviewNewExtra request){
-        Extra newExtra = extrasService.createNewExtra(request);
-        return ClientResponse.created(new Envelopes.CreatedExtraResult(newExtra));
+        Envelopes.CreatedExtraResult newExtra = extrasService.createNewExtra(request);
+        return ClientResponse.created(newExtra);
+    }
+
+    /**
+     * Creates a new category of extras.
+     *
+     * @param request the validated name of the new category
+     * @return a response with the created category
+     */
+    @PostMapping("/extras/categories")
+    public ResponseEntity<Envelopes.CreatedExtraCategoryResult> createCategory(@Valid @RequestBody ReviewNewExtraCategory request){
+        Envelopes.CreatedExtraCategoryResult category = extraCategoryService.createCategory(request);
+        return ClientResponse.created(category);
+    }
+
+    /**
+     * Retrieves all categories of extras, e.g. for staff to choose from when
+     * creating an extra.
+     *
+     * @return a response with the categories, sorted by name
+     */
+    @GetMapping("/extras/categories")
+    public ResponseEntity<Envelopes.ExtraCategoriesResult> getCategories(){
+        Envelopes.ExtraCategoriesResult categories = extraCategoryService.getCategories();
+        return ClientResponse.ok(categories);
     }
 
     /**
@@ -72,6 +102,9 @@ public class ExtrasController {
 
                     Customers (permission level 0) only get the active extras that can be added to a booking \
                     (`addonPossible: true`). Staff get all extras, active and inactive.
+
+                    The extras are grouped by category: `[{ categoryId, category, extras: [...] }]`. Categories are \
+                    sorted by name, extras by name within each. A category without any extras to show is left out.
 
                     **Response key:** `extras`.
                     """)

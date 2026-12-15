@@ -1,6 +1,7 @@
 package com.example.inventoryserviceproject.repository;
 
 import com.example.inventoryserviceproject.model.Extra;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -21,9 +22,19 @@ public interface ExtraRepository extends JpaRepository<Extra, UUID> {
 
     /**
      * Finds the extras that customers can add to a booking: active, and with
-     * {@code addonPossible} set.
+     * {@code addonPossible} set. Each extra's category is fetched in the same query.
      *
-     * @return the active extras that can be added on, or an empty list if there are none
+     * @return the active extras that can be added on, sorted by name, or an empty list if there are none
      */
-    List<Extra> findAllByAddonPossibleTrueAndIsActiveTrue();
+    @EntityGraph(attributePaths = "category")
+    List<Extra> findAllByAddonPossibleTrueAndIsActiveTrueOrderByNameAsc();
+
+    /**
+     * Finds all extras, active and inactive. Each extra's category is fetched
+     * in the same query.
+     *
+     * @return the extras sorted by name, or an empty list if there are none
+     */
+    @EntityGraph(attributePaths = "category")
+    List<Extra> findAllByOrderByNameAsc();
 }

@@ -2,9 +2,8 @@ package com.example.inventoryserviceproject.model;
 
 
 import com.example.inventoryserviceproject.dto.request.ReviewNewExtra;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 
 import java.util.UUID;
 
@@ -22,6 +21,16 @@ public class Extra {
     private boolean addonPossible;
     private boolean isActive;
     private boolean isPriceFixed;
+    @Column(name = "category_id")
+    private UUID categoryId;
+
+    // Read-only relation on the same column as categoryId, so the category can be
+    // fetched in the same query (see ExtraRepository). categoryId is still what is written.
+    // Ignored in JSON: the extras are returned grouped under their category.
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", insertable = false, updatable = false)
+    private ExtraCategory category;
 
     /**
      * Creates an empty extra. Required by JPA.
@@ -59,6 +68,7 @@ public class Extra {
         this.addonPossible = request.addonPossible();
         this.isActive = request.isActive();
         this.isPriceFixed = request.isPriceFixed();
+        this.categoryId = request.categoryId();
     }
 
     /**
@@ -107,4 +117,20 @@ public class Extra {
      * @param isPriceFixed true if the price is fixed
      */
     public void setPriceFixed(boolean isPriceFixed){ this.isPriceFixed = isPriceFixed; }
+
+    /**
+     * Ignored in JSON: the extras are returned grouped under their category.
+     *
+     * @return the id of the category the extra belongs to
+     */
+    @JsonIgnore
+    public UUID getCategoryId(){ return categoryId; }
+
+    /**
+     * Only set on extras loaded from the database, not on newly created ones.
+     *
+     * @return the category the extra belongs to
+     */
+    @JsonIgnore
+    public ExtraCategory getCategory(){ return category; }
 }

@@ -86,7 +86,13 @@ public final class Envelopes {
     public record CreatedExtraResult(Extra extra) {}
 
     /** Body of the list of extras. */
-    public record ExtrasResult(List<Extra> extras) {}
+    public record ExtrasResult(List<ExtrasByCategoryResponse> extras) {}
+
+    /** Body when a category of extras is created. */
+    public record CreatedExtraCategoryResult(ExtraCategoryResponse category) {}
+
+    /** Body of the list of categories of extras. */
+    public record ExtraCategoriesResult(List<ExtraCategoryResponse> categories) {}
 
     /** Body with a message, e.g. after uploading an image. */
     public record MessageResult(String message) {}

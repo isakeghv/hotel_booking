@@ -4,5 +4,7 @@ CREATE TABLE extras(
     price INTEGER NOT NULL,
     addon_possible BOOLEAN NOT NULL DEFAULT true,
     is_active BOOLEAN NOT NULL DEFAULT true,
-    is_price_fixed BOOLEAN NOT NULL DEFAULT false
+    is_price_fixed BOOLEAN NOT NULL DEFAULT false,
+    -- References extra_categories, which is created later (V14). The foreign key is added there
+    category_id UUID NOT NULL
 );
