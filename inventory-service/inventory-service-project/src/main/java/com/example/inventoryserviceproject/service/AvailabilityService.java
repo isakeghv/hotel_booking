@@ -50,6 +50,8 @@ public class AvailabilityService {
     private final ImageRepository imageRepository;
     private final AvailableRoomTypeResMapper availableRoomTypeResMapper;
     private final RoomInformationRepository roomInformationRepository;
+    private final RoomIncludesRepository roomIncludesRepository;
+    private final VariantIncludesRepository variantIncludesRepository;
     private final LocalTime checkInTime;
     private final LocalTime checkOutTime;
 
@@ -69,6 +71,8 @@ public class AvailabilityService {
      * @param imageRepository       repository for room type images
      * @param availableRoomTypeResMapper mapper that builds the search response
      * @param roomInformationRepository repository for room type information
+     * @param roomIncludesRepository    repository for the extras included in room types
+     * @param variantIncludesRepository repository for the extras included in variants
      * @param checkInTime           the hotel's check-in time, e.g. 15:00
      * @param checkOutTime          the hotel's check-out time, e.g. 12:00
      */
@@ -86,6 +90,8 @@ public class AvailabilityService {
             ImageRepository imageRepository,
             AvailableRoomTypeResMapper availableRoomTypeResMapper,
             RoomInformationRepository roomInformationRepository,
+            RoomIncludesRepository roomIncludesRepository,
+            VariantIncludesRepository variantIncludesRepository,
             @Value("${hotel.checkin.time}") String checkInTime,
             @Value("${hotel.checkout.time}") String checkOutTime
     ){
@@ -102,6 +108,8 @@ public class AvailabilityService {
         this.imageRepository = imageRepository;
         this.availableRoomTypeResMapper = availableRoomTypeResMapper;
         this.roomInformationRepository = roomInformationRepository;
+        this.roomIncludesRepository = roomIncludesRepository;
+        this.variantIncludesRepository = variantIncludesRepository;
         this.checkInTime = LocalTime.parse(checkInTime);
         this.checkOutTime = LocalTime.parse(checkOutTime);
     }
@@ -155,7 +163,8 @@ public class AvailabilityService {
                 List<CartItem> items = holdAll(userId, picked, nights, from, to, variant, expiresAt);
                 if (items != null){
                     reservedCache.addCartItems(userId, items, expiresAt);
-                    return availabilityResMapper.toResponse(variant, items, nights.size(), expiresAt);
+                    List<Extra> addonExtras = findAddonExtras(variant);
+                    return availabilityResMapper.toResponse(variant, items, nights.size(), expiresAt, addonExtras);
                 }
                 removeHeldRooms(candidates, nights);
             }
@@ -163,6 +172,27 @@ public class AvailabilityService {
         } catch (RedisConnectionFailureException e){
             throw new InternalServerException("Reservations are temporarily unavailable. Please try again");
         }
+    }
+
+    /**
+     * Finds the extras a customer can still add to rooms of a variant: active,
+     * {@code addonPossible}, and not already included in the room type or in
+     * the variant. Each extra's category is loaded in the same query.
+     *
+     * @param variant the chosen variant
+     * @return the extras, sorted by name, or an empty list if there are none
+     */
+    private List<Extra> findAddonExtras(RoomTypeVariant variant){
+        Set<UUID> includedExtraIds = new HashSet<>();
+        roomIncludesRepository.findAllByIdRoomTypeId(variant.getRoomTypeId())
+                .forEach(include -> includedExtraIds.add(include.getExtraId()));
+        variantIncludesRepository.findAllByIdVariantId(variant.getVariantId())
+                .forEach(include -> includedExtraIds.add(include.getExtraId()));
+
+        return extraRepository.findAllByAddonPossibleTrueAndIsActiveTrueOrderByNameAsc()
+                .stream()
+                .filter(extra -> !includedExtraIds.contains(extra.getExtraId()))
+                .toList();
     }
 
     /**

@@ -66,6 +66,10 @@ public class AvailabilityController {
                     rooms does not extend it. Each held room gets an `itemId`: store it, as it is used to remove the \
                     room from the cart, and to cancel it after the booking is completed.
 
+                    `addons` lists the extras the customer can still add: active, `addonPossible`, and not included in \
+                    the room type or the variant. Grouped by category, each with `total`: the price of one unit for \
+                    this request's stay.
+
                     **Response key:** `reservation`. Prices are only for the rooms held by this request.
                     """)
     @ApiResponse(responseCode = "200", description = "The rooms were held")
