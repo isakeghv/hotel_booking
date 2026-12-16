@@ -119,6 +119,7 @@ export default function CustomerSearchResults({}) {
 
     if (!extras) {
       const addonsRes = await api.inventory.getAddonExtras(accessToken);
+
       if (!addonsRes.ok) return;
 
       setIsLoading(null);
@@ -178,7 +179,9 @@ export default function CustomerSearchResults({}) {
 
   const currentAddonItem = addonItems[addonStep];
 
-  const addonLimits = (extras ?? []).reduce((limits, extra) => {
+  const addonLimits = (extras ?? [])
+    .flatMap((category) => category.extras ?? [])
+    .reduce((limits, extra) => {
     const usedInOtherRooms = addonItems
       .filter((item) => item.itemId !== currentAddonItem?.itemId)
       .reduce(

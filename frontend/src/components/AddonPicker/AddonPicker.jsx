@@ -15,6 +15,7 @@ export default function AddonPicker({
   onNext,
 }) {
   const isLast = position === count;
+  const categories = extras.filter((category) => category.extras?.length > 0);
 
   const peopleText = (amount) => (amount === 1 ? "person" : "people");
 
@@ -47,89 +48,102 @@ export default function AddonPicker({
         </p>
       </header>
 
-      {extras.length === 0 && (
+      {categories.length === 0 && (
         <p className={styles.picker__empty}>
           There are no add-ons available for this room.
         </p>
       )}
 
-      {extras.length > 0 && (
-        <ul className={styles.addons}>
-          {extras.map((extra) => {
-            const addedAmount = added[extra.extraId];
-            const limit = Math.max(limits[extra.extraId] ?? 0, 0);
-            const choices = Array.from({ length: limit }, (_, i) => i + 1);
-            const isSaving = savingId === extra.extraId;
+      {categories.map((category) => {
+        const headingId = `addon-category-${category.categoryId}`;
 
-            return (
-              <li
-                key={extra.extraId}
-                className={`${styles.addons__item} ${addedAmount ? styles["addons__item--added"] : ""}`}
-              >
-                <div className={styles.addons__info}>
-                  <span className={styles.addons__name}>{extra.name}</span>
-                  <span className={styles.addons__price}>
-                    {extra.price} {currency}{" "}
-                    {extra.isPriceFixed ? "per stay" : "per night"}
-                  </span>
-                </div>
+        return (
+          <section
+            key={category.categoryId}
+            className={styles.category}
+            aria-labelledby={headingId}
+          >
+            <h3 id={headingId} className={styles.category__title}>
+              {category.category}
+            </h3>
+            <ul className={styles.addons}>
+              {category.extras.map((extra) => {
+                const addedAmount = added[extra.extraId];
+                const limit = Math.max(limits[extra.extraId] ?? 0, 0);
+                const choices = Array.from({ length: limit }, (_, i) => i + 1);
+                const isSaving = savingId === extra.extraId;
 
-                {addedAmount && (
-                  <p className={styles.addons__status}>
-                    <svg
-                      className={styles.addons__icon}
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </svg>
-                    Added for {addedAmount} {peopleText(addedAmount)}
-                  </p>
-                )}
-
-                {!addedAmount && isSaving && (
-                  <p className={styles.addons__note} role="status">
-                    Adding…
-                  </p>
-                )}
-
-                {!addedAmount && !isSaving && choices.length === 0 && (
-                  <p className={styles.addons__note}>
-                    Already added for all guests in this booking
-                  </p>
-                )}
-
-                {!addedAmount && !isSaving && choices.length > 0 && (
-                  <div
-                    className={styles.choices}
-                    role="group"
-                    aria-label={`Add ${extra.name} for`}
+                return (
+                  <li
+                    key={extra.extraId}
+                    className={`${styles.addons__item} ${addedAmount ? styles["addons__item--added"] : ""}`}
                   >
-                    <span className={styles.choices__label} aria-hidden="true">
-                      Add for
-                    </span>
-                    <div className={styles.choices__list}>
-                      {choices.map((amount) => {
-                        return (
-                          <Button
-                            key={amount}
-                            type="button"
-                            text={String(amount)}
-                            aria={`Add ${extra.name} for ${amount} ${peopleText(amount)}`}
-                            title={`Add for ${amount} ${peopleText(amount)}`}
-                            onClick={() => handleAdd(extra.extraId, amount)}
-                          />
-                        );
-                      })}
+                    <div className={styles.addons__info}>
+                      <span className={styles.addons__name}>{extra.name}</span>
+                      <span className={styles.addons__price}>
+                        {extra.price} {currency}{" "}
+                        {extra.isPriceFixed ? "per stay" : "per night"}
+                      </span>
                     </div>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+
+                    {addedAmount && (
+                      <p className={styles.addons__status}>
+                        <svg
+                          className={styles.addons__icon}
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                        Added for {addedAmount} {peopleText(addedAmount)}
+                      </p>
+                    )}
+
+                    {!addedAmount && isSaving && (
+                      <p className={styles.addons__note} role="status">
+                        Adding…
+                      </p>
+                    )}
+
+                    {!addedAmount && !isSaving && choices.length === 0 && (
+                      <p className={styles.addons__note}>
+                        Already added for all guests in this booking
+                      </p>
+                    )}
+
+                    {!addedAmount && !isSaving && choices.length > 0 && (
+                      <div
+                        className={styles.choices}
+                        role="group"
+                        aria-label={`Add ${extra.name} for`}
+                      >
+                        <span className={styles.choices__label} aria-hidden="true">
+                          Add for
+                        </span>
+                        <div className={styles.choices__list}>
+                          {choices.map((amount) => {
+                            return (
+                              <Button
+                                key={amount}
+                                type="button"
+                                text={String(amount)}
+                                aria={`Add ${extra.name} for ${amount} ${peopleText(amount)}`}
+                                title={`Add for ${amount} ${peopleText(amount)}`}
+                                onClick={() => handleAdd(extra.extraId, amount)}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
 
       {errMsg && (
         <p className={styles.picker__error} role="alert">

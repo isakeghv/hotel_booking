@@ -55,6 +55,21 @@
     gap: var(--spacing-s) var(--spacing-m);
 }
 
+.category{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-s);
+}
+
+.category__title{
+    margin: 0;
+    padding-bottom: var(--spacing-xs);
+    font-size: var(--font-size-body);
+    font-weight: 700;
+    color: var(--color-primary-subtle-text);
+    border-bottom: 2px solid var(--color-primary-subtle);
+}
+
 .addons{
     display: flex;
     flex-direction: column;
