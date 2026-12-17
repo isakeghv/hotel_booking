@@ -25,37 +25,41 @@ const booking = {
     bookingItem: async (token, bookingID, itemID) => {
         const path = httpPath.booking.bookingItem(bookingID, itemID);
         return await request.get({ path, token })
+    },
+    confirm: async (token, data) => {
+        const path = httpPath.booking.confirm;
+        return await request.post({ path, token, data })
     }
 }
 
 const cart = {
-    getCart: async(token) =>{
+    getCart: async (token) => {
         const path = httpPath.cart.getCart;
-        return await request.get({token, path});
+        return await request.get({ token, path });
     },
-    addRoom: async(data, token) =>{
+    addRoom: async (data, token) => {
         const path = httpPath.cart.addRooms;
-        return await request.post({token, data, path})
+        return await request.post({ token, data, path })
     },
-    deleteCart: async(token) =>{
+    deleteCart: async (token) => {
         const path = httpPath.cart.getCart;
-        return await request.delete({token, path});
+        return await request.delete({ token, path });
     },
-    deleteExtra: async(token, itemID, extraID) =>{
+    deleteExtra: async (token, itemID, extraID) => {
         const path = httpPath.cart.addExtra(itemID, extraID);
-        return await request.delete({token, path});
+        return await request.delete({ token, path });
     },
-    addExtra: async(token, itemID, extraID, data) =>{
+    addExtra: async (token, itemID, extraID, data) => {
         const path = httpPath.cart.addExtra(itemID, extraID);
-        return await request.patch({token, path, data});
+        return await request.patch({ token, path, data });
     },
-    removeItem: async(token, itemID) =>{
+    removeItem: async (token, itemID) => {
         const path = httpPath.cart.singleItem(itemID);
-        return await request.delete({token, path});
+        return await request.delete({ token, path });
     },
-    addExtraInSearch: async(token, selectionID, extraID) =>{
+    addExtraInSearch: async (token, selectionID, extraID) => {
         const path = httpPath.cart.addExtraInSearch(selectionID, extraID);
-        return await request.put({token, path});
+        return await request.put({ token, path });
     }
 }
 
@@ -68,13 +72,13 @@ const inventory = {
         const path = httpPath.available.variants(id, rooms, from, to)
         return await request.get({ path });
     },
-    singleRoomType: async (id) =>{
+    singleRoomType: async (id) => {
         const path = httpPath.roomType.singleRoomType(id);
-        return await request.get({path});
+        return await request.get({ path });
     },
-    getAddonExtras: async (token) =>{
+    getAddonExtras: async (token) => {
         const path = httpPath.addon.getAddonExtras;
-        return await request.get({path, token});
+        return await request.get({ path, token });
     }
 }
 
