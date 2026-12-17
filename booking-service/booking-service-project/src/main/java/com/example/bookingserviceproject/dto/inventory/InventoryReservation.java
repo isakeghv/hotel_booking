@@ -20,6 +20,7 @@ import java.util.UUID;
  * @param variant   the chosen variant
  * @param rooms     the held rooms, each with its own itemId
  * @param addons    the extras that can be added to these rooms, by category, priced for one person for the stay
+ * @param includes  the extras the room type and the variant include
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InventoryReservation(
@@ -30,8 +31,19 @@ public record InventoryReservation(
         RoomType roomType,
         Variant variant,
         List<Room> rooms,
-        List<AddonCategory> addons
+        List<AddonCategory> addons,
+        List<Include> includes
 ) {
+    /**
+     * An extra included with the room type or the variant.
+     *
+     * @param extraId the id of the extra
+     * @param name    the name of the extra
+     * @param amount  how many are included, or null when the amount is not to be shown
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Include(UUID extraId, String name, Integer amount) {}
+
     /**
      * The room type of the held rooms.
      *

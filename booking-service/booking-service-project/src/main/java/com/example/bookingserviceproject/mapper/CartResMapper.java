@@ -78,13 +78,18 @@ public class CartResMapper {
     }
 
     /**
-     * Builds the response for one room in the cart, with its extras.
+     * Builds the response for one room in the cart, with what it includes and its extras.
      *
      * @param item   the room
      * @param addons the extras on the room
      * @return the response object
      */
     private CartResponse.Item toItem(CartItem item, List<CartAddon> addons){
+        List<CartResponse.Include> includes = item.includes().stream()
+                .map(include -> new CartResponse.Include(include.extraId(), include.name(), include.amount()))
+                .toList();
+        List<CartResponse.Extra> extras = addons.stream().sorted(ADDON_ORDER).map(this::toExtra).toList();
+
         return new CartResponse.Item(
                 item.itemId(),
                 item.selectionId(),
@@ -95,7 +100,8 @@ public class CartResMapper {
                 item.to(),
                 item.nights(),
                 item.total(),
-                addons.stream().sorted(ADDON_ORDER).map(this::toExtra).toList());
+                includes,
+                extras);
     }
 
     /**

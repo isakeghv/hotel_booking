@@ -4,6 +4,7 @@ import com.example.bookingserviceproject.cache.CartItem;
 import com.example.bookingserviceproject.dto.inventory.InventoryReservation;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -22,6 +23,7 @@ public class CartItemMapper {
      * @return the cart item
      */
     public CartItem toCartItem(InventoryReservation.Room room, InventoryReservation reservation, UUID selectionId, int guestCount){
+        List<CartItem.Include> includes = toIncludes(reservation.includes());
         return new CartItem(
                 room.itemId(),
                 selectionId,
@@ -34,6 +36,20 @@ public class CartItemMapper {
                 reservation.to(),
                 reservation.nights(),
                 room.total(),
-                guestCount);
+                guestCount,
+                includes);
+    }
+
+    /**
+     * Converts what inventory says the room type and the variant include.
+     *
+     * @param includes the included extras, or null if inventory sent none
+     * @return the included extras, empty if there are none
+     */
+    private List<CartItem.Include> toIncludes(List<InventoryReservation.Include> includes){
+        if (includes == null) return List.of();
+        return includes.stream()
+                .map(include -> new CartItem.Include(include.extraId(), include.name(), include.amount()))
+                .toList();
     }
 }

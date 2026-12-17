@@ -39,6 +39,7 @@ public record CartResponse(
      * @param to          check-out date and time
      * @param nights      the number of nights
      * @param total       the price of the room for the whole stay, without extras
+     * @param includes    what the room type and the variant include. Always present, empty if nothing
      * @param extras      the extras added to this room. Always present, empty if the room has none
      */
     @Schema(description = "A room in the cart, with its extras")
@@ -53,7 +54,26 @@ public record CartResponse(
             LocalDateTime to,
             int nights,
             int total,
+            @Schema(description = "What the room type and the variant include, sorted by name. Empty if nothing")
+            List<Include> includes,
             List<Extra> extras
+    ) {}
+
+    /**
+     * An extra included with the room's room type or variant.
+     *
+     * @param extraId the id of the extra
+     * @param name    the name of the extra
+     * @param amount  how many are included, or null when the amount is not to be shown
+     */
+    @Schema(description = "An extra included with the room")
+    public record Include(
+            UUID extraId,
+            @Schema(description = "The name of the extra", example = "Breakfast")
+            String name,
+            @Schema(description = "How many are included. Null when the amount is not to be shown, e.g. \"Breakfast\" instead of \"2 × Breakfast\"",
+                    nullable = true, example = "2")
+            Integer amount
     ) {}
 
     /**

@@ -26,8 +26,26 @@ public record AvailabilityResponse(
         int total,
         @Schema(description = "The extras that can still be added: active, addonPossible, and not included in the room type or the variant. " +
                 "Grouped by category, sorted by name. Empty categories are left out")
-        List<AddonCategory> addons
+        List<AddonCategory> addons,
+        @Schema(description = "The extras the room type and the variant include, sorted by name. Inactive extras are left out. Empty if none")
+        List<IncludedExtra> includes
 ) {
+    /**
+     * An extra included with the room type or the variant, e.g. towels or breakfast.
+     *
+     * @param extraId the id of the extra
+     * @param name    the name of the extra
+     * @param amount  how many are included, or null when the amount is not to be shown
+     */
+    public record IncludedExtra(
+            UUID extraId,
+            @Schema(description = "Name of the extra", example = "Breakfast")
+            String name,
+            @Schema(description = "How many are included. Null when the amount is not to be shown, e.g. \"Breakfast\" instead of \"2 × Breakfast\"",
+                    nullable = true, example = "2")
+            Integer amount
+    ) {}
+
     /**
      * The extras of one category that can be added to the booking.
      *

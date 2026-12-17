@@ -4,8 +4,10 @@ import com.example.inventoryserviceproject.cache.CartItem;
 import com.example.inventoryserviceproject.dto.response.AvailabilityResponse;
 import com.example.inventoryserviceproject.model.Extra;
 import com.example.inventoryserviceproject.model.ExtraCategory;
+import com.example.inventoryserviceproject.model.RoomIncludes;
 import com.example.inventoryserviceproject.model.RoomType;
 import com.example.inventoryserviceproject.model.RoomTypeVariant;
+import com.example.inventoryserviceproject.model.VariantIncludes;
 import com.example.inventoryserviceproject.utils.PriceUtils;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +17,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Converts the rooms reserved by one request into an {@link AvailabilityResponse}.
@@ -32,9 +36,11 @@ public class AvailabilityResMapper {
      * @param nights      the number of nights
      * @param expiresAt   when the reservation expires
      * @param addonExtras the extras that can still be added, with their category loaded, sorted by name
+     * @param includes    the extras the room type and the variant include, see {@link #toIncludes}
      * @return the response object
      */
-    public AvailabilityResponse toResponse(RoomTypeVariant variant, List<CartItem> items, int nights, Instant expiresAt, List<Extra> addonExtras){
+    public AvailabilityResponse toResponse(RoomTypeVariant variant, List<CartItem> items, int nights, Instant expiresAt,
+                                           List<Extra> addonExtras, List<AvailabilityResponse.IncludedExtra> includes){
         RoomType roomType = variant.getRoomType();
         CartItem first = items.getFirst();
 
@@ -57,7 +63,52 @@ public class AvailabilityResMapper {
                 variantInfo,
                 rooms,
                 total,
-                addons);
+                addons,
+                includes);
+    }
+
+    /**
+     * Builds one list of what the room type and the variant include. Extras
+     * missing from {@code extrasById} (inactive or deleted) are left out. The
+     * amount is left out when it is not to be shown, e.g. "Breakfast" instead
+     * of "2 × Breakfast". Each extra is listed once: if both include it, the
+     * variant's line is used.
+     *
+     * @param roomIncludes    the extras included with the room type
+     * @param variantIncludes the extras included with the variant
+     * @param extrasById      the active included extras, by id
+     * @return the included extras, each once, sorted by name
+     */
+    public List<AvailabilityResponse.IncludedExtra> toIncludes(List<RoomIncludes> roomIncludes, List<VariantIncludes> variantIncludes,
+                                                               Map<UUID, Extra> extrasById){
+        Stream<AvailabilityResponse.IncludedExtra> fromRoomType = roomIncludes.stream()
+                .filter(include -> extrasById.containsKey(include.getExtraId()))
+                .map(include -> toIncludedExtra(extrasById.get(include.getExtraId()), include.getAmount(), include.getShowAmount()));
+        Stream<AvailabilityResponse.IncludedExtra> fromVariant = variantIncludes.stream()
+                .filter(include -> extrasById.containsKey(include.getExtraId()))
+                .map(include -> toIncludedExtra(extrasById.get(include.getExtraId()), include.getAmount(), include.getShowAmount()));
+
+        // The variant's lines come last, so they replace the room type's for the same extra
+        Map<UUID, AvailabilityResponse.IncludedExtra> byExtraId = Stream.concat(fromRoomType, fromVariant)
+                .collect(Collectors.toMap(AvailabilityResponse.IncludedExtra::extraId, Function.identity(),
+                        (fromRoomTypeLine, fromVariantLine) -> fromVariantLine));
+
+        return byExtraId.values().stream()
+                .sorted(Comparator.comparing(AvailabilityResponse.IncludedExtra::name))
+                .toList();
+    }
+
+    /**
+     * Builds one included extra.
+     *
+     * @param extra      the extra
+     * @param amount     how many are included
+     * @param showAmount whether the amount is to be shown
+     * @return the included extra, with the amount null when it is not to be shown
+     */
+    private AvailabilityResponse.IncludedExtra toIncludedExtra(Extra extra, int amount, boolean showAmount){
+        Integer shownAmount = showAmount ? amount : null;
+        return new AvailabilityResponse.IncludedExtra(extra.getExtraId(), extra.getName(), shownAmount);
     }
 
     /**

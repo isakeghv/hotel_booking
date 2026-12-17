@@ -169,8 +169,7 @@ public class AvailabilityService {
                 List<CartItem> items = holdAll(userId, picked, nights, from, to, variant, expiresAt);
                 if (items != null){
                     reservedCache.addCartItems(userId, items, expiresAt);
-                    List<Extra> addonExtras = findAddonExtras(variant);
-                    return availabilityResMapper.toResponse(variant, items, nights.size(), expiresAt, addonExtras);
+                    return toReservationResponse(variant, items, nights.size(), expiresAt);
                 }
                 removeHeldRooms(candidates, nights);
             }
@@ -215,20 +214,44 @@ public class AvailabilityService {
     }
 
     /**
+     * Builds the response for rooms just held: with what the room type and the
+     * variant include, and the extras that can still be added. The includes
+     * are loaded once and used for both.
+     *
+     * @param variant   the chosen variant, with its room type loaded
+     * @param items     the held rooms
+     * @param nights    the number of nights
+     * @param expiresAt when the cart expires
+     * @return the response object
+     */
+    private AvailabilityResponse toReservationResponse(RoomTypeVariant variant, List<CartItem> items, int nights, Instant expiresAt){
+        List<RoomIncludes> roomIncludes = roomIncludesRepository.findAllByIdRoomTypeId(variant.getRoomTypeId());
+        List<VariantIncludes> variantIncludes = variantIncludesRepository.findAllByIdVariantId(variant.getVariantId());
+
+        Set<UUID> includedExtraIds = new HashSet<>();
+        roomIncludes.forEach(include -> includedExtraIds.add(include.getExtraId()));
+        variantIncludes.forEach(include -> includedExtraIds.add(include.getExtraId()));
+
+        // Inactive extras are not shown as included, the same as for a room type or a variant
+        Map<UUID, Extra> activeIncludedExtras = extraRepository.findAllById(includedExtraIds).stream()
+                .filter(Extra::getIsActive)
+                .collect(Collectors.toMap(Extra::getExtraId, Function.identity()));
+        List<AvailabilityResponse.IncludedExtra> includes =
+                availabilityResMapper.toIncludes(roomIncludes, variantIncludes, activeIncludedExtras);
+        List<Extra> addonExtras = findAddonExtras(includedExtraIds);
+
+        return availabilityResMapper.toResponse(variant, items, nights, expiresAt, addonExtras, includes);
+    }
+
+    /**
      * Finds the extras a customer can still add to rooms of a variant: active,
      * {@code addonPossible}, and not already included in the room type or in
      * the variant. Each extra's category is loaded in the same query.
      *
-     * @param variant the chosen variant
+     * @param includedExtraIds the extras the room type and the variant include, active or not
      * @return the extras, sorted by name, or an empty list if there are none
      */
-    private List<Extra> findAddonExtras(RoomTypeVariant variant){
-        Set<UUID> includedExtraIds = new HashSet<>();
-        roomIncludesRepository.findAllByIdRoomTypeId(variant.getRoomTypeId())
-                .forEach(include -> includedExtraIds.add(include.getExtraId()));
-        variantIncludesRepository.findAllByIdVariantId(variant.getVariantId())
-                .forEach(include -> includedExtraIds.add(include.getExtraId()));
-
+    private List<Extra> findAddonExtras(Set<UUID> includedExtraIds){
         return extraRepository.findAllByAddonPossibleTrueAndIsActiveTrueOrderByNameAsc()
                 .stream()
                 .filter(extra -> !includedExtraIds.contains(extra.getExtraId()))

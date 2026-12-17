@@ -1,6 +1,7 @@
 package com.example.bookingserviceproject.cache;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -20,6 +21,7 @@ import java.util.UUID;
  * @param nights         the number of nights
  * @param total          the price of the room for the whole stay, in USD
  * @param guestCount     the number of guests in the room, split once when the rooms were added
+ * @param includes       what the room type and the variant include, as when the room was added
  */
 public record CartItem(
         UUID itemId,
@@ -33,5 +35,23 @@ public record CartItem(
         LocalDateTime to,
         int nights,
         int total,
-        int guestCount
-) {}
+        int guestCount,
+        List<Include> includes
+) {
+    /**
+     * Creates the cart item. Rooms stored before includes were added to the
+     * cache have none, so a missing list becomes an empty one.
+     */
+    public CartItem {
+        includes = includes == null ? List.of() : includes;
+    }
+
+    /**
+     * An extra included with the room's room type or variant.
+     *
+     * @param extraId the id of the extra
+     * @param name    the name of the extra
+     * @param amount  how many are included, or null when the amount is not to be shown
+     */
+    public record Include(UUID extraId, String name, Integer amount) {}
+}
