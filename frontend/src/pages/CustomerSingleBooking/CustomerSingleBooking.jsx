@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import styles from "./CustomerSingleBooking.module.css";
+import Alert from "../../components/Alert/Alert";
+import StatusChip from "../../components/StatusChip/StatusChip";
 import { useParams } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import api from "../../services/callService";
@@ -105,7 +107,7 @@ export default function CustomerSingleBooking({}) {
                 Booking
               </h1>
               {booking.cancelled && (
-                <span className={styles.summary__badge}>Cancelled</span>
+                <StatusChip status="danger" text="Cancelled" />
               )}
             </header>
 
@@ -157,10 +159,12 @@ export default function CustomerSingleBooking({}) {
                 This cannot be undone.
               </p>
               {startsWithin48Hours(booking.from) && (
-                <p className={styles.cancel__warning} role="note">
-                  The booking starts in less than 48 hours, so it will not be
-                  refunded.
-                </p>
+                <div className={styles.cancel__warning}>
+                  <Alert status="warning">
+                    The booking starts in less than 48 hours, so it will not be
+                    refunded.
+                  </Alert>
+                </div>
               )}
               <div className={styles.cancel__actions}>
                 <Button

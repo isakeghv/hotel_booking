@@ -1,5 +1,6 @@
 import { useId } from "react";
 import styles from "./BookingItemSlab.module.css";
+import StatusChip from "../StatusChip/StatusChip";
 
 export default function BookingItemSlab({ item, position, currency, onClick }) {
   const headingId = useId();
@@ -17,7 +18,7 @@ export default function BookingItemSlab({ item, position, currency, onClick }) {
 
   return (
     <article
-      className={`${styles.item} ${item?.cancelled ? styles["item--cancelled"] : ""}`}
+      className={styles.item}
       aria-labelledby={headingId}
     >
       {item?.image?.filePath && (
@@ -41,7 +42,7 @@ export default function BookingItemSlab({ item, position, currency, onClick }) {
             </button>
           </h3>
           {item?.cancelled && (
-            <span className={styles.item__badge}>Cancelled</span>
+            <StatusChip status="danger" text="Cancelled" />
           )}
         </header>
 
@@ -84,7 +85,7 @@ export default function BookingItemSlab({ item, position, currency, onClick }) {
                       {extra?.price} {currency}
                     </span>
                     {extra?.cancelled && (
-                      <span className={styles.extras__badge}>Cancelled</span>
+                      <StatusChip status="danger" text="Cancelled" />
                     )}
                   </li>
                 );

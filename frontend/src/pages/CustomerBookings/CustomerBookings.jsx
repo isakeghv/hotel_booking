@@ -97,6 +97,12 @@ export default function CustomerBookings({}) {
           })}
         </ul>
 
+        {!isLoading && !errMsg && activeTab.list.length === 0 && (
+          <p className={styles.list__empty}>
+            There are no {activeTab.view} bookings
+          </p>
+        )}
+
         {isLoading && (
           <div className={styles.list__loader}>
             <Loading text="Loading your bookings.." />

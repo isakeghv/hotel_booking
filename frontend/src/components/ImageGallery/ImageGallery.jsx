@@ -1,11 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
-import Button from "../Button/Button";
+import { useId, useState } from "react";
+import IconButton from "../IconButton/IconButton";
+import PopUpWindow from "../PopUpWindow/PopUpWindow";
 import styles from "./ImageGallery.module.css";
 
 export default function ImageGallery({ images = [], label = "images" }) {
   const [isOpen, setIsOpen] = useState(false);
   const [index, setIndex] = useState(0);
-  const dialogRef = useRef(null);
   const titleId = useId();
 
   const primaryIndex = Math.max(
@@ -16,18 +16,12 @@ export default function ImageGallery({ images = [], label = "images" }) {
   const currentImage = images[index];
   const hasSeveral = images.length > 1;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (isOpen && dialog && !dialog.open) dialog.showModal();
-  }, [isOpen]);
-
   const handleOpen = () => {
     setIndex(primaryIndex);
     setIsOpen(true);
   };
 
   const handleClose = () => {
-    dialogRef.current?.close();
     setIsOpen(false);
   };
 
@@ -37,15 +31,6 @@ export default function ImageGallery({ images = [], label = "images" }) {
 
   const handleNext = () => {
     setIndex((prev) => (prev + 1) % images.length);
-  };
-
-  const handleCancel = (e) => {
-    e.preventDefault();
-    handleClose();
-  };
-
-  const handleClick = (e) => {
-    if (e.target === dialogRef.current) handleClose();
   };
 
   const handleKeyDown = (e) => {
@@ -79,36 +64,11 @@ export default function ImageGallery({ images = [], label = "images" }) {
       </div>
 
       {isOpen && (
-        <dialog
-          ref={dialogRef}
-          className={styles.gallery}
-          aria-labelledby={titleId}
-          onCancel={handleCancel}
-          onClick={handleClick}
-          onKeyDown={handleKeyDown}
-        >
-          <div className={styles.gallery__content}>
-            <header className={styles.gallery__header}>
-              <h2 id={titleId} className={styles.gallery__title}>
-                Image {index + 1} of {images.length}
-              </h2>
-              <Button
-                icon
-                type="button"
-                aria="Close gallery"
-                title="Close gallery"
-                onClick={handleClose}
-              >
-                <svg
-                  className={styles.gallery__icon}
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </Button>
-            </header>
+        <PopUpWindow size="l" onExit={handleClose} labelledBy={titleId}>
+          <div className={styles.gallery} onKeyDown={handleKeyDown}>
+            <h2 id={titleId} className={styles.gallery__title}>
+              Image {index + 1} of {images.length}
+            </h2>
 
             <figure className={styles.gallery__figure}>
               <div className={styles.gallery__stage}>
@@ -124,42 +84,28 @@ export default function ImageGallery({ images = [], label = "images" }) {
                     <div
                       className={`${styles.gallery__nav} ${styles["gallery__nav--previous"]}`}
                     >
-                      <Button
-                        icon
-                        type="button"
-                        aria="Previous image"
-                        title="Previous image"
+                      <IconButton
+                        secondary
+                        label="Previous image"
                         onClick={handlePrevious}
                       >
-                        <svg
-                          className={styles.gallery__icon}
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                           <path d="M15 6l-6 6 6 6" />
                         </svg>
-                      </Button>
+                      </IconButton>
                     </div>
                     <div
                       className={`${styles.gallery__nav} ${styles["gallery__nav--next"]}`}
                     >
-                      <Button
-                        icon
-                        type="button"
-                        aria="Next image"
-                        title="Next image"
+                      <IconButton
+                        secondary
+                        label="Next image"
                         onClick={handleNext}
                       >
-                        <svg
-                          className={styles.gallery__icon}
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                           <path d="M9 6l6 6-6 6" />
                         </svg>
-                      </Button>
+                      </IconButton>
                     </div>
                   </>
                 )}
@@ -172,7 +118,7 @@ export default function ImageGallery({ images = [], label = "images" }) {
               )}
             </figure>
           </div>
-        </dialog>
+        </PopUpWindow>
       )}
     </>
   );

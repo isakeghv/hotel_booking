@@ -1,7 +1,12 @@
+.container{
+    background-color: var(--color-surface);
+}
+
 .results{
     display: flex;
     flex-direction: column;
     gap: var(--spacing-l);
-    background-color: var(--color-bg);
-    padding: var(--spacing-xxl);
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: var(--spacing-xxl) var(--container-padding);
 }

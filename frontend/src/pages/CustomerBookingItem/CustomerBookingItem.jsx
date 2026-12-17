@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import styles from "./CustomerBookingItem.module.css";
+import StatusChip from "../../components/StatusChip/StatusChip";
+import Alert from "../../components/Alert/Alert";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import api from "../../services/callService";
 import { useAuth } from "../../contexts/AuthContext";
@@ -103,9 +105,9 @@ export default function CustomerBookingItem({}) {
       <BackButton page="booking" onClick={handleGoBack} />
 
       {errMsg && (
-        <p className={styles.error} role="alert">
+        <Alert>
           Could not load the room{errMsg.type ? ` (${errMsg.type})` : ""}.
-        </p>
+        </Alert>
       )}
 
       {item && (
@@ -127,7 +129,7 @@ export default function CustomerBookingItem({}) {
                       {item.roomType?.name}
                     </h1>
                     {isCancelled && (
-                      <span className={styles.summary__badge}>Cancelled</span>
+                      <StatusChip status="danger" text="Cancelled" />
                     )}
                   </header>
 
@@ -305,10 +307,12 @@ export default function CustomerBookingItem({}) {
                 This cannot be undone.
               </p>
               {startsWithin48Hours(item.from) && (
-                <p className={styles.cancel__warning} role="note">
-                  The booking starts in less than 48 hours, so it will not be
-                  refunded.
-                </p>
+                <div className={styles.cancel__warning}>
+                  <Alert status="warning">
+                    The booking starts in less than 48 hours, so it will not be
+                    refunded.
+                  </Alert>
+                </div>
               )}
               <div className={styles.cancel__actions}>
                 <Button

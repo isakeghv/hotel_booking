@@ -12,10 +12,9 @@
   width: var(--spacing-xxl);
   flex: 0 0 var(--spacing-xxl);
   height: var(--spacing-xxl);
-  border: solid var(--color-primary) 4px;
-  border-radius: var(--radius-m);
+  border: calc(var(--border-width-strong) * 2) solid var(--color-primary);
+  border-radius: var(--radius-xs);
   opacity: 0;
-  transition: opacity 0.01s;
 }
 
 .loading__text {
@@ -60,16 +59,23 @@
   75%,
   100% {
     opacity: 0;
-    border: solid transparent 4px;
+    border: calc(var(--border-width-strong) * 2) solid transparent;
     background-color: var(--color-primary);
   }
   50.1% {
-    border: solid transparent 4px;
+    border: calc(var(--border-width-strong) * 2) solid transparent;
     background-color: var(--color-primary);
   }
   62.5% {
     opacity: 60%;
-    border: solid transparent 4px;
+    border: calc(var(--border-width-strong) * 2) solid transparent;
     background-color: var(--color-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading__block {
+    animation: none;
+    opacity: 0.6;
   }
 }

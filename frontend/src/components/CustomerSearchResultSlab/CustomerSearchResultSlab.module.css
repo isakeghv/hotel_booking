@@ -8,8 +8,8 @@
         "actions"
         "details";
     background-color: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-l);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-1);
 }
 
 .slab__img{
@@ -18,7 +18,7 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
-    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
 }
 
 .slab__info{
@@ -49,7 +49,7 @@
 
 .slab__fact dd{
     margin: 0;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     color: var(--color-text);
 }
 
@@ -85,17 +85,17 @@
 
 .slab__price--room dd{
     font-size: var(--font-size-body);
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
 }
 
 .slab__price--total{
     padding-top: var(--spacing-s);
-    border-top: 1px solid var(--color-border);
+    border-top: var(--border-width) solid var(--color-border);
 }
 
 .slab__price--total dd{
     font-size: var(--font-size-h3);
-    font-weight: 700;
+    font-weight: var(--font-weight-bold);
     color: var(--color-primary);
 }
 
@@ -105,7 +105,26 @@
     gap: var(--spacing-m);
     justify-content: flex-end;
     padding: var(--spacing-m) var(--spacing-l);
-    border-top: 1px solid var(--color-border);
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.slab__link{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-target-min);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.slab__link:hover{
+    color: var(--color-link-hover);
+}
+
+.slab__link:active{
+    color: var(--color-link-active);
 }
 
 .slab__details{
@@ -114,7 +133,7 @@
     flex-direction: column;
     gap: var(--spacing-m);
     padding: var(--spacing-l);
-    border-top: 1px solid var(--color-border);
+    border-top: var(--border-width) solid var(--color-border);
 }
 
 .slab__description{
@@ -134,9 +153,28 @@
     color: var(--color-text);
 }
 
-@media (max-width: 40rem){
+@media (max-width: 40em){
     .slab__info,
-    .slab__details{
+    .slab__link{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-target-min);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.slab__link:hover{
+    color: var(--color-link-hover);
+}
+
+.slab__link:active{
+    color: var(--color-link-active);
+}
+
+.slab__details{
         padding: var(--spacing-m);
     }
 
@@ -154,7 +192,7 @@
     }
 }
 
-@media (min-width: 48rem){
+@media (min-width: 48em){
     .slab{
         grid-template-columns: 14rem minmax(0, 1fr) minmax(12rem, 16rem);
         grid-template-areas:
@@ -166,7 +204,7 @@
     .slab__img{
         height: 100%;
         aspect-ratio: auto;
-        border-radius: var(--radius-l) 0 0 0;
+        border-radius: var(--radius-m) 0 0 0;
     }
 
     .slab__actions{
@@ -176,13 +214,13 @@
         padding: var(--spacing-m) 0;
     }
 
-    .slab__actions > button:first-child{
+    .slab__link{
         grid-column: 2;
         justify-self: end;
-        margin-inline: var(--spacing-l) var(--spacing-s);
+        margin-inline: var(--spacing-l);
     }
 
-    .slab__actions > button:last-child{
+    .slab__actions > button{
         grid-column: 3;
         margin-inline: var(--spacing-l);
     }
@@ -190,7 +228,7 @@
     .slab__prices{
         justify-content: center;
         padding: var(--spacing-l);
-        border-left: 1px solid var(--color-border);
+        border-left: var(--border-width) solid var(--color-border);
     }
 
     .slab__price{

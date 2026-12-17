@@ -1,13 +1,13 @@
 import { useId, useState } from "react";
 import Button from "../Button/Button";
 import styles from "./CustomerSearchResultSlab.module.css";
-import { NavLink } from "react-router";
+import { Link } from "react-router";
 
 export default function CustomerSearchResultSlab({
   roomType,
   onClick,
   children,
-  onNavigate
+  detailsTo,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const headingId = useId();
@@ -93,14 +93,11 @@ export default function CustomerSearchResultSlab({
       </dl>
 
       <div className={styles.slab__actions}>
+        <Link to={detailsTo} className={styles.slab__link}>
+          View room details
+        </Link>
         <Button
-          text="View room-details"
-          onClick={() => onNavigate(roomType?.roomTypeId)}
-          aria="View room-details"
-          isLinkStyle
-        />
-        <Button
-          danger={isOpen}
+          outline={isOpen}
           type="button"
           text={isOpen ? "Hide booking-options" : "Show booking-options"}
           aria={`${isOpen ? "Hide" : "Show"} options for ${roomType?.name}`}

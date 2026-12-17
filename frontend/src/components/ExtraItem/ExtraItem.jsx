@@ -1,5 +1,6 @@
 import Button from "../Button/Button";
 import styles from "./ExtraItem.module.css";
+import StatusChip from "../StatusChip/StatusChip";
 
 export default function ExtraItem({
   extra,
@@ -29,7 +30,7 @@ export default function ExtraItem({
       )}
 
       {extra?.cancelled && (
-        <span className={styles.extra__badge}>Cancelled</span>
+        <StatusChip status="danger" text="Cancelled" />
       )}
 
       {canCancel && !extra?.cancelled && (

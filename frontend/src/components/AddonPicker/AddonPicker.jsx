@@ -1,5 +1,6 @@
 import Button from "../Button/Button";
 import styles from "./AddonPicker.module.css";
+import Alert from "../Alert/Alert";
 
 export default function AddonPicker({
   items = [],
@@ -122,9 +123,7 @@ export default function AddonPicker({
       })}
 
       {errMsg && (
-        <p className={styles.picker__error} role="alert">
-          {errMsg}
-        </p>
+        <Alert>{errMsg}</Alert>
       )}
 
       <footer className={styles.picker__actions}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import styles from "./CartPage.module.css";
+import Alert from "../../components/Alert/Alert";
 import { useCart } from "../../contexts/CartContext";
 import { Link, useNavigate } from "react-router";
 import Button from "../../components/Button/Button";
@@ -377,7 +378,7 @@ export default function CartPage() {
 
       {addTarget && (
         <PopUpWindow
-          wide
+          size="m"
           onExit={() => setAddTargetId(null)}
           labelledBy="add-extras-title"
           describedBy="add-extras-text"
@@ -401,9 +402,7 @@ export default function CartPage() {
             )}
 
             {extrasErr && (
-              <p className={styles.menu__error} role="alert">
-                {extrasErr}
-              </p>
+              <Alert>{extrasErr}</Alert>
             )}
 
             {!isLoadingExtras &&

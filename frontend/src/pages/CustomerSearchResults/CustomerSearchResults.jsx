@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import styles from "./CustomerSearchResults.module.css";
-import { useSearchParams, useNavigate } from "react-router";
+import { useSearchParams } from "react-router";
 import api from "../../services/callService";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import CustomerSearchResultSlab from "../../components/CustomerSearchResultSlab/CustomerSearchResultSlab";
@@ -16,7 +16,6 @@ export default function CustomerSearchResults({}) {
   const { accessToken, permissionLevel } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const { shoppingCart, setShoppingCart } = useCart();
-  const navigate = useNavigate();
 
   const rooms = searchParams.get("rooms");
   const guests = searchParams.get("guests");
@@ -71,10 +70,6 @@ export default function CustomerSearchResults({}) {
       [id]: [...(prev[id] ?? []), ...(res?.data?.variants?.variants ?? [])],
     }));
     setIsLoadingVariants(null);
-  };
-
-  const handleNavigateRoomType = async (id) => {
-    navigate(`/roomtypes/${id}`);
   };
 
   useEffect(() => {
@@ -164,7 +159,7 @@ export default function CustomerSearchResults({}) {
               onClick={(id) => {
                 if (!variants[option?.roomTypeId]) handleGetVariants(id);
               }}
-              onNavigate={handleNavigateRoomType}
+              detailsTo={`/room-types/${option.roomTypeId}`}
             >
               {isLoadingVariants == option.roomTypeId && (
                 <Loading text="Loading variants" />
@@ -193,7 +188,7 @@ export default function CustomerSearchResults({}) {
 
       {selectionId && (
         <PopUpWindow
-          wide
+          size="m"
           onExit={handleCloseAddons}
           labelledBy="addon-title"
           describedBy="addon-text"

@@ -1,35 +1,33 @@
-import { Link, NavLink } from "react-router";
-import styles from "./LinkButton.module.css";
+import { NavLink } from "react-router";
+import styles from "../Button/Button.module.css";
+import { buttonVariant } from "../Button/buttonVariant";
 
 export default function LinkButton({
+  secondary = false,
   warning = false,
   danger = false,
   success = false,
   info = false,
-  disabled = false,
+  size = "m",
   to,
   text,
+  onClick,
 }) {
-  const className = () => {
-    const modifier = () => {
-      if (warning) return "warning";
-      if (danger) return "danger";
-      if (success) return "success";
-      if (info) return "info";
-      return "primary";
-    };
-
-    return `link--${modifier()}`;
-  };
+  const variant = buttonVariant({
+    secondary,
+    warning,
+    danger,
+    success,
+    info,
+  });
 
   return (
     <NavLink
       to={to}
       title={`Go to ${text.toLowerCase()}`}
-      aria-label={`Go to ${text.toLowerCase()}`}
       end
-      className={`${styles.link} ${styles[className()]}`}
-      onClick={() => setMenuOpen(false)}
+      className={`${styles.button} ${styles[`button--${variant}`]} ${styles[`button--${size}`]}`}
+      onClick={onClick}
     >
       {text}
     </NavLink>

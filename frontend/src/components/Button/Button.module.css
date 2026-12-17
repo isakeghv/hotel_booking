@@ -2,33 +2,51 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 2.75rem;
-    padding: var(--spacing-s) var(--spacing-m);
+    gap: var(--spacing-s);
+    box-sizing: border-box;
+    min-height: var(--control-height-m);
+    padding: var(--spacing-s) var(--spacing-l);
     cursor: pointer;
-    font-family: inherit;
+    font-family: var(--font-body);
     font-size: var(--font-size-body);
-    font-weight: 600;
-    line-height: 1.2;
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-heading);
+    text-align: center;
+    text-decoration: none;
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-s);
-    transition: background-color 0.2s ease-in-out;
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard),
+        color var(--duration-fast) var(--ease-standard);
 }
 
-.button:focus-visible{
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+.button:disabled,
+.button[aria-disabled="true"]{
+    cursor: not-allowed;
+    color: var(--color-disabled-text);
+    background-color: var(--color-disabled-bg);
+    border-color: transparent;
 }
 
-.button--icon{
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0;
-    border-radius: var(--radius-full);
+.button--s{
+    min-height: var(--control-height-s);
+    padding: var(--spacing-xs) var(--spacing-m);
 }
 
-.button--primary{
+.button--m{
+    min-height: var(--control-height-m);
+}
+
+.button--l{
+    min-height: var(--control-height-l);
+    padding-inline: var(--spacing-xl);
+}
+
+.button--primary,
+.button--primary:visited{
+    color: var(--color-on-primary);
     background-color: var(--color-primary);
-    border: none;
-    color: white;
 }
 
 .button--primary:hover{
@@ -39,38 +57,24 @@
     background-color: var(--color-primary-active);
 }
 
-.button--success{
-    background-color: var(--color-success);
-    border: none;
-    color: white;
+.button--secondary,
+.button--secondary:visited{
+    color: var(--color-on-secondary);
+    background-color: var(--color-secondary);
 }
 
-.button--success:hover{
-    background-color: var(--color-success-hover);
+.button--secondary:hover{
+    background-color: var(--color-secondary-hover);
 }
 
-.button--success:active{
-    background-color: var(--color-success-active);
+.button--secondary:active{
+    background-color: var(--color-secondary-active);
 }
 
-.button--warning{
-    background-color: var(--color-warning);
-    border: none;
-    color: white;
-}
-
-.button--warning:hover{
-    background-color: var(--color-warning-hover);
-}
-
-.button--warning:active{
-    background-color: var(--color-warning-active);
-}
-
-.button--danger{
+.button--danger,
+.button--danger:visited{
+    color: var(--color-on-danger);
     background-color: var(--color-danger);
-    border: none;
-    color: white;
 }
 
 .button--danger:hover{
@@ -81,10 +85,40 @@
     background-color: var(--color-danger-active);
 }
 
-.button--info{
+.button--success,
+.button--success:visited{
+    color: var(--color-on-success);
+    background-color: var(--color-success);
+}
+
+.button--success:hover{
+    background-color: var(--color-success-hover);
+}
+
+.button--success:active{
+    background-color: var(--color-success-active);
+}
+
+.button--warning,
+.button--warning:visited{
+    color: var(--color-on-warning);
+    background-color: var(--color-warning);
+    border-color: var(--color-warning-border);
+}
+
+.button--warning:hover{
+    background-color: var(--color-warning-hover);
+}
+
+.button--warning:active{
+    background-color: var(--color-warning-active);
+}
+
+.button--info,
+.button--info:visited{
+    color: var(--color-on-info);
     background-color: var(--color-info);
-    border: none;
-    color: black;
+    border-color: var(--color-info-border);
 }
 
 .button--info:hover{
@@ -93,81 +127,4 @@
 
 .button--info:active{
     background-color: var(--color-info-active);
-}
-
-.link{
-    display: inline;
-    padding: 0;
-    cursor: pointer;
-    text-align: inherit;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-    background: none;
-    border: none;
-    border-radius: var(--radius-xs);
-    transition: color 0.2s ease-in-out, text-decoration-thickness 0.2s ease-in-out;
-}
-
-.link:hover{
-    text-decoration-thickness: 2px;
-}
-
-.link:focus-visible{
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-}
-
-.link--primary{
-    color: var(--color-link);
-}
-
-.link--primary:hover{
-    color: var(--color-link-hover);
-}
-
-.link--primary:active{
-    color: var(--color-link-active);
-}
-
-.link--success{
-    color: var(--color-success);
-}
-
-.link--success:hover{
-    color: var(--color-success-hover);
-}
-
-.link--success:active{
-    color: var(--color-success-active);
-}
-
-.link--warning{
-    color: var(--color-warning-subtle-text);
-}
-
-.link--warning:hover,
-.link--warning:active{
-    color: var(--color-warning-border);
-}
-
-.link--danger{
-    color: var(--color-danger);
-}
-
-.link--danger:hover{
-    color: var(--color-danger-hover);
-}
-
-.link--danger:active{
-    color: var(--color-danger-active);
-}
-
-.link--info{
-    color: var(--color-info-subtle-text);
-}
-
-.link--info:hover,
-.link--info:active{
-    color: var(--color-focus-ring);
 }

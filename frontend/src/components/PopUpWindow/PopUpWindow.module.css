@@ -1,31 +1,54 @@
 .popup{
-    width: min(28rem, calc(100vw - var(--spacing-m) * 2));
+    position: fixed;
+    inset: 0;
     max-width: none;
-    max-height: none;
+    height: fit-content;
+    max-height: calc(100dvh - 2 * var(--container-padding));
     margin: auto;
     padding: 0;
-
-    background: transparent;
+    box-sizing: border-box;
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
     border: none;
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-3);
 }
 
-.popup--wide{
-    width: min(44rem, calc(100vw - var(--spacing-m) * 2));
+.popup[open]{
+    display: flex;
+    flex-direction: column;
+}
+
+.popup--s{
+    width: min(100% - 2 * var(--container-padding), 28rem);
+}
+
+.popup--m{
+    width: min(100% - 2 * var(--container-padding), 44rem);
+}
+
+.popup--l{
+    width: min(100% - 2 * var(--container-padding), 64rem);
 }
 
 .popup::backdrop{
-    background-color: rgb(28 36 48 / 0.5);
+    background-color: var(--color-overlay);
+}
+
+:global(html:has(dialog[open])){
+    overflow: hidden;
+}
+
+.popup__close{
+    position: absolute;
+    top: var(--spacing-s);
+    right: var(--spacing-s);
 }
 
 .popup__content{
     box-sizing: border-box;
-    max-height: calc(100dvh - var(--spacing-m) * 2);
-    overflow-y: auto;
+    min-height: 0;
     padding: var(--spacing-l);
-
-    color: var(--color-text);
-    background-color: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-l);
-    box-shadow: 0 var(--spacing-s) var(--spacing-xxl) rgb(0 0 0 / 0.16);
+    padding-right: calc(var(--control-height-m) + var(--spacing-m));
+    overflow: auto;
 }

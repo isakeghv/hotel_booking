@@ -3,24 +3,19 @@
     flex-direction: column;
     gap: var(--spacing-l);
     width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
     box-sizing: border-box;
-    padding: var(--spacing-l) var(--spacing-xl);
-}
-
-.error{
-    margin: 0;
-    padding: var(--spacing-s) var(--spacing-m);
-    border-radius: var(--radius-m);
-    background-color: var(--color-danger-subtle);
-    color: var(--color-danger-subtle-text);
+    padding: var(--spacing-xl) var(--container-padding) var(--spacing-xxl);
 }
 
 .summary{
     display: grid;
     grid-template-columns: 1fr;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-l);
+    background-color: var(--color-surface-raised);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-1);
 }
 
 .summary__content{
@@ -42,7 +37,7 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
-    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
 }
 
 .summary__heading{
@@ -66,15 +61,6 @@
     color: var(--color-text);
 }
 
-.summary__badge{
-    padding: 0 var(--spacing-s);
-    border-radius: var(--radius-full);
-    font-size: var(--font-size-small);
-    font-weight: 600;
-    background-color: var(--color-danger-subtle);
-    color: var(--color-danger-subtle-text);
-}
-
 .summary__links{
     display: flex;
     flex-wrap: wrap;
@@ -82,7 +68,7 @@
 }
 
 .summary__link{
-    font-weight: 500;
+    font-weight: var(--font-weight-medium);
     color: var(--color-link);
     text-underline-offset: 0.2em;
 }
@@ -92,8 +78,6 @@
 }
 
 .summary__link:focus-visible{
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
     border-radius: var(--radius-xs);
 }
 
@@ -103,7 +87,7 @@
     gap: var(--spacing-m) var(--spacing-l);
     margin: 0;
     padding-top: var(--spacing-m);
-    border-top: 1px solid var(--color-border);
+    border-top: var(--border-width) solid var(--color-border);
 }
 
 .summary__detail dt{
@@ -113,7 +97,7 @@
 
 .summary__detail dd{
     margin: 0;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
     color: var(--color-text);
 }
 
@@ -139,7 +123,7 @@
     justify-content: space-between;
     gap: var(--spacing-m);
     padding: var(--spacing-s) 0;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: var(--border-width) solid var(--color-border);
 }
 
 .prices__row dt{
@@ -153,7 +137,7 @@
 
 .prices__row--total{
     border-bottom: none;
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .section{
@@ -162,8 +146,9 @@
     gap: var(--spacing-s);
     padding: var(--spacing-l);
     background-color: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-l);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-1);
 }
 
 .section__title{
@@ -185,16 +170,11 @@
 
 .cancel__text{
     margin: 0 0 var(--spacing-m);
-    color: var(--color-text-muted);
+    color: var(--color-text);
 }
 
 .cancel__warning{
     margin: 0 0 var(--spacing-m);
-    padding: var(--spacing-s) var(--spacing-m);
-    border-left: 3px solid var(--color-warning-border);
-    border-radius: var(--radius-s);
-    background-color: var(--color-warning-subtle);
-    color: var(--color-warning-subtle-text);
 }
 
 .cancel__actions{
@@ -204,11 +184,7 @@
     gap: var(--spacing-s);
 }
 
-@media (max-width: 40rem){
-    .container{
-        padding: var(--spacing-m);
-    }
-
+@media (max-width: 40em){
     .summary__content,
     .section{
         padding: var(--spacing-m);
@@ -227,7 +203,7 @@
     }
 }
 
-@media (min-width: 40rem){
+@media (min-width: 40em){
     .summary:has(.summary__img){
         grid-template-columns: 14rem 1fr;
     }
@@ -235,6 +211,6 @@
     .summary__img{
         height: 100%;
         aspect-ratio: auto;
-        border-radius: var(--radius-l) 0 0 var(--radius-l);
+        border-radius: var(--radius-m) 0 0 var(--radius-m);
     }
 }

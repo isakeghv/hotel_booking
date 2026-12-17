@@ -1,7 +1,7 @@
 .form__section{
     width: 20rem;
 
-    @media screen and (max-width: 500px) {
+    @media screen and (max-width: 32em) {
     width: calc(80vw - var(--spacing-l));
     }
 }

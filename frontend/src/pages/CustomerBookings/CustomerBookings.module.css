@@ -3,12 +3,14 @@
     flex-direction: column;
     width: 100%;
     box-sizing: border-box;
-    padding: var(--spacing-l) var(--spacing-xl);
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: var(--spacing-xxl) var(--container-padding);
 }
 
 .tabs{
     position: relative;
-    z-index: 3;
+    z-index: var(--z-base);
     display: flex;
     align-items: flex-end;
     gap: var(--spacing-xs);
@@ -18,53 +20,50 @@
 .tabs__button{
     position: relative;
     flex-shrink: 0;
+    min-height: var(--tap-target-min);
     padding: var(--spacing-s) var(--spacing-l);
-    font-weight: 500;
-    color: var(--color-text-muted);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text);
     white-space: nowrap;
     cursor: pointer;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background-color: var(--color-bg);
+    border: var(--border-width) solid var(--color-border);
     border-bottom: none;
-    border-radius: var(--radius-m) var(--radius-m) 0 0;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    border-radius: var(--radius-s) var(--radius-s) 0 0;
+    transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .tabs__button:hover{
-    color: var(--color-text);
-}
-
-.tabs__button:focus-visible{
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: -2px;
+    color: var(--color-primary-hover);
+    text-decoration: underline;
 }
 
 .tabs__button--active,
 .tabs__button--active:hover{
-    background-color: var(--color-surface-raised);
+    background-color: var(--color-surface);
     color: var(--color-primary);
-    font-weight: 600;
-    margin-bottom: -1px;
-    padding-bottom: calc(var(--spacing-s) + 1px);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    margin-bottom: calc(-1 * var(--border-width));
+    padding-bottom: calc(var(--spacing-s) + var(--border-width));
 }
 
 .tabs__button--active::before{
     content: "";
     position: absolute;
-    width: calc(100% - (var(--radius-m) * 2));
+    width: calc(100% - (var(--radius-s) * 2));
     transform: translateX(-50%);
-    top: -1px;
+    top: calc(-1 * var(--border-width));
     left: 50%;
-    height: 2px;
+    height: var(--border-width-strong);
     background-color: var(--color-primary);
-    border-radius: 0 0 var(--radius-m) var(--radius-m);
+    border-radius: 0 0 var(--radius-xs) var(--radius-xs);
 }
 
 .list__container{
-    background-color: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-l);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    background-color: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: 0 var(--radius-m) var(--radius-m) var(--radius-m);
 }
 
 .list{
@@ -78,9 +77,17 @@
 }
 
 .list__item{
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-m);
+    display: block;
+}
+
+.list:empty{
+    display: none;
+}
+
+.list__empty{
+    margin: 0;
+    padding: var(--spacing-l);
+    color: var(--color-text);
 }
 
 .list__loader{
@@ -90,11 +97,7 @@
 }
 
 
-@media (max-width: 40rem){
-    .container{
-        padding: var(--spacing-m);
-    }
-
+@media (max-width: 40em){
     .tabs{
         padding: 0;
     }
@@ -102,12 +105,14 @@
     .tabs__button{
         flex: 1 1 0;
         min-width: 0;
-        padding-inline: var(--spacing-2);
+        padding-inline: var(--spacing-s);
     }
 
     .list{
         padding: var(--spacing-m);
-        border-top-left-radius: 0;
+    }
+
+    .list__container{
         border-top-right-radius: 0;
     }
 }

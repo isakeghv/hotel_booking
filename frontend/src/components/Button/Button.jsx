@@ -1,54 +1,43 @@
 import styles from "./Button.module.css";
+import { buttonVariant } from "./buttonVariant";
 
 export default function Button({
+  secondary = false,
   warning = false,
   danger = false,
   success = false,
   info = false,
   disabled = false,
+  size = "m",
   text,
   aria,
   title,
   children,
   onClick,
   type = "submit",
-  isLinkStyle = false,
-  icon = false,
 }) {
-  const className = (main) => {
-    const modifier = () => {
-      if (warning) return "warning";
-      if (danger) return "danger";
-      if (success) return "success";
-      if (info) return "info";
-      return "primary";
-    };
+  const variant = buttonVariant({
+    secondary,
+    warning,
+    danger,
+    success,
+    info,
+  });
 
-    return `${main}--${modifier()}`;
-  };
-
-  const ariaLabel = aria || text;
-
-  if (isLinkStyle)
-    return (
-      <button
-        className={`${styles.link} ${styles[className("link")]}`}
-        aria-label={aria}
-        title={title}
-        onClick={onClick}
-        type={type}
-      >
-        {text}
-      </button>
-    );
+  const className = [
+    styles.button,
+    styles[`button--${variant}`],
+    styles[`button--${size}`],
+  ].join(" ");
 
   return (
     <button
-      className={`${styles.button} ${styles[className("button")]} ${icon ? styles["button--icon"] : ""}`}
+      className={className}
       aria-label={aria}
       title={title}
       onClick={onClick}
       type={type}
+      disabled={disabled}
     >
       {!text && children && <>{children}</>}
       {text && !children && <>{text}</>}

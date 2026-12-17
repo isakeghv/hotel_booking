@@ -1,8 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import styles from "./Cart.module.css";
-import Button from "../Button/Button";
+import LinkButton from "../LinkButton/LinkButton";
+import IconButton from "../IconButton/IconButton";
+import StatusChip from "../StatusChip/StatusChip";
 
-export default function Cart({ onNavigate, data }) {
+export default function Cart({ data }) {
   const [isOpen, setIsOpen] = useState(false);
   const [timeLeft, setTimeLeft] = useState(null);
   const containerId = useId();
@@ -47,30 +49,18 @@ export default function Cart({ onNavigate, data }) {
     return `${start.toLocaleDateString(undefined, options)} – ${end.toLocaleDateString(undefined, options)}`;
   };
 
-  const handleNavigate = (path) => {
-    setIsOpen(false);
-    onNavigate?.(path);
-  };
-
   const buttonLabel = isOpen ? "Close shopping cart" : "Open shopping cart";
 
   return (
     <div className={`${styles.cart} ${isOpen ? styles["cart--open"] : ""}`}>
-      <button
-        type="button"
-        className={styles.cart__button}
-        aria-label={buttonLabel}
-        title={buttonLabel}
-        aria-expanded={isOpen}
-        aria-controls={containerId}
+      <IconButton
+        secondary
+        label={buttonLabel}
+        expanded={isOpen}
+        controls={containerId}
         onClick={() => setIsOpen((prev) => !prev)}
       >
-        <svg
-          className={styles.cart__icon}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          focusable="false"
-        >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.76L20 8H6.2" />
           <circle cx="9" cy="19.5" r="1.5" />
           <circle cx="17" cy="19.5" r="1.5" />
@@ -80,7 +70,7 @@ export default function Cart({ onNavigate, data }) {
             {items.length}
           </span>
         )}
-      </button>
+      </IconButton>
 
       <section
         id={containerId}
@@ -90,10 +80,10 @@ export default function Cart({ onNavigate, data }) {
         <header className={styles.cart__header}>
           <p className={styles.cart__headline}>Shopping cart</p>
           {!isEmpty && timeLeft && (
-            <p className={styles.cart__expiration}>
-              Expires in {timeLeft.minutes.value} {timeLeft.minutes.text},{" "}
-              {timeLeft.seconds.value} {timeLeft.seconds.text}
-            </p>
+            <StatusChip
+              status="warning"
+              text={`Expires in ${timeLeft.minutes.value} ${timeLeft.minutes.text}, ${timeLeft.seconds.value} ${timeLeft.seconds.text}`}
+            />
           )}
         </header>
 
@@ -166,12 +156,10 @@ export default function Cart({ onNavigate, data }) {
         <footer className={styles.cart__footer}>
           {!isEmpty && (
             <>
-              <Button
-                isLinkStyle
-                type="button"
+              <LinkButton
+                to="/cart"
                 text="Go to cart"
-                aria="Go to cart"
-                onClick={() => handleNavigate(`/cart`)}
+                onClick={() => setIsOpen(false)}
               />
             </>
           )}

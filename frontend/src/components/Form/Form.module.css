@@ -1,7 +1,8 @@
 .form{
-    background-color: var(--color-surface);
+    background-color: var(--color-surface-raised);
     padding: var(--spacing-xl) var(--spacing-l) var(--spacing-xxl);
-    border: var(--color-border) solid 1px;
+    border: var(--border-width) solid var(--color-border);
+    box-shadow: var(--shadow-1);
     border-radius: var(--radius-m);
     display: flex;
     flex-direction: column;

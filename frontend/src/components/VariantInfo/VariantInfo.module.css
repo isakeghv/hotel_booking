@@ -4,8 +4,9 @@
     gap: var(--spacing-s);
     padding: var(--spacing-l);
     background-color: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-l);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-1);
 }
 
 .variant__header{
@@ -17,10 +18,8 @@
 .variant__label{
     margin: 0;
     font-size: var(--font-size-small);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-primary);
 }
 
 .variant__name{
@@ -32,8 +31,8 @@
 .variant__subtitle{
     margin: var(--spacing-s) 0 0;
     font-size: var(--font-size-small);
-    font-weight: 600;
-    color: var(--color-text-muted);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
 }
 
 .variant__list{
@@ -42,7 +41,7 @@
     list-style: none;
 }
 
-@media (max-width: 40rem){
+@media (max-width: 40em){
     .variant{
         padding: var(--spacing-m);
     }
