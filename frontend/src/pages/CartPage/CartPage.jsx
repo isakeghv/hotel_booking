@@ -200,7 +200,7 @@ export default function CartPage() {
                           {item.nights === 1 ? "night" : "nights"}
                         </dt>
                         <dd>
-                          {item.price} {currency}
+                          {item.total} {currency}
                         </dd>
                       </div>
                       {extras.map((extra) => {
@@ -214,7 +214,7 @@ export default function CartPage() {
                               {extra.amount > 1 && ` × ${extra.amount}`}
                             </dt>
                             <dd>
-                              {extra.price} {currency}
+                              {extra.total} {currency}
                             </dd>
                           </div>
                         );
@@ -259,7 +259,7 @@ export default function CartPage() {
           <footer className={styles.summary__footer}>
             <Button
               type="button"
-              onClick={() => navigate("/checkout/addons")}
+              onClick={() => navigate("/checkout")}
               text="Continue to checkout"
             />
           </footer>
