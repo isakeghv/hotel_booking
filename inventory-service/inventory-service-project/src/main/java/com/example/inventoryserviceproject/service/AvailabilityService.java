@@ -125,10 +125,10 @@ public class AvailabilityService {
      *
      * @param userId    the id of the user whose cart the rooms are added to
      * @param variantId the id of the chosen variant
-     * @param query     the validated amount of rooms and dates
+     * @param query     the validated amount of rooms, guests and dates
      * @return the reserved rooms with their prices
      * @throws NotFoundException       if the variant or its room type does not exist or is not active
-     * @throws ConflictException       if not enough rooms are available, or the cart is about to expire
+     * @throws ConflictException       if the guests do not fit in the rooms, not enough rooms are available, or the cart is about to expire
      * @throws InternalServerException if the cache cannot be reached
      */
     public AvailabilityResponse reserveRooms(UUID userId, UUID variantId, ReviewAvailabilityQuery query){
@@ -136,6 +136,12 @@ public class AvailabilityService {
                 .filter(v -> v.isActive() && v.getRoomType().getIsActive())
                 .orElseThrow(() -> new NotFoundException("This room option is no longer available"));
         RoomType roomType = variant.getRoomType();
+
+        // Checked before anything is held, so nothing has to be released again
+        int capacity = capacityOf(roomType.getRoomTypeId());
+        if (query.guests() > query.amount() * capacity){
+            throw new ConflictException("The guests do not fit in " + query.amount() + " of these rooms");
+        }
 
         // Check-in and check-out times are applied right away, so the cart holds exact times
         LocalDateTime from = query.from().atTime(checkInTime);
@@ -172,6 +178,40 @@ public class AvailabilityService {
         } catch (RedisConnectionFailureException e){
             throw new InternalServerException("Reservations are temporarily unavailable. Please try again");
         }
+    }
+
+    /**
+     * Loads the beds of a room type and calculates how many guests one room
+     * of it sleeps. Two queries, however many beds.
+     *
+     * @param roomTypeId the id of the room type
+     * @return the number of guests one room sleeps, 0 if it has no beds
+     */
+    private int capacityOf(UUID roomTypeId){
+        List<RoomBed> roomBeds = roomBedsRepository.findByIdRoomTypeId(roomTypeId);
+        List<UUID> bedIds = roomBeds.stream().map(RoomBed::getBedId).distinct().toList();
+        Map<UUID, Bed> bedsById = bedRepository.findAllById(bedIds).stream()
+                .collect(Collectors.toMap(Bed::getBedId, Function.identity()));
+
+        return roomCapacity(roomBeds, bedsById);
+    }
+
+    /**
+     * Calculates how many guests one room sleeps: each linked bed's capacity
+     * times the number of those beds. Used by both search and reserve, so they
+     * never disagree on what fits. A bed that no longer exists counts as 0.
+     *
+     * @param roomBeds the beds linked to the room type
+     * @param bedsById the bed types, by id
+     * @return the number of guests one room sleeps, 0 if it has no beds
+     */
+    private int roomCapacity(List<RoomBed> roomBeds, Map<UUID, Bed> bedsById){
+        return roomBeds.stream()
+                .mapToInt(roomBed -> {
+                    Bed bed = bedsById.get(roomBed.getBedId());
+                    return bed == null ? 0 : bed.getCapacity() * roomBed.getAmount();
+                })
+                .sum();
     }
 
     /**
@@ -268,7 +308,7 @@ public class AvailabilityService {
             if (variant == null) continue;
 
             List<RoomBed> beds = roomBedsByType.getOrDefault(roomTypeId, List.of());
-            int capacity = beds.stream().mapToInt(roomBed -> bedsById.get(roomBed.getBedId()).getCapacity() * roomBed.getAmount()).sum();
+            int capacity = roomCapacity(beds, bedsById);
             if (capacity == 0) continue;
 
             // At least the minimum asked for, and enough for all guests
@@ -286,45 +326,25 @@ public class AvailabilityService {
     }
 
     /**
-     * Checks that an extra can be added to a booking, and prices it for the
-     * user's stay. Nothing is stored in the cache, as extras are not limited.
+     * Checks that an extra can be added to a booking, and prices it for one
+     * person for a number of nights. Nothing is stored, as extras are not
+     * limited. Extras with a fixed price cost their price once, others their
+     * price per night.
      *
-     * <p>The stay is read from the user's cart, from the earliest check-in to the
-     * latest check-out, so the booking-service does not need to send the dates.
-     * Extras with a fixed price are priced per unit, others per unit per night.
-     *
-     * @param userId  the id of the user whose cart the stay is read from
      * @param extraId the id of the extra
-     * @param query   the validated amount of the extra
-     * @return the extra with its price for the stay
-     * @throws NotFoundException       if the extra does not exist or is not active
-     * @throws ConflictException       if the extra cannot be added to a booking, or the cart has no rooms
-     * @throws InternalServerException if the cache cannot be reached
+     * @param query   the validated number of nights
+     * @return the extra with its price for one person
+     * @throws NotFoundException if the extra does not exist or is not active
+     * @throws ConflictException if the extra cannot be added to a booking
      */
-    public ExtraAvailabilityResponse verifyExtra(UUID userId, UUID extraId, ReviewExtraQuery query){
+    public ExtraAvailabilityResponse verifyExtra(UUID extraId, ReviewExtraQuery query){
         Extra extra = extraRepository.findById(extraId)
                 .filter(Extra::getIsActive)
                 .orElseThrow(() -> new NotFoundException("This extra is no longer available"));
         if (!extra.getAddonPossible()) throw new ConflictException("This extra cannot be added to a booking");
 
-        try {
-            // An expired cart has no items, so both are checked together
-            List<CartItem> cartItems = reservedCache.getCartItems(userId);
-            Optional<Instant> expiresAt = reservedCache.getCartExpiry(userId);
-            if (cartItems.isEmpty() || expiresAt.isEmpty()){
-                throw new ConflictException("Add a room to your booking before adding extras");
-            }
-
-            // The whole stay: earliest check-in to latest check-out, in case the rooms have different dates
-            LocalDateTime from = cartItems.stream().map(CartItem::from).min(Comparator.naturalOrder()).orElseThrow();
-            LocalDateTime to = cartItems.stream().map(CartItem::to).max(Comparator.naturalOrder()).orElseThrow();
-            int nights = PriceUtils.nights(from.toLocalDate(), to.toLocalDate());
-
-            int total = PriceUtils.extraTotal(extra.getPrice(), extra.getIsPriceFixed(), query.amount(), nights);
-            return extraAvailabilityResMapper.toResponse(extra, query.amount(), from, to, nights, total, expiresAt.get());
-        } catch (RedisConnectionFailureException e){
-            throw new InternalServerException("Extras are temporarily unavailable. Please try again");
-        }
+        int total = PriceUtils.extraTotal(extra.getPrice(), extra.getIsPriceFixed(), 1, query.nights());
+        return extraAvailabilityResMapper.toResponse(extra, query.nights(), total);
     }
 
     /**

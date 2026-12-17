@@ -5,9 +5,6 @@ import com.example.inventoryserviceproject.model.Extra;
 import com.example.inventoryserviceproject.utils.PriceUtils;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
-import java.time.LocalDateTime;
-
 /**
  * Converts a priced extra into an {@link ExtraAvailabilityResponse}.
  */
@@ -15,24 +12,16 @@ import java.time.LocalDateTime;
 public class ExtraAvailabilityResMapper {
 
     /**
-     * Builds the response for an extra priced for the user's stay.
+     * Builds the response for an extra priced for one person.
      *
-     * @param extra     the extra
-     * @param amount    the number of units
-     * @param from      the start of the stay the price is based on
-     * @param to        the end of the stay the price is based on
-     * @param nights    the number of nights in the stay
-     * @param total     the price of the extra for the whole stay
-     * @param expiresAt when the user's cart expires
+     * @param extra  the extra
+     * @param nights the number of nights the price is for
+     * @param total  the price for one person for the nights
      * @return the response object
      */
-    public ExtraAvailabilityResponse toResponse(Extra extra, int amount, LocalDateTime from, LocalDateTime to, int nights, int total, Instant expiresAt){
-        return new ExtraAvailabilityResponse(
-                PriceUtils.CURRENCY,
-                expiresAt,
-                new ExtraAvailabilityResponse.ExtraInfo(extra.getExtraId(), extra.getName(), extra.getPrice(), extra.getIsPriceFixed()),
-                amount,
-                new ExtraAvailabilityResponse.StayInfo(from, to, nights),
-                total);
+    public ExtraAvailabilityResponse toResponse(Extra extra, int nights, int total){
+        ExtraAvailabilityResponse.ExtraInfo extraInfo = new ExtraAvailabilityResponse.ExtraInfo(
+                extra.getExtraId(), extra.getName(), extra.getPrice(), extra.getIsPriceFixed());
+        return new ExtraAvailabilityResponse(PriceUtils.CURRENCY, extraInfo, nights, total);
     }
 }

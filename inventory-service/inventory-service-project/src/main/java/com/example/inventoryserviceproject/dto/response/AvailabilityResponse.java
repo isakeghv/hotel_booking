@@ -38,25 +38,20 @@ public record AvailabilityResponse(
     public record AddonCategory(UUID categoryId, String category, List<Addon> extras) {}
 
     /**
-     * An extra that can be added to the booking: the same fields as in the list
-     * of extras, plus its price for this stay.
+     * An extra that can be added to the booking, with its price for one person for this stay.
      *
-     * @param extraId       the id of the extra
-     * @param name          the name of the extra
-     * @param price         the price of one unit: per stay if fixed, otherwise per night
-     * @param addonPossible whether the extra can be added to a booking, always true here
-     * @param isActive      whether the extra is active, always true here
-     * @param isPriceFixed  true if the price is per stay, false if per night
-     * @param total         the price of one unit for this request's stay
+     * @param extraId      the id of the extra
+     * @param name         the name of the extra
+     * @param price        the price for one person: per stay if fixed, otherwise per night
+     * @param isPriceFixed true if the price is per stay, false if per night
+     * @param total        the price for one person for this request's stay
      */
     public record Addon(
             UUID extraId,
             String name,
             int price,
-            boolean addonPossible,
-            boolean isActive,
             boolean isPriceFixed,
-            @Schema(description = "Price of one unit for this request's stay: price × nights, or price once if isPriceFixed. In USD", example = "90")
+            @Schema(description = "Price for one person for this request's stay: price × nights, or price once if isPriceFixed. In USD", example = "90")
             int total
     ) {}
 

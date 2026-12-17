@@ -110,8 +110,6 @@ public class AvailabilityResMapper {
                 extra.getExtraId(),
                 extra.getName(),
                 extra.getPrice(),
-                extra.getAddonPossible(),
-                extra.getIsActive(),
                 extra.getIsPriceFixed(),
                 total);
     }

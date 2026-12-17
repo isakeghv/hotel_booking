@@ -17,6 +17,11 @@ public record ReviewAvailabilityQuery(
         @Schema(description = "Number of rooms to hold, 1-10. Use roomsToBook from the search", example = "2")
         Integer amount,
 
+        @NotNull(message = "Number of guests is required")
+        @Range(min = 1, max = 20, message = "Number of guests must be between 1 and 20")
+        @Schema(description = "Number of guests staying in these rooms, 1-20. At least one per room, and at most the rooms' capacity", example = "3")
+        Integer guests,
+
         @NotNull(message = "Check-in date is required, e.g. 2026-11-05")
         @FutureOrPresent(message = "Check-in date cannot be in the past")
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -29,6 +34,19 @@ public record ReviewAvailabilityQuery(
         LocalDate to
 ) {
         public static final int MAX_NIGHTS = 30;
+
+        /**
+         * Used by validation to ensure every room gets at least one guest.
+         * Missing values are left to {@link NotNull}.
+         *
+         * @return true if there are at least as many guests as rooms, or if either is missing
+         */
+        @Hidden
+        @AssertTrue(message = "There must be at least one guest per room")
+        public boolean isGuestPerRoom(){
+                if (guests == null || amount == null) return true;
+                return guests >= amount;
+        }
 
         /**
          * Used by validation to ensure the stay ends after it starts. Missing
