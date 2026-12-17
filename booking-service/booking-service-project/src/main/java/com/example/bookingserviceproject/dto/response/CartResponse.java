@@ -10,7 +10,7 @@ import java.util.UUID;
  * The user's cart. Only contains what the user needs to see and act on: room
  * numbers, the bookingId and the inventory ids of room types and variants are
  * left out. The itemId is included, as it is used to remove a room and to add
- * extras to it.
+ * extras to it, and so is the selectionId, used to add an extra to all rooms of a selection.
  *
  * @param expiresAt when the cart expires (UTC), or null if the cart is empty
  * @param currency  the currency of all prices
@@ -30,18 +30,23 @@ public record CartResponse(
     /**
      * One room in the cart.
      *
-     * @param itemId   the id of the room in the cart
-     * @param roomType the name of the room type
-     * @param variant  the name of the chosen variant
-     * @param from     check-in date and time
-     * @param to       check-out date and time
-     * @param nights   the number of nights
-     * @param total    the price of the room for the whole stay, without extras
-     * @param extras   the extras added to this room. Always present, empty if the room has none
+     * @param itemId      the id of the room in the cart
+     * @param selectionId the id of the selection the room was added in, used to add an extra to all its rooms
+     * @param guests      the number of guests in the room
+     * @param roomType    the name of the room type
+     * @param variant     the name of the chosen variant
+     * @param from        check-in date and time
+     * @param to          check-out date and time
+     * @param nights      the number of nights
+     * @param total       the price of the room for the whole stay, without extras
+     * @param extras      the extras added to this room. Always present, empty if the room has none
      */
     @Schema(description = "A room in the cart, with its extras")
     public record Item(
             UUID itemId,
+            UUID selectionId,
+            @Schema(description = "The number of guests in the room", example = "2")
+            int guests,
             String roomType,
             String variant,
             LocalDateTime from,

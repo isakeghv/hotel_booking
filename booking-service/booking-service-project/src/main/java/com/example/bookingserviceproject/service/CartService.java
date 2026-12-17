@@ -8,7 +8,9 @@ import com.example.bookingserviceproject.client.InventoryClient;
 import com.example.bookingserviceproject.dto.inventory.InventoryExtraPrice;
 import com.example.bookingserviceproject.dto.inventory.InventoryReservation;
 import com.example.bookingserviceproject.dto.request.ReviewAddRooms;
+import com.example.bookingserviceproject.dto.response.AddonCategoryResponse;
 import com.example.bookingserviceproject.dto.response.CartResponse;
+import com.example.bookingserviceproject.dto.response.Envelopes;
 import com.example.bookingserviceproject.exception.ConflictException;
 import com.example.bookingserviceproject.exception.EventPublishException;
 import com.example.bookingserviceproject.exception.InternalServerException;
@@ -25,7 +27,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -77,12 +82,17 @@ public class CartService {
      * checks that they are free and holds them. The first room added starts
      * the cart, which expires 5 minutes before inventory's cart and is never extended.
      *
+     * <p>The rooms added by one request form a selection. Its guests are split
+     * over its rooms once, here, and stored on each room, so extras added to
+     * the selection later are counted from the same split.
+     *
      * @param userId  the id of the user
-     * @param request the validated request: variant, amount of rooms and dates
-     * @return the whole cart after the rooms were added
-     * @throws ConflictException if the booking is being completed, the cart is about to expire, or inventory refuses (passed on)
+     * @param request the validated request: variant, amount of rooms, guests and dates
+     * @return the whole cart after the rooms were added, the selection's id, and the extras that can be added to it
+     * @throws ConflictException if the booking is being completed, the cart is about to expire, or inventory refuses (passed on),
+     *                           e.g. when the guests do not fit in the rooms
      */
-    public CartResponse addRooms(UUID userId, ReviewAddRooms request){
+    public Envelopes.AddRoomsResult addRooms(UUID userId, ReviewAddRooms request){
         if (fromCache(() -> bookingCart.isCompleted(userId))) throw new ConflictException(BOOKING_IN_PROGRESS);
 
         // Checked before calling inventory: rooms added to a cart that is about to expire cannot be paid for in time
@@ -92,7 +102,7 @@ public class CartService {
         }
 
         InventoryReservation reservation = inventoryClient.reserveRooms(
-                userId, request.variantId(), request.amount(), request.from(), request.to());
+                userId, request.variantId(), request.amount(), request.guests(), request.from(), request.to());
         List<UUID> itemIds = reservation.rooms().stream().map(InventoryReservation.Room::itemId).toList();
 
         // Inventory's cart outlives this by 5 minutes. If this is expired within that time, inventory returns its old expiry
@@ -103,9 +113,8 @@ public class CartService {
             throw new ConflictException("Your previous cart has just expired. Please try again in a few minutes");
         }
 
-        List<CartItem> items = reservation.rooms().stream()
-                .map(room -> cartItemMapper.toCartItem(room, reservation))
-                .toList();
+        UUID selectionId = UUID.randomUUID();
+        List<CartItem> items = toCartItems(reservation, selectionId, request.guests());
         try {
             Instant cartExpiry = bookingCart.getOrStartExpiry(userId, expiresAt);
             bookingCart.addItems(userId, items, cartExpiry);
@@ -117,7 +126,54 @@ public class CartService {
         }
 
         CartContents cart = fromCache(() -> bookingCart.getCart(userId));
-        return cartResMapper.toResponse(cart);
+        CartResponse cartResponse = cartResMapper.toResponse(cart);
+        List<AddonCategoryResponse> addons = cartResMapper.toAddonCategories(reservation.addons());
+        return new Envelopes.AddRoomsResult(cartResponse, selectionId, addons);
+    }
+
+    /**
+     * Converts the rooms inventory held into cart items of one selection, each
+     * with its share of the guests.
+     *
+     * @param reservation the held rooms
+     * @param selectionId the id of the selection the rooms are added in
+     * @param guests      the number of guests in the selection
+     * @return the cart items
+     */
+    private List<CartItem> toCartItems(InventoryReservation reservation, UUID selectionId, int guests){
+        Map<UUID, Integer> guestsByRoom = splitGuests(reservation.rooms(), guests);
+        return reservation.rooms().stream()
+                .map(room -> {
+                    int guestCount = guestsByRoom.get(room.itemId());
+                    return cartItemMapper.toCartItem(room, reservation, selectionId, guestCount);
+                })
+                .toList();
+    }
+
+    /**
+     * Splits the guests over the rooms of one selection, as evenly as possible.
+     * Always the same for the same rooms: they are taken in order of room number,
+     * each gets {@code guests / rooms}, and the remainder goes to the last rooms,
+     * one each. E.g. 4 guests in 3 rooms gives 1, 1, 2. Inventory has already
+     * checked that the guests fit, and all rooms are of the same room type.
+     *
+     * @param rooms  the rooms of the selection
+     * @param guests the number of guests, at least one per room
+     * @return the number of guests by itemId
+     */
+    private Map<UUID, Integer> splitGuests(List<InventoryReservation.Room> rooms, int guests){
+        List<InventoryReservation.Room> ordered = rooms.stream()
+                .sorted(Comparator.comparingInt(InventoryReservation.Room::roomNumber))
+                .toList();
+        int perRoom = guests / ordered.size();
+        int firstWithExtraGuest = ordered.size() - guests % ordered.size();
+
+        Map<UUID, Integer> guestsByRoom = new HashMap<>();
+        for (int i = 0; i < ordered.size(); i++){
+            int roomGuests = i >= firstWithExtraGuest ? perRoom + 1 : perRoom;
+            guestsByRoom.put(ordered.get(i).itemId(), roomGuests);
+        }
+        return guestsByRoom;
     }
 
     /**
@@ -174,7 +230,7 @@ public class CartService {
 
     /**
      * Sets how many of an extra a room in the user's cart has. A new extra is
-     * priced by the inventory-service. For an extra the room already has, the
+     * priced by the inventory-service for the room's nights. For an extra the room already has, the
      * amount is replaced and the total recalculated from the stored unit price,
      * without asking inventory.
      *
@@ -197,15 +253,54 @@ public class CartService {
         CartAddon addon = cart.findAddon(itemId, extraId)
                 .map(existing -> cartAddonMapper.withAmount(existing, amount))
                 .orElseGet(() -> {
-                    InventoryExtraPrice price = inventoryClient.priceExtra(userId, extraId, amount);
+                    InventoryExtraPrice price = inventoryClient.priceExtra(extraId, item.nights());
                     return cartAddonMapper.toCartAddon(price, item, amount);
                 });
+        List<CartAddon> addons = List.of(addon);
 
         try {
             // Replaces the line: the amount is set, not added, so the last request wins
-            bookingCart.putAddon(userId, addon, cart.expiresAt());
+            bookingCart.putAddons(userId, addons, cart.expiresAt());
         } catch (DataAccessException e){
             log.error("Could not store extra {} on room {} for user {} in the booking cache", extraId, itemId, userId, e);
+            throw new InternalServerException("The extra could not be added to your cart. Please try again");
+        }
+
+        return getCart(userId);
+    }
+
+    /**
+     * Adds an extra to every room of a selection, one line per room. Each room
+     * gets as many as it has guests, priced for its stay. The extra is always
+     * priced by the inventory-service, also if the rooms already have it, so
+     * the price is current and an extra no longer available is refused.
+     * Adding it again replaces the lines with the same result.
+     *
+     * @param userId      the id of the user
+     * @param selectionId the id of the selection
+     * @param extraId     the id of the extra
+     * @return the cart after the extra was added
+     * @throws ConflictException if the booking is being completed, or inventory refuses (passed on)
+     * @throws NotFoundException if the selection is not in the user's cart, or inventory does not know the extra (passed on)
+     */
+    public CartResponse addExtraToSelection(UUID userId, UUID selectionId, UUID extraId){
+        CartContents cart = fromCache(() -> bookingCart.getCart(userId));
+        if (cart.completed()) throw new ConflictException(BOOKING_IN_PROGRESS);
+        // Also covers an expired cart, and stops extras on rooms that are not this user's
+        List<CartItem> rooms = cart.findSelection(selectionId);
+        if (rooms.isEmpty()) throw new NotFoundException("These rooms are not in your cart");
+
+        // The rooms of a selection were added together, so they share the same stay
+        int nights = rooms.getFirst().nights();
+        InventoryExtraPrice price = inventoryClient.priceExtra(extraId, nights);
+        List<CartAddon> addons = rooms.stream()
+                .map(room -> cartAddonMapper.toCartAddon(price, room, room.guestCount()))
+                .toList();
+
+        try {
+            bookingCart.putAddons(userId, addons, cart.expiresAt());
+        } catch (DataAccessException e){
+            log.error("Could not store extra {} on selection {} for user {} in the booking cache", extraId, selectionId, userId, e);
             throw new InternalServerException("The extra could not be added to your cart. Please try again");
         }
 

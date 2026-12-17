@@ -64,18 +64,20 @@ public class InventoryClient {
      * @param userId    the id of the user whose cart the rooms are held in
      * @param variantId the id of the chosen variant
      * @param amount    the number of rooms
+     * @param guests    the number of guests in the rooms, checked against their capacity before anything is held
      * @param from      the check-in date
      * @param to        the check-out date
-     * @return the held rooms, with their itemIds and prices
-     * @throws PassThroughException        if inventory refuses, e.g. 404 variant not found, 409 not enough rooms
+     * @return the held rooms, with their itemIds and prices, and the extras that can be added to them
+     * @throws PassThroughException        if inventory refuses, e.g. 404 variant not found, 409 not enough rooms or the guests do not fit
      * @throws ServiceUnavailableException if inventory fails or cannot be reached
      */
-    public InventoryReservation reserveRooms(UUID userId, UUID variantId, int amount, LocalDate from, LocalDate to){
+    public InventoryReservation reserveRooms(UUID userId, UUID variantId, int amount, int guests, LocalDate from, LocalDate to){
         InventoryReservation.Result result;
         try {
             result = restClient.get()
                     .uri(uri -> uri.path("/inventory/availability/variants/{variantId}")
                             .queryParam("amount", amount)
+                            .queryParam("guests", guests)
                             .queryParam("from", from)
                             .queryParam("to", to)
                             .build(variantId))
@@ -99,23 +101,22 @@ public class InventoryClient {
     }
 
     /**
-     * Prices an extra in the inventory-service. Nothing is held there, as extras are not limited.
+     * Prices an extra for one person in the inventory-service. Nothing is held
+     * there, as extras are not limited.
      *
-     * @param userId  the id of the user whose cart the extra is priced for
      * @param extraId the id of the extra
-     * @param amount  how many of the extra
-     * @return the extra, with its unit price and total
+     * @param nights  the number of nights to price it for
+     * @return the extra, with its unit price and its total for one person
      * @throws PassThroughException        if inventory refuses, e.g. 404 extra not found, 409 cannot be bought separately
      * @throws ServiceUnavailableException if inventory fails or cannot be reached
      */
-    public InventoryExtraPrice priceExtra(UUID userId, UUID extraId, int amount){
+    public InventoryExtraPrice priceExtra(UUID extraId, int nights){
         InventoryExtraPrice.Result result;
         try {
             result = restClient.get()
                     .uri(uri -> uri.path("/inventory/availability/extras/{extraId}")
-                            .queryParam("amount", amount)
+                            .queryParam("nights", nights)
                             .build(extraId))
-                    .header("X-User-Id", userId.toString())
                     .retrieve()
                     .onStatus(HttpStatusCode::isError, (request, response) -> {
                         throw toException(response, EXTRA_UNAVAILABLE);
@@ -127,7 +128,7 @@ public class InventoryClient {
         }
 
         if (result == null || result.extra() == null || result.extra().extra() == null){
-            log.error("Inventory-service returned no price for extra {} and user {}", extraId, userId);
+            log.error("Inventory-service returned no price for extra {}", extraId);
             throw new ServiceUnavailableException(EXTRA_UNAVAILABLE);
         }
         return result.extra();

@@ -9,6 +9,7 @@ import java.util.UUID;
  * quoted by the inventory-service, so no further calls to inventory are needed.
  *
  * @param itemId         the id of the room in the cart, the same as inventory's itemId
+ * @param selectionId    the id of the selection the room was added in: the rooms added by one request
  * @param roomNumber     the room number
  * @param roomTypeId     the id of the room type
  * @param roomTypeName   the name of the room type
@@ -18,9 +19,11 @@ import java.util.UUID;
  * @param to             check-out date and time
  * @param nights         the number of nights
  * @param total          the price of the room for the whole stay, in USD
+ * @param guestCount     the number of guests in the room, split once when the rooms were added
  */
 public record CartItem(
         UUID itemId,
+        UUID selectionId,
         int roomNumber,
         UUID roomTypeId,
         String roomTypeName,
@@ -29,5 +32,6 @@ public record CartItem(
         LocalDateTime from,
         LocalDateTime to,
         int nights,
-        int total
+        int total,
+        int guestCount
 ) {}

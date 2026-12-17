@@ -14,10 +14,9 @@ public class CartAddonMapper {
 
     /**
      * Converts an extra priced by the inventory-service to an extra on a room in the cart.
-     * Only inventory's unit price is used: the total is calculated for the room's own nights,
-     * as an extra belongs to its room (inventory's total is for the whole stay in the cart).
+     * Inventory priced it for one person for the room's nights, so the total is that price times the amount.
      *
-     * @param price  the priced extra
+     * @param price  the extra, priced for one person for the room's nights
      * @param item   the room the extra is added to
      * @param amount how many of the extra
      * @return the cart addon, with its total for the room's stay
@@ -32,7 +31,7 @@ public class CartAddonMapper {
                 extra.unitPrice(),
                 extra.priceFixed(),
                 item.nights(),
-                PriceUtils.extraTotal(extra.unitPrice(), extra.priceFixed(), amount, item.nights()));
+                price.total() * amount);
     }
 
     /**

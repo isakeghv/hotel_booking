@@ -158,16 +158,21 @@ public class BookingCart {
     }
 
     /**
-     * Stores an extra on a room in the user's cart, replacing the line if the
-     * room already has that extra.
+     * Stores extras on rooms in the user's cart in one write, replacing the
+     * line of each room that already has that extra.
      *
      * @param userId    the id of the user
-     * @param addon     the extra
+     * @param addons    the extras, each on its own room
      * @param expiresAt when the cart expires, set again so a cart that expired meanwhile does not come back without an expiry
      */
-    public void putAddon(UUID userId, CartAddon addon, Instant expiresAt){
+    public void putAddons(UUID userId, List<CartAddon> addons, Instant expiresAt){
         String key = cartKey(userId);
-        redis.opsForHash().put(key, addonField(addon.itemId(), addon.extraId()), jsonMapper.writeValueAsString(addon));
+        Map<String, String> fields = new HashMap<>();
+        for (CartAddon addon : addons){
+            fields.put(addonField(addon.itemId(), addon.extraId()), jsonMapper.writeValueAsString(addon));
+        }
+
+        redis.opsForHash().putAll(key, fields);
         redis.expireAt(key, expiresAt);
     }
 

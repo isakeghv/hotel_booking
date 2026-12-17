@@ -54,6 +54,14 @@ public record CartContents(UUID bookingId, Instant expiresAt, List<CartItem> ite
     }
 
     /**
+     * @param selectionId the id of a selection
+     * @return the rooms added in that selection, or empty if none of them is in the cart
+     */
+    public List<CartItem> findSelection(UUID selectionId){
+        return items.stream().filter(item -> selectionId.equals(item.selectionId())).toList();
+    }
+
+    /**
      * @param itemId  the id of a room in the cart
      * @param extraId the id of an extra
      * @return the extra on that room, or empty if the room does not have it

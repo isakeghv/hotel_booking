@@ -17,6 +17,7 @@ import java.util.UUID;
  *
  * @param variantId the id of the chosen variant
  * @param amount    the number of rooms, 1-10
+ * @param guests    the number of guests staying in these rooms, at least one per room
  * @param from      the check-in date
  * @param to        the check-out date, after the check-in date
  */
@@ -30,6 +31,12 @@ public record ReviewAddRooms(
         @Range(min = 1, max = 10, message = "Amount of rooms must be between 1 and 10")
         @Schema(description = "The number of rooms, 1-10", example = "2")
         Integer amount,
+        // Wrapper type so a missing value is null and caught by @NotNull. There is no default
+        @NotNull(message = "Number of guests is required")
+        @Range(min = 1, max = 20, message = "Number of guests must be between 1 and 20")
+        @Schema(description = "The number of guests staying in these rooms, 1-20. At least one per room. " +
+                "The inventory-service checks that they fit in the rooms", example = "3")
+        Integer guests,
 
         @NotNull(message = "Check-in date is required, e.g. 2026-11-05")
         @FutureOrPresent(message = "Check-in date cannot be in the past")
@@ -53,6 +60,19 @@ public record ReviewAddRooms(
     public boolean isValidPeriod(){
         if (from == null || to == null) return true;
         return to.isAfter(from);
+    }
+
+    /**
+     * Used by validation to ensure every room gets at least one guest.
+     * Missing values are left to {@link NotNull}.
+     *
+     * @return true if there are at least as many guests as rooms, or if either is missing
+     */
+    @Hidden
+    @AssertTrue(message = "There must be at least one guest per room")
+    public boolean isGuestPerRoom(){
+        if (guests == null || amount == null) return true;
+        return guests >= amount;
     }
 
     /**

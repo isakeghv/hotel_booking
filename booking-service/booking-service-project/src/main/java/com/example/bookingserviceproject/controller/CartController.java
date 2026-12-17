@@ -42,9 +42,9 @@ public class CartController {
      * Adds rooms of one variant to the user's cart. The rooms are held by the
      * inventory-service, so no one else can book them while they are in the cart.
      *
-     * @param request the validated request: variant, amount of rooms and dates
+     * @param request the validated request: variant, amount of rooms, guests and dates
      * @param userId  the id of the signed-in user, set by the gateway
-     * @return a response with the whole cart after the rooms were added
+     * @return a response with the whole cart after the rooms were added, the selection's id, and the extras that can be added to it
      */
     @Operation(
             summary = "Add rooms to the cart",
@@ -57,21 +57,29 @@ public class CartController {
 
                     Each room gets an `itemId`, used to remove it or to set extras on it.
 
-                    **Response key:** `cart`, the whole cart after the change.
+                    The rooms added by this request form a **selection**, with its own `selectionId`. `guests` is split \
+                    over its rooms once, as evenly as possible and always the same way: e.g. 4 guests in 3 rooms gives \
+                    1, 1 and 2. Each room shows its `guests`.
+
+                    **Response keys:**
+                    - `cart`: the whole cart after the change.
+                    - `selectionId`: the selection just added, used to add an extra to all its rooms.
+                    - `addons`: the extras that can be added to the selection, by category. Each is priced for one \
+                    person for the stay; adding it charges that for each guest in each room.
                     """)
     @ApiResponse(responseCode = "200", description = "The rooms were added")
     @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ValidationErrorResult.class)), description = "Invalid input. `err` lists each invalid field with a message")
     @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The variant does not exist or is not active")
-    @ApiResponse(responseCode = "409", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "Not enough rooms are available, the cart is about to expire, or the booking is being completed")
+    @ApiResponse(responseCode = "409", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The guests do not fit in the rooms, not enough rooms are available, the cart is about to expire, or the booking is being completed")
     @ApiResponse(responseCode = "500", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The cart is temporarily unavailable")
     @ApiResponse(responseCode = "503", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "Rooms cannot be reserved right now")
     @PostMapping("/rooms")
-    public ResponseEntity<Envelopes.CartResult> addRooms(
+    public ResponseEntity<Envelopes.AddRoomsResult> addRooms(
             @Valid @RequestBody ReviewAddRooms request,
             @Parameter(hidden = true) @RequestHeader("X-User-Id") UUID userId
     ){
-        CartResponse cart = cartService.addRooms(userId, request);
-        return ClientResponse.ok(new Envelopes.CartResult(cart));
+        Envelopes.AddRoomsResult result = cartService.addRooms(userId, request);
+        return ClientResponse.ok(result);
     }
 
     /**
@@ -190,6 +198,42 @@ public class CartController {
             @Parameter(hidden = true) @RequestHeader("X-User-Id") UUID userId
     ){
         CartResponse cart = cartService.setExtra(userId, itemId, extraId, request.amount());
+        return ClientResponse.ok(new Envelopes.CartResult(cart));
+    }
+
+    /**
+     * Adds an extra to every room of a selection: the rooms added to the cart
+     * together. Each room gets as many as it has guests.
+     *
+     * @param selectionId the id of the selection
+     * @param extraId     the id of the extra
+     * @param userId      the id of the signed-in user, set by the gateway
+     * @return a response with the whole cart after the extra was added
+     */
+    @Operation(
+            summary = "Add an extra to a selection",
+            description = """
+                    **Access: Customer.**
+
+                    Adds the extra to every room of the selection, one line per room. Each room gets as many as it \
+                    has `guests`, priced for its stay: the extra's price for one person × the room's guests. \
+                    The price is always fetched again, so it is current. Adding it again gives the same result.
+
+                    **No body.** **Response key:** `cart`, the whole cart after the change.
+                    """)
+    @ApiResponse(responseCode = "200", description = "The extra was added")
+    @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "An id in the path is not a valid UUID")
+    @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The selection is not in the cart, or the extra does not exist or is not active")
+    @ApiResponse(responseCode = "409", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The extra cannot be bought separately, or the booking is being completed")
+    @ApiResponse(responseCode = "500", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The cart is temporarily unavailable")
+    @ApiResponse(responseCode = "503", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "Extras cannot be added right now")
+    @PutMapping("/selections/{selectionId}/extras/{extraId}")
+    public ResponseEntity<Envelopes.CartResult> addExtraToSelection(
+            @Parameter(description = "The id of the selection (`selectionId`)") @PathVariable UUID selectionId,
+            @Parameter(description = "The id of the extra in the inventory-service") @PathVariable UUID extraId,
+            @Parameter(hidden = true) @RequestHeader("X-User-Id") UUID userId
+    ){
+        CartResponse cart = cartService.addExtraToSelection(userId, selectionId, extraId);
         return ClientResponse.ok(new Envelopes.CartResult(cart));
     }
 

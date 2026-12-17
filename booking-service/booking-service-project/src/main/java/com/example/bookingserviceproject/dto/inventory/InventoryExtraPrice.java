@@ -6,16 +6,17 @@ import java.util.UUID;
 
 /**
  * An extra priced by the inventory-service, as returned by
- * {@code GET /inventory/availability/extras/{extraId}}. Nothing is held in
- * inventory. Only the fields the booking-service uses are read: inventory's
- * {@code amount} and {@code total} are ignored, as the total is calculated for
- * the room's own nights from the unit price.
+ * {@code GET /inventory/availability/extras/{extraId}}, priced for one person
+ * for a number of nights. Nothing is held in inventory. Only the fields the
+ * booking-service uses are read.
  *
  * @param extra the extra, with its price per unit
+ * @param total the price for one person for the nights asked for
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InventoryExtraPrice(
-        Extra extra
+        Extra extra,
+        int total
 ) {
     /**
      * The extra.

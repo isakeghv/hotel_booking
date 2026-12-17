@@ -19,6 +19,7 @@ import java.util.UUID;
  * @param roomType  the room type of the held rooms
  * @param variant   the chosen variant
  * @param rooms     the held rooms, each with its own itemId
+ * @param addons    the extras that can be added to these rooms, by category, priced for one person for the stay
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InventoryReservation(
@@ -28,7 +29,8 @@ public record InventoryReservation(
         int nights,
         RoomType roomType,
         Variant variant,
-        List<Room> rooms
+        List<Room> rooms,
+        List<AddonCategory> addons
 ) {
     /**
      * The room type of the held rooms.
@@ -56,6 +58,28 @@ public record InventoryReservation(
      * @param total      the price of the room for the whole stay, in USD
      */
     public record Room(UUID itemId, int roomNumber, int total) {}
+
+    /**
+     * The extras of one category that can be added to the held rooms.
+     *
+     * @param categoryId the id of the category
+     * @param category   the name of the category
+     * @param extras     the extras of the category
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record AddonCategory(UUID categoryId, String category, List<Addon> extras) {}
+
+    /**
+     * An extra that can be added to the held rooms.
+     *
+     * @param extraId      the id of the extra
+     * @param name         the name of the extra
+     * @param price        the price for one person: per stay if fixed, otherwise per night
+     * @param isPriceFixed true if the price is per stay, false if per night
+     * @param total        the price for one person for the stay
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Addon(UUID extraId, String name, int price, boolean isPriceFixed, int total) {}
 
     /**
      * The body of inventory's response: {@code {"reservation": {...}}}.

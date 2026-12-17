@@ -305,6 +305,9 @@ gateway:
     - path: /api/booking/cart/rooms/{itemId}/extras/{extraId}
       methods: [PATCH, DELETE]
       allowed-levels: [0]
+    - path: /api/booking/cart/selections/{selectionId}/extras/{extraId}
+      methods: [PUT]
+      allowed-levels: [0]
     - path: /api/booking/confirm
       methods: [POST]
       allowed-levels: [0]

@@ -4,6 +4,7 @@ import com.example.bookingserviceproject.dto.FieldError;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The response bodies of the endpoints. Every response is an object with one
@@ -18,6 +19,12 @@ public final class Envelopes {
 
     /** Body when the cart is returned. */
     public record CartResult(CartResponse cart) {}
+
+    /**
+     * Body when rooms are added to the cart: the whole cart, the selection the
+     * rooms were added in, and the extras that can be added to that selection.
+     */
+    public record AddRoomsResult(CartResponse cart, UUID selectionId, List<AddonCategoryResponse> addons) {}
 
     // ----- Bookings -----
 

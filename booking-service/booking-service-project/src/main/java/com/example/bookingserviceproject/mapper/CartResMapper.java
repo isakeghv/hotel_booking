@@ -3,6 +3,8 @@ package com.example.bookingserviceproject.mapper;
 import com.example.bookingserviceproject.cache.CartAddon;
 import com.example.bookingserviceproject.cache.CartContents;
 import com.example.bookingserviceproject.cache.CartItem;
+import com.example.bookingserviceproject.dto.inventory.InventoryReservation;
+import com.example.bookingserviceproject.dto.response.AddonCategoryResponse;
 import com.example.bookingserviceproject.dto.response.CartResponse;
 import com.example.bookingserviceproject.utils.PriceUtils;
 import org.springframework.stereotype.Component;
@@ -14,7 +16,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Converts a cart from the cache into a {@link CartResponse}.
+ * Converts a cart from the cache into a {@link CartResponse}, and the extras
+ * inventory offers for rooms just added into {@link AddonCategoryResponse}s.
  */
 @Component
 public class CartResMapper {
@@ -47,6 +50,34 @@ public class CartResMapper {
     }
 
     /**
+     * Builds the list of extras that can be added to the rooms just added, in
+     * inventory's order: categories and extras sorted by name.
+     *
+     * @param categories the extras by category, as returned by inventory, or null if it sent none
+     * @return the response objects, empty if there are none
+     */
+    public List<AddonCategoryResponse> toAddonCategories(List<InventoryReservation.AddonCategory> categories){
+        if (categories == null) return List.of();
+        return categories.stream()
+                .map(this::toAddonCategory)
+                .toList();
+    }
+
+    /**
+     * Builds the response for one category of extras that can be added.
+     *
+     * @param category the category, with its extras
+     * @return the response object
+     */
+    private AddonCategoryResponse toAddonCategory(InventoryReservation.AddonCategory category){
+        List<AddonCategoryResponse.Extra> extras = category.extras().stream()
+                .map(addon -> new AddonCategoryResponse.Extra(
+                        addon.extraId(), addon.name(), addon.price(), addon.isPriceFixed(), addon.total()))
+                .toList();
+        return new AddonCategoryResponse(category.categoryId(), category.category(), extras);
+    }
+
+    /**
      * Builds the response for one room in the cart, with its extras.
      *
      * @param item   the room
@@ -56,6 +87,8 @@ public class CartResMapper {
     private CartResponse.Item toItem(CartItem item, List<CartAddon> addons){
         return new CartResponse.Item(
                 item.itemId(),
+                item.selectionId(),
+                item.guestCount(),
                 item.roomTypeName(),
                 item.variantName(),
                 item.from(),
