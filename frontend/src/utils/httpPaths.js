@@ -24,7 +24,8 @@ export const bed = {}
 export const booking = {
     customerBookings: page => `/api/booking/bookings/me?page=${page}`,
     singleCustomerBooking: id => `/api/booking/bookings/me/${id}`,
-    bookingItem: (bookingID, itemID) => `/api/booking/bookings/me/${bookingID}/items/${itemID}`
+    bookingItem: (bookingID, itemID) => `/api/booking/bookings/me/${bookingID}/items/${itemID}`,
+    confirm: `/api/booking/confirm`,
 }
 
 export const cart = {

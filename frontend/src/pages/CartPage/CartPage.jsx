@@ -16,6 +16,10 @@ export default function CartPage() {
   const navigate = useNavigate();
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [now, setNow] = useState(() => Date.now());
+  const [addTargetId, setAddTargetId] = useState(null);
+  const [availableExtras, setAvailableExtras] = useState(null);
+  const [isLoadingExtras, setIsLoadingExtras] = useState(false);
+  const [extrasErr, setExtrasErr] = useState(null);
 
   const expiresAt = shoppingCart?.expiresAt;
 
@@ -30,8 +34,6 @@ export default function CartPage() {
     // TODO: Add logic to remove an item from a cart
     const res = await api.cart.removeItem(accessToken, itemId);
 
-    console.log(res);
-
     await getCart();
     setIsLoading(false);
   };
@@ -41,8 +43,44 @@ export default function CartPage() {
     const res = await api.cart.deleteCart(accessToken);
     await getCart();
     setIsLoading(false);
-    // Todo : Add logic to cancel cart
   };
+
+  const handleDeleteExtra = async(extraID, itemID) =>{
+    setIsLoading(true);
+    const res = await api.cart.deleteExtra(accessToken, itemID, extraID);
+    await getCart();
+    setIsLoading(false);
+  }
+
+  // used to fetch the extras to display in menu
+  const handleGetExtras = async() =>{
+    // Should initiate a loading-component in menu for displaying extras.
+    if (availableExtras) return;
+
+    setIsLoadingExtras(true);
+    setExtrasErr(null);
+    const res = await api.inventory.getAddonExtras(accessToken);
+    setIsLoadingExtras(false);
+
+    if (!res.ok) {
+      setExtrasErr("The extras could not be loaded. Please try again.");
+      return;
+    }
+
+    setAvailableExtras(res.data?.extras ?? []);
+  }
+
+  const handleOpenAddMenu = (itemId) => {
+    setAddTargetId(itemId);
+    handleGetExtras();
+  };
+
+  const handleAddExtra = async(extraID, itemID, guests) =>{
+    setIsLoading(true);
+    const res = await api.cart.addExtra(accessToken, itemID, extraID, {amount: guests})
+    await getCart();
+    setIsLoading(false);
+  }
 
   const currency = shoppingCart?.currency;
   const items = shoppingCart?.items?.filter((item) => !item.cancelled) ?? [];
@@ -78,16 +116,32 @@ export default function CartPage() {
     return `${pad(minutes)}:${pad(secs)}`;
   };
 
+  const addTarget = items.find((item) => item.itemId === addTargetId);
+
+  const addableCategories = addTarget
+    ? (availableExtras ?? [])
+        .map((category) => ({
+          ...category,
+          extras:
+            category.extras?.filter(
+              (extra) =>
+                !addTarget.includes?.some(
+                  (included) => included.extraId === extra.extraId,
+                ) &&
+                !addTarget.extras?.some(
+                  (added) => added.extraId === extra.extraId,
+                ),
+            ) ?? [],
+        }))
+        .filter((category) => category.extras.length > 0)
+    : [];
+
   const handleConfirm = async () => {
     if (confirmTarget?.type === "cart") await handleDeleteCart();
     if (confirmTarget?.type === "item")
       await handleRemoveItem(confirmTarget.item.itemId);
     setConfirmTarget(null);
   };
-
-  useEffect(() =>{
-    console.log(shoppingCart);
-  }, [shoppingCart])
 
   if (isFetchingCart || isLoading) {
     return <LoadingPage text="Fetching updated shopping-cart" />;
@@ -193,6 +247,26 @@ export default function CartPage() {
                       {item.nights === 1 ? "night" : "nights"}
                     </p>
 
+                    {item.includes?.length > 0 && (
+                      <div className={styles.includes}>
+                        <h4 className={styles.includes__title}>Included</h4>
+                        <ul className={styles.includes__list}>
+                          {item.includes.map((included) => {
+                            return (
+                              <li
+                                key={included.extraId}
+                                className={styles.includes__item}
+                              >
+                                {included.name}
+                                {included.amount > 1 &&
+                                  ` × ${included.amount}`}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
+
                     <dl className={styles.prices}>
                       <div className={styles.prices__row}>
                         <dt>
@@ -203,23 +277,60 @@ export default function CartPage() {
                           {item.total} {currency}
                         </dd>
                       </div>
-                      {extras.map((extra) => {
-                        return (
-                          <div
-                            key={extra.extraId}
-                            className={styles.prices__row}
-                          >
-                            <dt>
-                              {extra.name}
-                              {extra.amount > 1 && ` × ${extra.amount}`}
-                            </dt>
-                            <dd>
-                              {extra.total} {currency}
-                            </dd>
-                          </div>
-                        );
-                      })}
                     </dl>
+
+                    <div className={styles.extras}>
+                      <div className={styles.extras__header}>
+                        <h4 className={styles.extras__title}>Extras</h4>
+                        <Button
+                          isLinkStyle
+                          type="button"
+                          text="Add extras"
+                          aria={`Add extras to ${item.roomType}`}
+                          onClick={() => handleOpenAddMenu(item.itemId)}
+                        />
+                      </div>
+
+                      {extras.length === 0 && (
+                        <p className={styles.extras__empty}>
+                          No extras added
+                        </p>
+                      )}
+
+                      {extras.length > 0 && (
+                        <ul className={styles.extras__list}>
+                          {extras.map((extra) => {
+                            return (
+                              <li
+                                key={extra.extraId}
+                                className={styles.extras__item}
+                              >
+                                <span className={styles.extras__name}>
+                                  {extra.name}
+                                  {extra.amount > 1 && ` × ${extra.amount}`}
+                                </span>
+                                <span className={styles.extras__price}>
+                                  {extra.total} {currency}
+                                </span>
+                                <Button
+                                  danger
+                                  isLinkStyle
+                                  type="button"
+                                  text="Remove"
+                                  aria={`Remove ${extra.name} from ${item.roomType}`}
+                                  onClick={() =>
+                                    handleDeleteExtra(
+                                      extra.extraId,
+                                      item.itemId,
+                                    )
+                                  }
+                                />
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
 
                     <div className={styles.room__actions}>
                       <Button
@@ -265,6 +376,107 @@ export default function CartPage() {
           </footer>
         </aside>
       </div>
+
+      {addTarget && (
+        <PopUpWindow
+          wide
+          onExit={() => setAddTargetId(null)}
+          labelledBy="add-extras-title"
+          describedBy="add-extras-text"
+        >
+          <div className={styles.menu}>
+            <header className={styles.menu__header}>
+              <h2 id="add-extras-title" className={styles.menu__title}>
+                Add extras to {addTarget.roomType}
+              </h2>
+              <p id="add-extras-text" className={styles.menu__text}>
+                {formatStay(addTarget.from, addTarget.nights)} · Added for all{" "}
+                {addTarget.guests}{" "}
+                {addTarget.guests === 1 ? "guest" : "guests"} in the room
+              </p>
+            </header>
+
+            {isLoadingExtras && (
+              <p className={styles.menu__note} role="status">
+                Loading extras…
+              </p>
+            )}
+
+            {extrasErr && (
+              <p className={styles.menu__error} role="alert">
+                {extrasErr}
+              </p>
+            )}
+
+            {!isLoadingExtras &&
+              !extrasErr &&
+              addableCategories.length === 0 && (
+                <p className={styles.menu__note}>
+                  There are no more extras to add to this room.
+                </p>
+              )}
+
+            {!isLoadingExtras &&
+              addableCategories.map((category) => {
+                const headingId = `extras-category-${category.categoryId}`;
+
+                return (
+                  <section
+                    key={category.categoryId}
+                    className={styles.category}
+                    aria-labelledby={headingId}
+                  >
+                    <h3 id={headingId} className={styles.category__title}>
+                      {category.category}
+                    </h3>
+                    <ul className={styles.category__list}>
+                      {category.extras.map((extra) => {
+                        return (
+                          <li
+                            key={extra.extraId}
+                            className={styles.category__item}
+                          >
+                            <div className={styles.category__info}>
+                              <span className={styles.category__name}>
+                                {extra.name}
+                              </span>
+                              <span className={styles.category__price}>
+                                {extra.price} {currency} per person{" "}
+                                {extra.isPriceFixed ? "per stay" : "per night"}
+                              </span>
+                            </div>
+                            <Button
+                              type="button"
+                              text="Add"
+                              aria={`Add ${extra.name} to ${addTarget.roomType}`}
+                              title={`Add ${extra.name}`}
+                              onClick={() =>
+                                handleAddExtra(
+                                  extra.extraId,
+                                  addTarget.itemId,
+                                  addTarget.guests,
+                                )
+                              }
+                            />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                );
+              })}
+
+            <footer className={styles.menu__actions}>
+              <Button
+                type="button"
+                text="Done"
+                aria="Close the extras menu"
+                onClick={() => setAddTargetId(null)}
+              />
+            </footer>
+          </div>
+        </PopUpWindow>
+      )}
 
       {confirmTarget && (
         <PopUpWindow
