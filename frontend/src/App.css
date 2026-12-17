@@ -12,8 +12,25 @@
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
 
+  --font-size-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --font-size-body: clamp(1rem, 0.95rem + 0.125vw, 1.0625rem);
+  --font-size-h4: clamp(1.125rem, 1.083rem + 0.185vw, 1.25rem);
+  --font-size-h3: clamp(1.3125rem, 1.25rem + 0.278vw, 1.5rem);
+  --font-size-h2: clamp(1.625rem, 1.417rem + 0.926vw, 2.25rem);
+  --font-size-h1: clamp(2.375rem, 2.042rem + 1.481vw, 3.375rem);
+  --font-size-display: clamp(3.5rem, 2.833rem + 2.963vw, 5.5rem);
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.15;
+  --line-height-heading: 1.25;
+  --line-height-body: 1.6;
+
   --color-bg: #fdfdfd;
-  --color-surface: #f7f5f2;
+  --color-surface: #f1ebe2;
   --color-surface-raised: #ffffff;
   --color-text: #1c2430;
   --color-text-muted: #5a6472;
@@ -21,11 +38,23 @@
   --color-border: #ddd8d0;
   --color-border-strong: #7a8494;
 
+  --color-brand-deep: #0b3d44;
+  --color-on-brand-deep: #ffffff;
+  --color-on-brand-deep-muted: #c3d9db;
+  --color-brand-sand: #efe6d8;
+  --color-brand-tint: #dcebec;
+
+  --color-highlight: #b4472e;
+  --color-on-highlight: #ffffff;
+  --color-highlight-subtle: #f8e6df;
+  --color-highlight-subtle-text: #8a3420;
+
   --color-link: #0e6672;
   --color-link-hover: #0b5560;
   --color-link-active: #08454e;
 
   --color-focus-ring: #1d63b8;
+  --color-focus-ring-inverse: #f2c76b;
 
   --color-primary: #0e6672;
   --color-primary-hover: #0b5560;
@@ -44,6 +73,8 @@
   --color-accent-active: #c2861a;
   --color-on-accent: #1f1708;
   --color-accent-border: #8f6206;
+  --color-accent-subtle: #fbf0d9;
+  --color-accent-subtle-text: #6b4a06;
 
   --color-success: #1e7a46;
   --color-success-hover: #18663a;
@@ -68,15 +99,20 @@
   --color-danger-subtle-text: #8a1c25;
 
   --color-info: #71abf2;
-  --color-info-hover: #8bb6ea;
-  --color-info-active: #589aea;
-  --color-on-info: #ffffff;
+  --color-info-hover: #589aea;
+  --color-info-active: #8bb6ea;
+  --color-on-info: #1c2430;
+  --color-info-border: #144a8a;
   --color-info-subtle: #e6eff9;
   --color-info-subtle-text: #144a8a;
+
+  --color-neutral-subtle: #eef0f3;
+  --color-neutral-subtle-text: #3d4a5c;
 
   --color-disabled-bg: #e9ecef;
   --color-disabled-text: #8a929e;
 
+  --spacing-none: 0;
   --spacing-xs: 0.25rem;
   --spacing-s: 0.5rem;
   --spacing-m: 1rem;
@@ -84,54 +120,128 @@
   --spacing-xl: clamp(1.5rem, 1rem + 2vw, 2rem);
   --spacing-xxl: clamp(2rem, 1.25rem + 3vw, 3rem);
 
-  --radius-xs: 0.25rem;
-  --radius-s: 0.5rem;
-  --radius-m: calc(var(--radius-xs) + var(--spacing-s));
+  --radius-none: 0;
+  --radius-xs: 0.125rem;
+  --radius-s: 0.25rem;
+  --radius-m: calc(var(--radius-s) + var(--spacing-xs));
   --radius-l: calc(var(--radius-s) + var(--spacing-s));
-  --radius-xl: calc(var(--radius-s) + var(--spacing-m));
-  --radius-xxl: calc(var(--radius-l) + var(--spacing-m));
+  --radius-xl: calc(var(--radius-m) + var(--spacing-s));
+  --radius-xxl: calc(var(--radius-m) + var(--spacing-m));
   --radius-full: 9999rem;
 
-  --font-size-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
-  --font-size-body: clamp(1rem, 0.95rem + 0.125vw, 1.0625rem);
-  --font-size-h4: clamp(1.125rem, 1.083rem + 0.185vw, 1.25rem);
-  --font-size-h3: clamp(1.3125rem, 1.25rem + 0.278vw, 1.5rem);
-  --font-size-h2: clamp(1.625rem, 1.417rem + 0.926vw, 2.25rem);
-  --font-size-h1: clamp(2.375rem, 2.042rem + 1.481vw, 3.375rem);
+  --border-width: 0.0625rem;
+  --border-width-strong: 0.125rem;
+
+  --shadow-1:
+    0 0.0625rem 0.125rem rgb(28 36 48 / 0.06),
+    0 0.25rem 0.75rem rgb(28 36 48 / 0.07);
+  --shadow-2:
+    0 0.125rem 0.25rem rgb(28 36 48 / 0.06),
+    0 0.75rem 1.5rem rgb(28 36 48 / 0.11);
+  --shadow-3:
+    0 0.25rem 0.5rem rgb(28 36 48 / 0.08), 0 1.5rem 3rem rgb(28 36 48 / 0.18);
+
+  --focus-ring:
+    0 0 0 0.125rem var(--color-bg), 0 0 0 0.25rem var(--color-focus-ring);
+  --focus-ring-inverse:
+    0 0 0 0.125rem var(--color-brand-deep),
+    0 0 0 0.25rem var(--color-focus-ring-inverse);
+
+  --control-height-s: 2.5rem;
+  --control-height-m: 3rem;
+  --control-height-l: 3.5rem;
+  --tap-target-min: 2.75rem;
+  --icon-size-s: 1rem;
+  --icon-size-m: 1.25rem;
+  --icon-size-l: 1.5rem;
+
+  --container-max: 90rem;
+  --container-text: 42rem;
+  --container-form: 36rem;
+  --container-padding: var(--spacing-l);
+  --grid-columns: 12;
+  --grid-gap: var(--spacing-l);
+
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0.01ms;
+    --duration-base: 0.01ms;
+    --duration-slow: 0.01ms;
+  }
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
 }
 
 h1 {
-  font-size: var(--font-size-h1);
   font-family: var(--font-heading);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
 }
 
 h2 {
-  font-size: var(--font-size-h2);
   font-family: var(--font-heading);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-semibold);
 }
 
 h3 {
-  font-size: var(--font-size-h3);
   font-family: var(--font-heading);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-medium);
 }
 
 h4 {
+  font-family: var(--font-body);
   font-size: var(--font-size-h4);
-  font-family: var(--font-heading);
+  font-weight: var(--font-weight-semibold);
 }
 
-p,
+.display {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+small {
+  font-size: var(--font-size-small);
+}
+
 button,
-li,
-span,
-a,
-label,
 input,
-dt,
-dd,
-dl,
-img,
-figure {
-  font-family: var(--font-body);
-  font-size: var(--font-size-body);
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }

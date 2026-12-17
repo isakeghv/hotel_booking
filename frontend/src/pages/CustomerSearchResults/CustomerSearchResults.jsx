@@ -29,11 +29,9 @@ export default function CustomerSearchResults({}) {
   const [isLoadingVariants, setIsLoadingVariants] = useState(null);
   const [variants, setVariants] = useState({});
   const [options, setOptions] = useState([]);
-  const [extras, setExtras] = useState(null);
-  const [addonItems, setAddonItems] = useState([]);
-  const [addonStep, setAddonStep] = useState(0);
-  const [addedAddons, setAddedAddons] = useState({});
-  const [addonCapacity, setAddonCapacity] = useState(0);
+  const [selectionId, setSelectionId] = useState(null);
+  const [addons, setAddons] = useState([]);
+  const [addedAddonIds, setAddedAddonIds] = useState([]);
   const [savingAddonId, setSavingAddonId] = useState(null);
   const [addonErr, setAddonErr] = useState(null);
 
@@ -86,82 +84,52 @@ export default function CustomerSearchResults({}) {
     setVariants({});
   }, [searchParams]);
 
-  const handleAddVariantToCart = async (id, capacity) => {
-    setIsLoading("Updating options")
-    const data = {
-      variantId: id,
-      amount: Number(rooms),
-      from: from,
-      to: to,
-    };
+  const handleAddVariantToCart = async (id) => {
+    setIsLoading("Updating options");
 
-    const previousItemIds = new Set(
-      shoppingCart?.items?.map((item) => item.itemId),
-    );
+    const amount = Number(rooms);
+    const data = { variantId: id, amount, from, to, guests };
 
     const res = await api.cart.addRoom(data, accessToken);
 
+    setIsLoading(null);
 
     if (!res.ok) {
       setSearchErr(res);
-      setIsLoading(null)
       return;
     }
 
-    const updatedCart = res.data.cart;
-    setShoppingCart(updatedCart);
+    setShoppingCart(res.data.cart);
 
-    const newItems =
-      updatedCart?.items?.filter((item) => !previousItemIds.has(item.itemId)) ??
-      [];
+    const availableAddons =
+      res.data.addons?.filter((category) => category.extras?.length > 0) ?? [];
 
-    if (newItems.length === 0) return;
-
-    if (!extras) {
-      const addonsRes = await api.inventory.getAddonExtras(accessToken);
-
-      if (!addonsRes.ok) return;
-
-      setIsLoading(null);
-
-      setExtras(addonsRes.data?.extras);
-    }
+    if (availableAddons.length === 0) return;
 
     setAddonErr(null);
-    setAddedAddons({});
-    setAddonStep(0);
-    setAddonCapacity(capacity ?? 0);
-    setAddonItems(newItems);
+    setAddedAddonIds([]);
+    setAddons(availableAddons);
+    setSelectionId(res.data.selectionId);
   };
 
   const handleCloseAddons = () => {
-    setAddonItems([]);
-    setAddedAddons({});
-    setAddonStep(0);
+    setSelectionId(null);
+    setAddons([]);
+    setAddedAddonIds([]);
     setAddonErr(null);
   };
 
-  const handleNextAddonStep = () => {
-    setAddonErr(null);
-
-    if (addonStep + 1 >= addonItems.length) {
-      handleCloseAddons();
-      return;
-    }
-
-    setAddonStep((prev) => prev + 1);
-  };
-
-  const handleAddAddon = async (extraId, amount) => {
+  const handleAddAddon = async (extraId) => {
     if (savingAddonId) return;
 
-    const item = addonItems[addonStep];
     setSavingAddonId(extraId);
     setAddonErr(null);
 
-    const res = await api.cart.addExtra(accessToken, item.itemId, extraId, {
-      amount,
-    });
+    const res = await api.cart.addExtraInSearch(
+      accessToken,
+      selectionId,
+      extraId,
+    );
 
     setSavingAddonId(null);
 
@@ -171,31 +139,12 @@ export default function CustomerSearchResults({}) {
     }
 
     setShoppingCart(res.data.cart);
-    setAddedAddons((prev) => ({
-      ...prev,
-      [item.itemId]: { ...prev[item.itemId], [extraId]: amount },
-    }));
+    setAddedAddonIds((prev) => [...prev, extraId]);
   };
 
-  const currentAddonItem = addonItems[addonStep];
-
-  const addonLimits = (extras ?? [])
-    .flatMap((category) => category.extras ?? [])
-    .reduce((limits, extra) => {
-    const usedInOtherRooms = addonItems
-      .filter((item) => item.itemId !== currentAddonItem?.itemId)
-      .reduce(
-        (sum, item) => sum + (addedAddons[item.itemId]?.[extra.extraId] ?? 0),
-        0,
-      );
-
-    limits[extra.extraId] = Math.min(
-      addonCapacity,
-      Number(guests) - usedInOtherRooms,
-      10,
-    );
-    return limits;
-  }, {});
+  const selectionItems =
+    shoppingCart?.items?.filter((item) => item.selectionId === selectionId) ??
+    [];
 
   if (isLoading) {
     return <LoadingPage text={isLoading} />;
@@ -232,9 +181,7 @@ export default function CustomerSearchResults({}) {
                       canSelect={accessToken && permissionLevel === 0}
                       key={i}
                       currency={option?.currency}
-                      onClick={(id) =>
-                        handleAddVariantToCart(id, option?.capacity)
-                      }
+                      onClick={(id) => handleAddVariantToCart(id)}
                     />
                   );
                 });
@@ -244,7 +191,7 @@ export default function CustomerSearchResults({}) {
         })}
       </section>
 
-      {currentAddonItem && (
+      {selectionId && (
         <PopUpWindow
           wide
           onExit={handleCloseAddons}
@@ -252,18 +199,14 @@ export default function CustomerSearchResults({}) {
           describedBy="addon-text"
         >
           <AddonPicker
-            key={currentAddonItem.itemId}
-            item={currentAddonItem}
-            position={addonStep + 1}
-            count={addonItems.length}
-            extras={extras ?? []}
+            items={selectionItems}
+            addons={addons}
             currency={shoppingCart?.currency}
-            limits={addonLimits}
-            added={addedAddons[currentAddonItem.itemId] ?? {}}
+            addedIds={addedAddonIds}
             savingId={savingAddonId}
             errMsg={addonErr}
             onAdd={handleAddAddon}
-            onNext={handleNextAddonStep}
+            onDone={handleCloseAddons}
           />
         </PopUpWindow>
       )}

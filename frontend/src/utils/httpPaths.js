@@ -31,7 +31,8 @@ export const cart = {
     getCart: `/api/booking/cart`,
     addRooms: `/api/booking/cart/rooms`,
     addExtra: (itemID, extraID) => `/api/booking/cart/rooms/${itemID}/extras/${extraID}`,
-    singleItem: itemID => `/api/booking/cart/rooms/${itemID}`
+    singleItem: itemID => `/api/booking/cart/rooms/${itemID}`,
+    addExtraInSearch: (selectionID, extraID) => `/api/booking/cart/selections/${selectionID}/extras/${extraID}`
 
 }
 

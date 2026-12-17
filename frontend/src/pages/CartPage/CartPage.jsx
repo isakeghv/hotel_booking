@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./CartPage.module.css";
 import { useCart } from "../../contexts/CartContext";
 import { Link, useNavigate } from "react-router";
@@ -15,6 +15,15 @@ export default function CartPage() {
   const { shoppingCart, setShoppingCart, getCart, isFetchingCart } = useCart();
   const navigate = useNavigate();
   const [confirmTarget, setConfirmTarget] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  const expiresAt = shoppingCart?.expiresAt;
+
+  useEffect(() => {
+    if (!expiresAt) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [expiresAt]);
 
   const handleRemoveItem = async (itemId) => {
     setIsLoading(true);
@@ -48,13 +57,25 @@ export default function CartPage() {
   };
 
   const formatExpiry = (date) => {
-    return new Date(date).toLocaleString(undefined, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
+    return new Date(date).toLocaleTimeString(undefined, {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const secondsLeft = expiresAt
+    ? Math.max(Math.floor((new Date(expiresAt).getTime() - now) / 1000), 0)
+    : 0;
+  const hasExpired = Boolean(expiresAt) && secondsLeft === 0;
+
+  const formatTimeLeft = (seconds) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    const pad = (value) => String(value).padStart(2, "0");
+
+    if (hours > 0) return `${hours}:${pad(minutes)}:${pad(secs)}`;
+    return `${pad(minutes)}:${pad(secs)}`;
   };
 
   const handleConfirm = async () => {
@@ -63,6 +84,10 @@ export default function CartPage() {
       await handleRemoveItem(confirmTarget.item.itemId);
     setConfirmTarget(null);
   };
+
+  useEffect(() =>{
+    console.log(shoppingCart);
+  }, [shoppingCart])
 
   if (isFetchingCart || isLoading) {
     return <LoadingPage text="Fetching updated shopping-cart" />;
@@ -90,13 +115,36 @@ export default function CartPage() {
         <h1 id="cart-title" className={styles.checkout__title}>
           Your cart
         </h1>
-        {shoppingCart.expiresAt && (
-          <p className={styles.checkout__expiry}>
-            Rooms are held until{" "}
-            <time dateTime={shoppingCart.expiresAt}>
-              {formatExpiry(shoppingCart.expiresAt)}
-            </time>
-          </p>
+        {expiresAt && (
+          <div
+            className={`${styles.timer} ${hasExpired ? styles["timer--expired"] : ""}`}
+          >
+            <svg
+              className={styles.timer__icon}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 2.5M9.5 3h5" />
+            </svg>
+            {hasExpired ? (
+              <p className={styles.timer__text} role="alert">
+                Your rooms are no longer held. Add them again to book.
+              </p>
+            ) : (
+              <div className={styles.timer__content}>
+                <p className={styles.timer__label}>Your rooms are held for</p>
+                <p className={styles.timer__value} role="timer">
+                  {formatTimeLeft(secondsLeft)}
+                </p>
+                <p className={styles.timer__text}>
+                  Until{" "}
+                  <time dateTime={expiresAt}>{formatExpiry(expiresAt)}</time>
+                </p>
+              </div>
+            )}
+          </div>
         )}
       </header>
 

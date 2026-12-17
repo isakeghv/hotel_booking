@@ -52,6 +52,10 @@ const cart = {
     removeItem: async(token, itemID) =>{
         const path = httpPath.cart.singleItem(itemID);
         return await request.delete({token, path});
+    },
+    addExtraInSearch: async(token, selectionID, extraID) =>{
+        const path = httpPath.cart.addExtraInSearch(selectionID, extraID);
+        return await request.put({token, path});
     }
 }
 

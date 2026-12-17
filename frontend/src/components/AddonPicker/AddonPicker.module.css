@@ -10,17 +10,6 @@
     gap: var(--spacing-xs);
 }
 
-.picker__step{
-    align-self: flex-start;
-    margin: 0 0 var(--spacing-xs);
-    padding: var(--spacing-xs) var(--spacing-s);
-    font-size: var(--font-size-small);
-    font-weight: 600;
-    color: var(--color-primary-subtle-text);
-    background-color: var(--color-primary-subtle);
-    border-radius: var(--radius-full);
-}
-
 .picker__title{
     margin: 0;
     font-family: var(--font-heading);
@@ -34,8 +23,9 @@
     color: var(--color-text-muted);
 }
 
-.picker__empty{
+.picker__hint{
     margin: 0;
+    font-size: var(--font-size-small);
     color: var(--color-text-muted);
 }
 
@@ -115,6 +105,12 @@
     color: var(--color-text-muted);
 }
 
+.addons__total{
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
 .addons__status{
     display: inline-flex;
     align-items: center;
@@ -139,36 +135,6 @@
     margin: 0;
     font-size: var(--font-size-small);
     color: var(--color-text-muted);
-}
-
-.choices{
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-s);
-}
-
-.choices__label{
-    font-size: var(--font-size-small);
-    color: var(--color-text-muted);
-}
-
-.choices__list{
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-xs);
-}
-
-.choices__list > button{
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 2.75rem;
-    height: 2.75rem;
-    padding: 0 var(--spacing-s);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    border-radius: var(--radius-s);
 }
 
 @media (max-width: 40em){
