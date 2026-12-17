@@ -1,9 +1,28 @@
 .button{
-    cursor: pointer;
-    transition: background-color 0.2s ease-in-out;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
     padding: var(--spacing-s) var(--spacing-m);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    line-height: 1.2;
+    border-radius: var(--radius-s);
+    transition: background-color 0.2s ease-in-out;
+}
 
-    border-radius: var(--radius-xl);
+.button:focus-visible{
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+}
+
+.button--icon{
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: var(--radius-full);
 }
 
 .button--primary{

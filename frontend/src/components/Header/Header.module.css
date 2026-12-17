@@ -42,6 +42,7 @@
 }
 
 .register__nav{
+    gap: var(--spacing-s);
     display: flex;
     align-items: center;
 }

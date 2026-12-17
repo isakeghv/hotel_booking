@@ -211,7 +211,6 @@ export default function CartPage() {
             </h2>
             <Button
               danger
-              isLinkStyle
               type="button"
               text="Delete cart"
               aria="Delete cart"
@@ -235,11 +234,20 @@ export default function CartPage() {
                   )}
 
                   <div className={styles.room__content}>
-                    <div className={styles.room__heading}>
-                      <h3 className={styles.room__title}>{item.roomType}</h3>
-                      {item.variant && (
-                        <p className={styles.room__variant}>{item.variant}</p>
-                      )}
+                    <div className={styles.room__top}>
+                      <div className={styles.room__heading}>
+                        <h3 className={styles.room__title}>{item.roomType}</h3>
+                        {item.variant && (
+                          <p className={styles.room__variant}>{item.variant}</p>
+                        )}
+                      </div>
+                      <Button
+                        danger
+                        type="button"
+                        text="Remove room"
+                        aria={`Remove ${item.roomType} from cart`}
+                        onClick={() => setConfirmTarget({ type: "item", item })}
+                      />
                     </div>
 
                     <p className={styles.room__stay}>
@@ -282,13 +290,6 @@ export default function CartPage() {
                     <div className={styles.extras}>
                       <div className={styles.extras__header}>
                         <h4 className={styles.extras__title}>Extras</h4>
-                        <Button
-                          isLinkStyle
-                          type="button"
-                          text="Add extras"
-                          aria={`Add extras to ${item.roomType}`}
-                          onClick={() => handleOpenAddMenu(item.itemId)}
-                        />
                       </div>
 
                       {extras.length === 0 && (
@@ -314,7 +315,6 @@ export default function CartPage() {
                                 </span>
                                 <Button
                                   danger
-                                  isLinkStyle
                                   type="button"
                                   text="Remove"
                                   aria={`Remove ${extra.name} from ${item.roomType}`}
@@ -334,12 +334,10 @@ export default function CartPage() {
 
                     <div className={styles.room__actions}>
                       <Button
-                        danger
-                        isLinkStyle
                         type="button"
-                        text="Remove room"
-                        aria={`Remove ${item.roomType} from cart`}
-                        onClick={() => setConfirmTarget({ type: "item", item })}
+                        text="Add extras"
+                        aria={`Add extras to ${item.roomType}`}
+                        onClick={() => handleOpenAddMenu(item.itemId)}
                       />
                     </div>
                   </div>

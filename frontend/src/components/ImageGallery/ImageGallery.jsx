@@ -93,6 +93,7 @@ export default function ImageGallery({ images = [], label = "images" }) {
                 Image {index + 1} of {images.length}
               </h2>
               <Button
+                icon
                 type="button"
                 aria="Close gallery"
                 title="Close gallery"
@@ -124,6 +125,7 @@ export default function ImageGallery({ images = [], label = "images" }) {
                       className={`${styles.gallery__nav} ${styles["gallery__nav--previous"]}`}
                     >
                       <Button
+                        icon
                         type="button"
                         aria="Previous image"
                         title="Previous image"
@@ -143,6 +145,7 @@ export default function ImageGallery({ images = [], label = "images" }) {
                       className={`${styles.gallery__nav} ${styles["gallery__nav--next"]}`}
                     >
                       <Button
+                        icon
                         type="button"
                         aria="Next image"
                         title="Next image"

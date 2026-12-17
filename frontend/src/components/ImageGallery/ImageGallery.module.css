@@ -121,17 +121,6 @@
     right: var(--spacing-s);
 }
 
-.gallery__nav > button,
-.gallery__header > button{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0;
-    border-radius: var(--radius-full);
-}
-
 .gallery__icon{
     width: 1.5rem;
     height: 1.5rem;
@@ -160,10 +149,5 @@
 
     .gallery__img{
         height: min(60vh, 28rem);
-    }
-
-    .gallery__nav > button{
-        width: 2.25rem;
-        height: 2.25rem;
     }
 }

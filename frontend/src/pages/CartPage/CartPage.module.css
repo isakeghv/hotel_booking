@@ -138,7 +138,7 @@
 .rooms__header{
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: var(--spacing-s) var(--spacing-m);
 }
@@ -189,6 +189,17 @@
     padding: var(--spacing-m);
 }
 
+.room__top{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-m);
+}
+
+.room__top > button{
+    flex-shrink: 0;
+}
+
 .room__heading{
     display: flex;
     flex-direction: column;
@@ -217,8 +228,11 @@
 
 .room__actions{
     display: flex;
-    justify-content: flex-end;
+    flex-direction: column;
+    gap: var(--spacing-s);
     margin-top: auto;
+    padding-top: var(--spacing-m);
+    border-top: 1px solid var(--color-border);
 }
 
 .prices{
@@ -311,27 +325,41 @@
 .extras__list{
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-s);
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .extras__item{
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: baseline;
-    gap: var(--spacing-m);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-s) var(--spacing-m);
+    padding: var(--spacing-s) 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.extras__item:first-child{
+    border-top: none;
 }
 
 .extras__name{
-    color: var(--color-text-muted);
+    flex: 1 1 10rem;
+    min-width: 0;
+    line-height: 1.4;
+    color: var(--color-text);
 }
 
 .extras__price{
+    margin-left: auto;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     color: var(--color-text);
+}
+
+.extras__item > button{
+    flex-shrink: 0;
 }
 
 .menu{
@@ -497,10 +525,6 @@
 
 .summary__footer > button{
     flex: 1;
-    min-height: 2.75rem;
-    font-size: var(--font-size-body);
-    font-weight: 600;
-    border-radius: var(--radius-s);
 }
 
 .confirm__title{
@@ -533,7 +557,7 @@
         padding-inline: var(--spacing-xl);
     }
 
-    .room{
+    .room:has(.room__img){
         grid-template-columns: 12rem minmax(0, 1fr);
     }
 
@@ -545,6 +569,11 @@
 
     .room__content{
         padding: var(--spacing-l);
+    }
+
+    .room__actions{
+        flex-direction: row;
+        justify-content: flex-end;
     }
 }
 

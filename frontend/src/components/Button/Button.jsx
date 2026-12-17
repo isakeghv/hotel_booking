@@ -13,6 +13,7 @@ export default function Button({
   onClick,
   type = "submit",
   isLinkStyle = false,
+  icon = false,
 }) {
   const className = (main) => {
     const modifier = () => {
@@ -43,7 +44,7 @@ export default function Button({
 
   return (
     <button
-      className={`${styles.button} ${styles[className("button")]}`}
+      className={`${styles.button} ${styles[className("button")]} ${icon ? styles["button--icon"] : ""}`}
       aria-label={aria}
       title={title}
       onClick={onClick}
