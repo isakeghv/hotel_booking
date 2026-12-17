@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import StatusIcon from "../StatusIcon/StatusIcon";
 import styles from "./Input.module.css";
 
 export default function Input({
@@ -7,87 +7,63 @@ export default function Input({
   value,
   label,
   id,
-  aria,
   onChange,
+  onBlur,
   disabled = false,
   required = true,
   minLength,
   maxLength,
-  errMsg,
-  minValue= null,
+  minValue = null,
   maxValue = null,
+  help,
+  errMsg,
+  width = "l",
+  inputMode,
+  autoComplete,
 }) {
-  const [focused, setFocused] = useState(false);
-  const [hasTypedValue, setHasTypedValue] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(null);
-
-  // Use the value prop when it is passed, otherwise what has been typed into the field
-  const hasValue = value != null ? value !== "" : hasTypedValue;
-  const moveLabel = focused || hasValue;
-
-  const handleChange = (e) => {
-    setHasTypedValue(e.target.value !== "");
-    onChange(e.target.value);
-  };
-
-  const handleErrorMessage = (value) => {
-    if (errMsg || !maxLength) return;
-    else if (value.length >= maxLength) {
-      setErrorMessage(`Cannot be more than ${maxLength} characters`);
-    } else setErrorMessage(null);
-  };
+  const helpId = help ? `${id}-help` : undefined;
+  const errId = errMsg ? `${id}-error` : undefined;
+  const describedBy = [helpId, errId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={styles.input__container}>
-      <div className={styles.input__anchor}>
-        <label
-          htmlFor={id}
-          aria-label={aria}
-          className={`${styles.input__label} ${moveLabel ? styles["input__label--small"] : ""}`}
-        >
-          {label}
-          {required && "*"}
-        </label>
-        {(!minValue && !maxValue) && <input
-          minLength={minLength}
-          maxLength={maxLength}
-          disabled={disabled}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          placeholder={placeholder}
-          type={type}
-          id={id}
-          required={required}
-          value={value}
-          className={styles.input}
-          onChange={(e) => {
-            handleChange(e);
-            handleErrorMessage(e.target.value);
-          }}
-        />}
-        {(minValue || maxValue) && <input
-          min={minValue}
-          max={maxValue}
-          disabled={disabled}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          placeholder={placeholder}
-          type={type}
-          id={id}
-          required={required}
-          value={value}
-          className={styles.input}
-          onChange={(e) => {
-            handleChange(e);
-            handleErrorMessage(e.target.value);
-          }}
-        />}
-        {errorMessage && (
-          <label htmlFor={id} aria-label={aria} className={styles.input__err}>
-            {errorMessage}
-          </label>
+    <div className={`${styles.input} ${styles[`input--${width}`]}`}>
+      <label htmlFor={id} className={styles.input__label}>
+        {label}
+        {!required && (
+          <span className={styles.input__optional}> (optional)</span>
         )}
-      </div>
+      </label>
+      {help && (
+        <p id={helpId} className={styles.input__help}>
+          {help}
+        </p>
+      )}
+      <input
+        id={id}
+        name={id}
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        disabled={disabled}
+        required={required}
+        minLength={minLength}
+        maxLength={maxLength}
+        min={minValue ?? undefined}
+        max={maxValue ?? undefined}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
+        aria-invalid={Boolean(errMsg)}
+        aria-describedby={describedBy}
+        className={`${styles.input__field} ${errMsg ? styles["input__field--error"] : ""}`}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+      />
+      {errMsg && (
+        <p id={errId} className={styles.input__error}>
+          <StatusIcon status="danger" className={styles.input__icon} />
+          {errMsg}
+        </p>
+      )}
     </div>
   );
 }

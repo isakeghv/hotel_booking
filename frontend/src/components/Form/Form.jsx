@@ -1,6 +1,6 @@
 import styles from './Form.module.css';
 
-export default function Form({children, onSubmit}){
+export default function Form({children, onSubmit, isLoading = false, noValidate = false}){
 
     const handleOnSubmit = e =>{
         e.preventDefault()
@@ -8,7 +8,12 @@ export default function Form({children, onSubmit}){
     }
 
     return (
-        <form onSubmit={handleOnSubmit} className={styles.form}>
+        <form
+            onSubmit={handleOnSubmit}
+            className={styles.form}
+            aria-busy={isLoading}
+            noValidate={noValidate}
+        >
             {children}
         </form>
     )
