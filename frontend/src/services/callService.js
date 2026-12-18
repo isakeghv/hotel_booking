@@ -35,7 +35,7 @@ const booking = {
         return await request.post({path, token});
     },
     cancelItem: async (token, bookingID, itemID) =>{
-        const path = httpPath.booking.cancenItem(bookingID, itemID);
+        const path = httpPath.booking.cancelItem(bookingID, itemID);
         return await request.post({path, token});
     },
     cancelExtra: async (token, bookingID, itemID, extraID) =>{

@@ -5,40 +5,31 @@ import Alert from "../../components/Alert/Alert";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import api from "../../services/callService";
 import { useAuth } from "../../contexts/AuthContext";
-import Loading from "../../components/Loading/Loading";
 import BackButton from "../../components/BackButton/BackButton";
 import Button from "../../components/Button/Button";
 import PopUpWindow from "../../components/PopUpWindow/PopUpWindow";
 import ExtraItem from "../../components/ExtraItem/ExtraItem";
 import VariantInfo from "../../components/VariantInfo/VariantInfo";
 import LoadingPage from "../LoadingPage/LoadingPage";
+import ErrorPage from "../ErrorPage/ErrorPage";
 
 export default function CustomerBookingItem({}) {
   const { itemID, bookingID } = useParams();
   const [item, setItem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const { accessToken } = useAuth();
-  const [errMsg, setErrMsg] = useState(null);
+  const [err, setErr] = useState(null);
+  const [loadingText, setLoadingText] = useState("Loading item");
   const [cancelTarget, setCancelTarget] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
-
-  const handleResetStates = () => {
-    setIsLoading(true);
-    setItem(null);
-    setErrMsg(null);
-  };
-
-  const handleErrorMessage = (res) => {
-    setErrMsg({ type: res.type, error: res?.errors || res?.error });
-  };
 
   const handleGetItem = async () => {
     const res = await api.booking.bookingItem(accessToken, bookingID, itemID);
 
     setIsLoading(false);
     if (!res.ok) {
-      handleErrorMessage(res);
+      setErr(res);
       return;
     }
 
@@ -76,16 +67,38 @@ export default function CustomerBookingItem({}) {
     else navigate(`/my-bookings/${bookingID}`);
   };
 
-  const handleCancelItem = () => {
-    // TODO : add functionality to cancel item
-    console.log("Cancel item", itemID);
-    setCancelTarget(null);
+  const handleCancelResponse = async (res) => {
+    if (!res.ok) {
+      setIsLoading(false);
+      setErr(res);
+      return;
+    }
+
+    setLoadingText("Loading updated item");
+    await handleGetItem();
   };
 
-  const handleCancelExtra = (extra) => {
-    // TODO : add functionality to cancel an extra
-    console.log("Cancel extra", extra.extraId);
+  const handleCancelItem = async () => {
     setCancelTarget(null);
+    setLoadingText("Cancelling room");
+    setIsLoading(true);
+
+    const res = await api.booking.cancelItem(accessToken, bookingID, itemID);
+    await handleCancelResponse(res);
+  };
+
+  const handleCancelExtra = async (extra) => {
+    setCancelTarget(null);
+    setLoadingText(`Cancelling ${extra.name}`);
+    setIsLoading(true);
+
+    const res = await api.booking.cancelExtra(
+      accessToken,
+      bookingID,
+      itemID,
+      extra.extraId,
+    );
+    await handleCancelResponse(res);
   };
 
   const handleConfirmCancel = () => {
@@ -94,7 +107,11 @@ export default function CustomerBookingItem({}) {
   };
 
   if (isLoading) {
-    return <LoadingPage text="Loading item" />;
+    return <LoadingPage text={loadingText} />;
+  }
+
+  if (err) {
+    return <ErrorPage errorResponse={err} />;
   }
 
   const isCancelled = item?.status?.cancelled;
@@ -104,11 +121,6 @@ export default function CustomerBookingItem({}) {
     <article className={styles.container} aria-labelledby="item-title">
       <BackButton page="booking" onClick={handleGoBack} />
 
-      {errMsg && (
-        <Alert>
-          Could not load the room{errMsg.type ? ` (${errMsg.type})` : ""}.
-        </Alert>
-      )}
 
       {item && (
         <>
