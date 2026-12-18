@@ -45,6 +45,7 @@ export const registration = {}
 export const image = {}
 
 export const roomType = {
+    list: `/api/inventory/roomtypes`,
     singleRoomType: id => `/api/inventory/roomtypes/${id}`,
 }
 

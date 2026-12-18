@@ -7,7 +7,7 @@ import IconButton from "../IconButton/IconButton";
 
 const mainItems = [
   { to: "/", label: "Home" },
-  { to: "/", label: "Rooms" },
+  { to: "/room-types", label: "Rooms" },
   { to: "/", label: "About" },
   { to: "/", label: "Contact" },
 ];

@@ -1,0 +1,90 @@
+.card{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: var(--color-surface-raised);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-1);
+    transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.card:hover{
+    box-shadow: var(--shadow-2);
+}
+
+.card:has(.card__button:focus-visible){
+    box-shadow: var(--focus-ring);
+}
+
+.card__img{
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
+}
+
+.card__content{
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-l);
+}
+
+.card__title{
+    margin: 0;
+    font-size: var(--font-size-h4);
+}
+
+.card__button{
+    padding: 0;
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    text-align: left;
+    color: var(--color-text);
+    cursor: pointer;
+    background: none;
+    border: none;
+}
+
+.card__button::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-m);
+}
+
+.card__button:focus-visible{
+    outline: none;
+}
+
+.card__capacity{
+    margin: 0;
+    color: var(--color-text);
+}
+
+.price{
+    margin: 0;
+    margin-top: auto;
+    padding-top: var(--spacing-m);
+}
+
+.price__amount{
+    font-size: var(--font-size-h4);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.price__unit{
+    font-size: var(--font-size-small);
+    color: var(--color-text);
+}
+
+@media (max-width: 40em){
+    .card__content{
+        padding: var(--spacing-m);
+    }
+}

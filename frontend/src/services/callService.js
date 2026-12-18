@@ -91,6 +91,10 @@ const inventory = {
     getAddonExtras: async (token) => {
         const path = httpPath.addon.getAddonExtras;
         return await request.get({ path, token });
+    },
+    roomTypes: async() =>{
+        const path = httpPath.roomType.list;
+        return await request.get({path});
     }
 }
 
