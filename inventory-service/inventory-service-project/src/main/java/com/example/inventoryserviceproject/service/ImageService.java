@@ -27,6 +27,7 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -239,10 +240,7 @@ public class ImageService {
     public List<PrimaryImageResponse> getPrimaryImages(List<UUID> roomTypeIds){
         // Keeps the request order, without duplicates
         Set<UUID> distinctIds = new LinkedHashSet<>(roomTypeIds);
-
-        Map<UUID, ImageData> primaryImageByType = imageRepository.findAllByRoomTypeIdInAndIsPrimaryTrue(distinctIds)
-                .stream()
-                .collect(Collectors.toMap(ImageData::getRoomTypeId, Function.identity()));
+        Map<UUID, ImageData> primaryImageByType = getPrimaryImageByType(distinctIds);
 
         return distinctIds.stream()
                 .map(id -> {
@@ -252,5 +250,18 @@ public class ImageService {
                             : primaryImageResponseMapper.toResponse(image, id);
                 })
                 .toList();
+    }
+
+    /**
+     * Retrieves the primary image of each given room type, in one database query.
+     *
+     * @param roomTypeIds the ids of the room types
+     * @return the primary image of each room type that has one, by room type id
+     */
+    public Map<UUID, ImageData> getPrimaryImageByType(Collection<UUID> roomTypeIds){
+        // The database allows at most one primary image per room type
+        return imageRepository.findAllByRoomTypeIdInAndIsPrimaryTrue(roomTypeIds)
+                .stream()
+                .collect(Collectors.toMap(ImageData::getRoomTypeId, Function.identity()));
     }
 }

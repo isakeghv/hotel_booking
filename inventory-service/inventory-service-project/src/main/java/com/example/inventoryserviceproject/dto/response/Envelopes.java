@@ -42,6 +42,9 @@ public final class Envelopes {
     /** Body of the guests' list of active room types. */
     public record RoomTypesResult(List<RoomTypeGuestResponse> rooms) {}
 
+    /** Body of the staff's list of all room types, active or not. */
+    public record StaffRoomTypesResult(List<RoomTypeStaffResponse> rooms) {}
+
     /** Body of a single room type. */
     public record RoomTypeResult(RoomTypeResponse room) {}
 

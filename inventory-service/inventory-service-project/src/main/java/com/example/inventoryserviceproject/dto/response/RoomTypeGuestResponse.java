@@ -26,20 +26,7 @@ public record RoomTypeGuestResponse(
         @Schema(description = "Price per night for one room, without a variant", example = "120")
         int pricePerNight,
         @Schema(description = "The primary image of the room type. Null if it has none", nullable = true)
-        PrimaryImage image,
+        PrimaryImageInfo image,
         @Schema(description = "Currency of the price", example = "USD")
         String currency
-) {
-    /**
-     * The primary image of the room type.
-     *
-     * @param filePath the URL of the image file
-     * @param altText  the text describing the image
-     */
-    public record PrimaryImage(
-            @Schema(description = "URL of the image file", example = "/api/images/3fa85f64-5717-4562-b3fc-2c963f66afa6.png")
-            String filePath,
-            @Schema(description = "Alternative text describing the image", example = "Double room with a view of the sea")
-            String altText
-    ) {}
-}
+) {}

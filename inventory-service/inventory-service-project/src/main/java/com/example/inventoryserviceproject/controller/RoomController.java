@@ -9,6 +9,7 @@ import com.example.inventoryserviceproject.model.RoomType;
 import com.example.inventoryserviceproject.dto.response.OccupiedRoomResponse;
 import com.example.inventoryserviceproject.dto.response.RoomTypeGuestResponse;
 import com.example.inventoryserviceproject.dto.response.RoomTypeResponse;
+import com.example.inventoryserviceproject.dto.response.RoomTypeStaffResponse;
 import com.example.inventoryserviceproject.dto.response.Envelopes;
 import com.example.inventoryserviceproject.service.RoomBedsService;
 import com.example.inventoryserviceproject.service.RoomService;
@@ -86,9 +87,9 @@ public class RoomController {
             description = """
                     **Access: Public.**
 
-                    Lists all active room types, each with its capacity calculated from its beds, its price per \
-                    night without a variant, and its primary image (null if it has none). Inactive room types are \
-                    left out.
+                    Lists all active room types, cheapest first, each with its capacity calculated from its beds, \
+                    its price per night without a variant, and its primary image (null if it has none). Inactive \
+                    room types are left out.
 
                     **Response key:** `rooms`.
                     """)
@@ -97,6 +98,28 @@ public class RoomController {
     public ResponseEntity<Envelopes.RoomTypesResult> getAllRoomTypes(){
         List<RoomTypeGuestResponse> rooms = roomTypeService.getAllRoomTypes();
         return ClientResponse.ok(new Envelopes.RoomTypesResult(rooms));
+    }
+
+    /**
+     * Retrieves all room types, active or not, as shown to staff.
+     *
+     * @return a response containing the list of all room types
+     */
+    @Operation(
+            summary = "List all room types for staff",
+            description = """
+                    **Access: Staff.**
+
+                    Lists all room types, active or not, cheapest first. Same as the public list, plus whether \
+                    each room type is active.
+
+                    **Response key:** `rooms`.
+                    """)
+    @ApiResponse(responseCode = "200", description = "All room types. Empty if there are none")
+    @GetMapping("/staff/roomtypes")
+    public ResponseEntity<Envelopes.StaffRoomTypesResult> getAllRoomTypesForStaff(){
+        List<RoomTypeStaffResponse> rooms = roomTypeService.getAllRoomTypesForStaff();
+        return ClientResponse.ok(new Envelopes.StaffRoomTypesResult(rooms));
     }
 
     /**
