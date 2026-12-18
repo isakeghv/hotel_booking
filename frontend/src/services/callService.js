@@ -29,6 +29,18 @@ const booking = {
     confirm: async (token, data) => {
         const path = httpPath.booking.confirm;
         return await request.post({ path, token, data })
+    },
+    cancelBooking: async (token, bookingID) =>{
+        const path = httpPath.booking.cancelBooking(bookingID);
+        return await request.post({path, token});
+    },
+    cancelItem: async (token, bookingID, itemID) =>{
+        const path = httpPath.booking.cancenItem(bookingID, itemID);
+        return await request.post({path, token});
+    },
+    cancelExtra: async (token, bookingID, itemID, extraID) =>{
+        const path = httpPath.booking.cancelExtra(bookingID, itemID, extraID);
+        return await request.post({path, token});
     }
 }
 

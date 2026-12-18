@@ -26,6 +26,9 @@ export const booking = {
     singleCustomerBooking: id => `/api/booking/bookings/me/${id}`,
     bookingItem: (bookingID, itemID) => `/api/booking/bookings/me/${bookingID}/items/${itemID}`,
     confirm: `/api/booking/confirm`,
+    cancelBooking: (bookingID) => `/api/booking/bookings/me/${bookingID}/cancel`,
+    cancelItem: (bookingID, itemID) =>`/api/booking/bookings/me/${bookingID}/items/${itemID}/cancel`,
+    cancelExtra: (bookingID, itemID, extraID)=> `/api/booking/bookings/me/${bookingID}/items/${itemID}/extras/${extraID}/cancel`
 }
 
 export const cart = {
