@@ -90,12 +90,6 @@
     color: var(--color-text);
 }
 
-.list__loader{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 
 @media (max-width: 40em){
     .tabs{

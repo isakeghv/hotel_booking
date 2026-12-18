@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import styles from "./CustomerBookings.module.css";
 import { useAuth } from "../../contexts/AuthContext";
 import api from "../../services/callService.js";
-import Loading from "../../components/Loading/Loading.jsx";
+import LoadingPage from "../LoadingPage/LoadingPage.jsx";
+import ErrorPage from "../ErrorPage/ErrorPage.jsx";
 import BookingSlab from "../../components/BookingSlab/BookingSlab.jsx";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -11,7 +12,7 @@ export default function CustomerBookings({}) {
   const [upcomingBookings, setUpcomingBookings] = useState([]);
   const [cancelledBookings, setCancelledBookings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [errMsg, setErrMsg] = useState(null);
+  const [err, setErr] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [canPaginate, setCanPaginate] = useState(true);
   const { accessToken } = useAuth();
@@ -39,7 +40,7 @@ export default function CustomerBookings({}) {
     setIsLoading(false);
 
     if (!response.ok) {
-      setErrMsg(response.error);
+      setErr(response);
       setCanPaginate(false);
       return;
     }
@@ -70,6 +71,14 @@ export default function CustomerBookings({}) {
     navigate(`/my-bookings/${id}`);
   };
 
+  if (isLoading) {
+    return <LoadingPage text="Loading your bookings" />;
+  }
+
+  if (err) {
+    return <ErrorPage errorResponse={err} />;
+  }
+
   return (
     <div className={styles.container}>
       <div className={styles.tabs}>
@@ -97,16 +106,10 @@ export default function CustomerBookings({}) {
           })}
         </ul>
 
-        {!isLoading && !errMsg && activeTab.list.length === 0 && (
+        {activeTab.list.length === 0 && (
           <p className={styles.list__empty}>
             There are no {activeTab.view} bookings
           </p>
-        )}
-
-        {isLoading && (
-          <div className={styles.list__loader}>
-            <Loading text="Loading your bookings.." />
-          </div>
         )}
       </div>
     </div>

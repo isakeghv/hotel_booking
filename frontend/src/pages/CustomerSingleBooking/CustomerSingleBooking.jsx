@@ -22,6 +22,7 @@ export default function CustomerSingleBooking({}) {
   const [err, setErr] = useState(null);
   const [canCancel, setCanCancel] = useState(false);
   const [showCancelPopUp, setShowCancelPopUp] = useState(false);
+  const [loadingText, setLoadingText] = useState("Loading booking");
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -81,14 +82,25 @@ export default function CustomerSingleBooking({}) {
     else navigate(`/my-bookings/${bookingID}`);
   };
 
-  const handleCancelBooking = () => {
-    // TODO : add functionality to cancel a booking
-    console.log("Cancel booking", bookingID);
+  const handleCancelBooking = async () => {
     setShowCancelPopUp(false);
+    setLoadingText("Cancelling booking");
+    setIsLoading(true);
+
+    const res = await api.booking.cancelBooking(accessToken, bookingID);
+
+    if (!res.ok) {
+      setIsLoading(false);
+      setErr(res);
+      return;
+    }
+
+    setLoadingText("Loading updated booking");
+    await fetchBooking();
   };
 
   if (isLoading) {
-    return <LoadingPage text="Loading booking" />;
+    return <LoadingPage text={loadingText} />;
   }
 
   if (err){
