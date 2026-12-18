@@ -1,10 +1,8 @@
 import { createBrowserRouter } from "react-router";
 import ProtectedPaths from "./ProtectedPaths";
 import Permissions from "./permissions";
-import EmployeePage from "../pages/EmployeePage/EmployeePage";
 import Home from "../pages/Home/Home";
-import UserRoomTypePage from "../pages/UserRoomTypePage/UserRoomTypePage";
-import UserRoomTypesPage from "../pages/UserRoomTypesPage/UserRoomTypesPage";
+import RoomTypesPage from "../pages/RoomTypesPage/RoomTypesPage";
 import CustomerSearchResults from "../pages/CustomerSearchResults/CustomerSearchResults";
 import UserViewRoomType from "../pages/UserViewRoomType/UserViewRoomType";
 
@@ -15,7 +13,7 @@ const publicRoutes = [
   },
   {
     path: "room-types",
-    element: <UserRoomTypesPage />,
+    element: <RoomTypesPage />,
   },
   {
     path: "room-types/:roomTypeID",

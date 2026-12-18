@@ -1,16 +1,18 @@
 import { createBrowserRouter } from "react-router";
 import ProtectedPaths from "./ProtectedPaths";
 import Permissions from "./permissions";
-import EmployeePage from "../pages/EmployeePage/EmployeePage";
+import StaffRoomTypePage from "../pages/StaffRoomTypePage/StaffRoomTypePage";
 
-const staffRoutes = [{
-  path: "employee",
-  element: (
-    <ProtectedPaths.permission
-      allow={Permissions.staff}
-      page={<EmployeePage />}
-    />
-  ),
-}];
+const staffRoutes = [
+  {
+    path: "staff/room-types/:roomTypeID",
+    element: (
+      <ProtectedPaths.permission
+        allow={Permissions.staff}
+        page={<StaffRoomTypePage />}
+      />
+    ),
+  },
+];
 
 export default staffRoutes;

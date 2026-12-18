@@ -30,17 +30,17 @@ const booking = {
         const path = httpPath.booking.confirm;
         return await request.post({ path, token, data })
     },
-    cancelBooking: async (token, bookingID) =>{
+    cancelBooking: async (token, bookingID) => {
         const path = httpPath.booking.cancelBooking(bookingID);
-        return await request.post({path, token});
+        return await request.post({ path, token });
     },
-    cancelItem: async (token, bookingID, itemID) =>{
+    cancelItem: async (token, bookingID, itemID) => {
         const path = httpPath.booking.cancelItem(bookingID, itemID);
-        return await request.post({path, token});
+        return await request.post({ path, token });
     },
-    cancelExtra: async (token, bookingID, itemID, extraID) =>{
+    cancelExtra: async (token, bookingID, itemID, extraID) => {
         const path = httpPath.booking.cancelExtra(bookingID, itemID, extraID);
-        return await request.post({path, token});
+        return await request.post({ path, token });
     }
 }
 
@@ -92,9 +92,12 @@ const inventory = {
         const path = httpPath.addon.getAddonExtras;
         return await request.get({ path, token });
     },
-    roomTypes: async() =>{
-        const path = httpPath.roomType.list;
-        return await request.get({path});
+    roomTypes: async (token, permission) => {
+        const isStaff = token && permission >= 1;
+        const path = httpPath.roomType[isStaff ? "staffList" : "guestList"];
+        const content = isStaff ? {path, token} : {path};
+        return await request.get(content);
+
     }
 }
 

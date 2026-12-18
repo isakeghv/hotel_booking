@@ -60,9 +60,29 @@
     outline: none;
 }
 
+.card__row{
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+}
+
 .card__capacity{
     margin: 0;
     color: var(--color-text);
+}
+
+.card__status{
+    padding: var(--spacing-xs) var(--spacing-s);
+    border-radius: var(--radius-s);
+    color: white;
+}
+
+.card__status--active{
+    background-color: var(--color-primary);
+}
+
+.card__status--inactive{
+    background-color: var(--color-danger);
 }
 
 .price{

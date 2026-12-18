@@ -5,7 +5,6 @@ import CustomerPage from "../pages/CustomerPage/CustomerPage";
 import CustomerBookings from "../pages/CustomerBookings/CustomerBookings";
 import CustomerSingleBooking from "../pages/CustomerSingleBooking/CustomerSingleBooking";
 import CustomerBookingItem from "../pages/CustomerBookingItem/CustomerBookingItem";
-import UserViewRoomType from "../pages/UserViewRoomType/UserViewRoomType";
 import CartPage from "../pages/CartPage/CartPage";
 import CheckoutPage from "../pages/CheckoutPage/CheckoutPage";
 

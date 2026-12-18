@@ -1,6 +1,6 @@
 import styles from "./RoomTypeCard.module.css";
 
-export default function RoomTypeCard({ roomType, onClick }) {
+export default function RoomTypeCard({ roomType, showIsActive, onClick }) {
   return (
     <article className={styles.card}>
       {roomType?.image && (
@@ -20,10 +20,19 @@ export default function RoomTypeCard({ roomType, onClick }) {
             {roomType?.name}
           </button>
         </h2>
-        <p className={styles.card__capacity}>
-          Sleeps {roomType?.capacity}{" "}
-          {roomType?.capacity === 1 ? "guest" : "guests"}
-        </p>
+        <div className={styles.card__row}>
+          <p className={styles.card__capacity}>
+            Capacity: {roomType?.capacity}{" "}
+            {roomType?.capacity === 1 ? "guest" : "guests"}
+          </p>
+          {showIsActive && (
+            <p
+              className={`${styles.card__status} ${styles[`card__status--${!roomType?.active ? "inactive" : "active"}`]}`}
+            >
+              {roomType?.active ? "Active" : "Inactive"}
+            </p>
+          )}
+        </div>
         <p className={styles.price}>
           <span className={styles.price__amount}>
             {roomType?.pricePerNight} {roomType?.currency}
