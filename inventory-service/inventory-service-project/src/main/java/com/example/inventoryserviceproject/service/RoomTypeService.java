@@ -3,16 +3,20 @@ package com.example.inventoryserviceproject.service;
 import com.example.inventoryserviceproject.dto.request.ReviewNewRoomType;
 import com.example.inventoryserviceproject.exception.InternalServerException;
 import com.example.inventoryserviceproject.exception.NotFoundException;
+import com.example.inventoryserviceproject.mapper.RoomTypeGuestResMapper;
 import com.example.inventoryserviceproject.mapper.RoomTypeResMapper;
 import com.example.inventoryserviceproject.model.*;
 import com.example.inventoryserviceproject.repository.BedRepository;
 import com.example.inventoryserviceproject.repository.ExtraRepository;
+import com.example.inventoryserviceproject.repository.ImageRepository;
 import com.example.inventoryserviceproject.repository.RoomBedsRepository;
 import com.example.inventoryserviceproject.repository.RoomIncludesRepository;
 import com.example.inventoryserviceproject.repository.RoomInformationRepository;
+import com.example.inventoryserviceproject.dto.response.RoomTypeGuestResponse;
 import com.example.inventoryserviceproject.dto.response.RoomTypeResponse;
 import com.example.inventoryserviceproject.repository.RoomTypesRepository;
 import com.example.inventoryserviceproject.repository.VariantRepository;
+import com.example.inventoryserviceproject.utils.CapacityUtils;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +47,8 @@ public class RoomTypeService {
     private final VariantRepository variantRepository;
     private final ExtraRepository extraRepository;
     private final RoomInformationRepository roomInformationRepository;
+    private final ImageRepository imageRepository;
+    private final RoomTypeGuestResMapper roomTypeGuestResMapper;
 
     /**
      * Creates the service with the repositories, services and mapper it uses.
@@ -57,6 +63,8 @@ public class RoomTypeService {
      * @param variantRepository      repository for variants
      * @param extraRepository        repository for extras
      * @param roomInformationRepository repository for room type descriptions
+     * @param imageRepository        repository for room images, used for the primary images
+     * @param roomTypeGuestResMapper mapper that builds the guests' view of a room type
      */
     public RoomTypeService(
             RoomBedsRepository roomBedsRepository,
@@ -68,8 +76,12 @@ public class RoomTypeService {
             RoomTypeResMapper roomTypeResMapper,
             VariantRepository variantRepository,
             ExtraRepository extraRepository,
-            RoomInformationRepository roomInformationRepository
+            RoomInformationRepository roomInformationRepository,
+            ImageRepository imageRepository,
+            RoomTypeGuestResMapper roomTypeGuestResMapper
             ){
+        this.imageRepository = imageRepository;
+        this.roomTypeGuestResMapper = roomTypeGuestResMapper;
         this.extraRepository = extraRepository;
         this.roomInformationRepository = roomInformationRepository;
         this.roomBedsRepository = roomBedsRepository;
@@ -167,19 +179,52 @@ public class RoomTypeService {
     }
 
     /**
-     * Retrieves all room types, each with its calculated capacity.
+     * Retrieves all active room types as shown to guests, each with its
+     * capacity, price per night and primary image. Uses a fixed number of
+     * queries, however many room types there are.
      *
-     * @return the list of room types, possibly empty
+     * @return the active room types, possibly empty
      */
-    public List<RoomType> getAllRoomTypes(){
-        List<RoomType> rooms = roomTypesRepository.findAll();
+    public List<RoomTypeGuestResponse> getAllRoomTypes(){
+        List<RoomType> roomTypes = roomTypesRepository.findAllByIsActiveTrue();
+        if (roomTypes.isEmpty()) return List.of();
 
-        for ( RoomType room: rooms){
-            int roomCapacity = getRoomCapacity(room.getRoomTypeId());
-            room.setCapacity(roomCapacity);
-        }
+        List<UUID> roomTypeIds = roomTypes.stream().map(RoomType::getRoomTypeId).toList();
 
-        return rooms;
+        // Beds per room type, used for the capacity
+        List<RoomBed> roomBeds = roomBedsRepository.findAllByIdRoomTypeIdIn(roomTypeIds);
+        Map<UUID, List<RoomBed>> roomBedsByType = roomBeds.stream().collect(Collectors.groupingBy(RoomBed::getRoomTypeId));
+        List<UUID> bedIds = roomBeds.stream().map(RoomBed::getBedId).distinct().toList();
+        Map<UUID, Bed> bedsById = bedRepository.findAllById(bedIds).stream()
+                .collect(Collectors.toMap(Bed::getBedId, Function.identity()));
+
+        // Primary image per room type. The database allows at most one per room type
+        Map<UUID, ImageData> primaryImageByType = imageRepository.findAllByRoomTypeIdInAndIsPrimaryTrue(roomTypeIds)
+                .stream()
+                .collect(Collectors.toMap(ImageData::getRoomTypeId, Function.identity()));
+
+        return roomTypes.stream()
+                .map(roomType -> toGuestResponse(roomType, roomBedsByType, bedsById, primaryImageByType))
+                .toList();
+    }
+
+    /**
+     * Builds the guests' view of one room type from the data loaded for all of them.
+     *
+     * @param roomType           the room type
+     * @param roomBedsByType     the beds linked to each room type, by room type id
+     * @param bedsById           the bed types, by id
+     * @param primaryImageByType the primary image of each room type that has one, by room type id
+     * @return the response object
+     */
+    private RoomTypeGuestResponse toGuestResponse(RoomType roomType, Map<UUID, List<RoomBed>> roomBedsByType,
+                                                  Map<UUID, Bed> bedsById, Map<UUID, ImageData> primaryImageByType){
+        UUID roomTypeId = roomType.getRoomTypeId();
+        List<RoomBed> roomBeds = roomBedsByType.getOrDefault(roomTypeId, List.of());
+        int capacity = CapacityUtils.roomCapacity(roomBeds, bedsById);
+        ImageData primaryImage = primaryImageByType.get(roomTypeId);
+
+        return roomTypeGuestResMapper.toResponse(roomType, capacity, primaryImage);
     }
 
     /**

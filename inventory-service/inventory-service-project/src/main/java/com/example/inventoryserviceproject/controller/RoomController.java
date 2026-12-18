@@ -7,6 +7,7 @@ import com.example.inventoryserviceproject.dto.request.ReviewOccupyRoom;
 import com.example.inventoryserviceproject.model.Room;
 import com.example.inventoryserviceproject.model.RoomType;
 import com.example.inventoryserviceproject.dto.response.OccupiedRoomResponse;
+import com.example.inventoryserviceproject.dto.response.RoomTypeGuestResponse;
 import com.example.inventoryserviceproject.dto.response.RoomTypeResponse;
 import com.example.inventoryserviceproject.dto.response.Envelopes;
 import com.example.inventoryserviceproject.service.RoomBedsService;
@@ -76,23 +77,25 @@ public class RoomController {
     }
 
     /**
-     * Retrieves all room types.
+     * Retrieves all active room types, as shown to guests.
      *
-     * @return a response containing the list of room types
+     * @return a response containing the list of active room types
      */
     @Operation(
-            summary = "List all room types",
+            summary = "List all active room types",
             description = """
-                    **Access: Signed in.**
+                    **Access: Public.**
 
-                    Lists all room types, each with its capacity calculated from its beds.
+                    Lists all active room types, each with its capacity calculated from its beds, its price per \
+                    night without a variant, and its primary image (null if it has none). Inactive room types are \
+                    left out.
 
                     **Response key:** `rooms`.
                     """)
-    @ApiResponse(responseCode = "200", description = "All room types")
+    @ApiResponse(responseCode = "200", description = "All active room types. Empty if there are none")
     @GetMapping("/roomtypes")
-    public ResponseEntity<Envelopes.RoomTypesResult> getAllRooms(){
-        List<RoomType> rooms = roomTypeService.getAllRoomTypes();
+    public ResponseEntity<Envelopes.RoomTypesResult> getAllRoomTypes(){
+        List<RoomTypeGuestResponse> rooms = roomTypeService.getAllRoomTypes();
         return ClientResponse.ok(new Envelopes.RoomTypesResult(rooms));
     }
 

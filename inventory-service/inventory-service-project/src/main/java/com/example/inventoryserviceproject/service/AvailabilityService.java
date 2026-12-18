@@ -16,6 +16,7 @@ import com.example.inventoryserviceproject.mapper.AvailableRoomTypeResMapper;
 import com.example.inventoryserviceproject.mapper.ExtraAvailabilityResMapper;
 import com.example.inventoryserviceproject.model.*;
 import com.example.inventoryserviceproject.repository.*;
+import com.example.inventoryserviceproject.utils.CapacityUtils;
 import com.example.inventoryserviceproject.utils.PriceUtils;
 import com.example.inventoryserviceproject.utils.RoomSelectionUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -192,25 +193,7 @@ public class AvailabilityService {
         Map<UUID, Bed> bedsById = bedRepository.findAllById(bedIds).stream()
                 .collect(Collectors.toMap(Bed::getBedId, Function.identity()));
 
-        return roomCapacity(roomBeds, bedsById);
-    }
-
-    /**
-     * Calculates how many guests one room sleeps: each linked bed's capacity
-     * times the number of those beds. Used by both search and reserve, so they
-     * never disagree on what fits. A bed that no longer exists counts as 0.
-     *
-     * @param roomBeds the beds linked to the room type
-     * @param bedsById the bed types, by id
-     * @return the number of guests one room sleeps, 0 if it has no beds
-     */
-    private int roomCapacity(List<RoomBed> roomBeds, Map<UUID, Bed> bedsById){
-        return roomBeds.stream()
-                .mapToInt(roomBed -> {
-                    Bed bed = bedsById.get(roomBed.getBedId());
-                    return bed == null ? 0 : bed.getCapacity() * roomBed.getAmount();
-                })
-                .sum();
+        return CapacityUtils.roomCapacity(roomBeds, bedsById);
     }
 
     /**
@@ -331,7 +314,7 @@ public class AvailabilityService {
             if (variant == null) continue;
 
             List<RoomBed> beds = roomBedsByType.getOrDefault(roomTypeId, List.of());
-            int capacity = roomCapacity(beds, bedsById);
+            int capacity = CapacityUtils.roomCapacity(beds, bedsById);
             if (capacity == 0) continue;
 
             // At least the minimum asked for, and enough for all guests

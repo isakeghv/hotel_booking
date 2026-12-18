@@ -39,8 +39,8 @@ public final class Envelopes {
     /** Body when a room type is created. */
     public record CreatedRoomTypeResult(@JsonProperty("RoomType") RoomType roomType) {}
 
-    /** Body of the list of all room types. */
-    public record RoomTypesResult(List<RoomType> rooms) {}
+    /** Body of the guests' list of active room types. */
+    public record RoomTypesResult(List<RoomTypeGuestResponse> rooms) {}
 
     /** Body of a single room type. */
     public record RoomTypeResult(RoomTypeResponse room) {}
