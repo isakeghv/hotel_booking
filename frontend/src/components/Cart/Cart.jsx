@@ -114,8 +114,8 @@ export default function Cart({ data }) {
                       <p className={styles.item__variant}>{item.variant}</p>
                     )}
                     <p className={styles.item__stay}>
-                      {formatStay(item.from, item.nights)} · {item.nights}{" "}
-                      {item.nights === 1 ? "night" : "nights"}
+                      {formatStay(item.from, item.nights)} ({item.nights}{" "}
+                      {item.nights === 1 ? "night" : "nights"})
                     </p>
                     {extras?.length > 0 && (
                       <ul className={styles.extras}>

@@ -19,7 +19,9 @@ export const addon = {
     getAddonExtras: `/api/inventory/extras`
 }
 
-export const bed = {}
+export const bed = {
+    list: `/api/inventory/beds`
+}
 
 export const booking = {
     customerBookings: page => `/api/booking/bookings/me?page=${page}`,
@@ -42,15 +44,22 @@ export const cart = {
 
 export const registration = {}
 
-export const image = {}
+export const image = {
+    upload: roomTypeID => `/api/inventory/roomtypes/${roomTypeID}/images`,
+    setPrimary: (roomTypeID, imageID) => `/api/inventory/roomtypes/${roomTypeID}/images/${imageID}/primary`
+}
 
 export const roomType = {
     guestList: `/api/inventory/roomtypes`,
     staffList: `/api/inventory/staff/roomtypes`,
     singleRoomType: id => `/api/inventory/roomtypes/${id}`,
+    addBed: (roomTypeID, bedID) => `/api/inventory/roomtypes/${roomTypeID}/beds/${bedID}`,
+    addExtra: (roomTypeID, extraID, amount, showAmount) => `/api/inventory/roomtypes/${roomTypeID}/extras/${extraID}?amount=${amount}&showAmount=${showAmount}`,
 }
 
-export const roomTypeVariant = {}
+export const roomTypeVariant = {
+    list: roomTypeID => `/api/inventory/roomtypes/${roomTypeID}/variants`
+}
 
 export const room = {}
 

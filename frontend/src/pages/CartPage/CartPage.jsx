@@ -252,8 +252,8 @@ export default function CartPage() {
                     </div>
 
                     <p className={styles.room__stay}>
-                      {formatStay(item.from, item.nights)} · {item.nights}{" "}
-                      {item.nights === 1 ? "night" : "nights"}
+                      {formatStay(item.from, item.nights)} ({item.nights}{" "}
+                      {item.nights === 1 ? "night" : "nights"})
                     </p>
 
                     {item.includes?.length > 0 && (
@@ -389,9 +389,9 @@ export default function CartPage() {
                 Add extras to {addTarget.roomType}
               </h2>
               <p id="add-extras-text" className={styles.menu__text}>
-                {formatStay(addTarget.from, addTarget.nights)} · Added for all{" "}
+                {formatStay(addTarget.from, addTarget.nights)}. Added for all{" "}
                 {addTarget.guests}{" "}
-                {addTarget.guests === 1 ? "guest" : "guests"} in the room
+                {addTarget.guests === 1 ? "guest" : "guests"} in the room.
               </p>
             </header>
 

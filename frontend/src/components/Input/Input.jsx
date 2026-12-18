@@ -20,7 +20,10 @@ export default function Input({
   width = "l",
   inputMode,
   autoComplete,
+  accept,
 }) {
+  const isFile = type === "file";
+
   const helpId = help ? `${id}-help` : undefined;
   const errId = errMsg ? `${id}-error` : undefined;
   const describedBy = [helpId, errId].filter(Boolean).join(" ") || undefined;
@@ -42,7 +45,8 @@ export default function Input({
         id={id}
         name={id}
         type={type}
-        value={value}
+        value={isFile ? undefined : value}
+        accept={accept}
         placeholder={placeholder}
         disabled={disabled}
         required={required}
@@ -55,7 +59,7 @@ export default function Input({
         aria-invalid={Boolean(errMsg)}
         aria-describedby={describedBy}
         className={`${styles.input__field} ${errMsg ? styles["input__field--error"] : ""}`}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(isFile ? e.target.files[0] : e.target.value)}
         onBlur={onBlur}
       />
       {errMsg && (

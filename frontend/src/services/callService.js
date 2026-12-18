@@ -98,6 +98,30 @@ const inventory = {
         const content = isStaff ? {path, token} : {path};
         return await request.get(content);
 
+    },
+    getBeds: async (token) => {
+        const path = httpPath.bed.list;
+        return await request.get({ path, token });
+    },
+    addBedToRoomType: async (token, roomTypeID, bedID, amount) => {
+        const path = httpPath.roomType.addBed(roomTypeID, bedID);
+        return await request.post({ path, token, data: { amount } });
+    },
+    addExtraToRoomType: async (token, roomTypeID, extraID, amount, showAmount) => {
+        const path = httpPath.roomType.addExtra(roomTypeID, extraID, amount, showAmount);
+        return await request.post({ path, token });
+    },
+    uploadRoomTypeImage: async (token, roomTypeID, data) => {
+        const path = httpPath.image.upload(roomTypeID);
+        return await request.post({ path, token, data });
+    },
+    setPrimaryImage: async (token, roomTypeID, imageID) => {
+        const path = httpPath.image.setPrimary(roomTypeID, imageID);
+        return await request.put({ path, token });
+    },
+    roomTypeVariants: async (token, roomTypeID) => {
+        const path = httpPath.roomTypeVariant.list(roomTypeID);
+        return await request.get({ path, token });
     }
 }
 

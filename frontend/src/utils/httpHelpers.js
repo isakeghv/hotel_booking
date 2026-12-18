@@ -55,6 +55,7 @@ const formatAuthOption = accessToken => {
  */
 const formatReqBody = (data) => {
     if (!data) return null;
+    if (data instanceof FormData) return data;
     return JSON.stringify(data);
 }
 
@@ -69,9 +70,8 @@ const getReqOptions = ({ method, contentType, accessToken, data, credentials }) 
     const authOption = formatAuthOption(accessToken);
     const requestBody = formatReqBody(data);
 
-    const headers = {
-        "Content-Type": defaultContentType
-    }
+    const headers = {}
+    if (!(data instanceof FormData)) headers["Content-Type"] = defaultContentType;
     if (authOption) headers[authOption.key] = authOption.value;
 
     const options = {

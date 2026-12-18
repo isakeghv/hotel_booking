@@ -211,8 +211,8 @@ export default function CheckoutPage() {
                     <p className={styles.room__variant}>{item.variant}</p>
                   )}
                   <p className={styles.room__stay}>
-                    {formatStay(item.from, item.nights)} · {item.nights}{" "}
-                    {item.nights === 1 ? "night" : "nights"} · {item.guests}{" "}
+                    {formatStay(item.from, item.nights)} ({item.nights}{" "}
+                    {item.nights === 1 ? "night" : "nights"}), {item.guests}{" "}
                     {item.guests === 1 ? "guest" : "guests"}
                   </p>
 

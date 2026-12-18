@@ -38,8 +38,8 @@ export default function AddonPicker({
         </h2>
         {firstItem && (
           <p id="addon-text" className={styles.picker__room}>
-            {firstItem.variant && `${firstItem.variant} · `}
-            {formatStay(firstItem.from, firstItem.nights)} · {roomCount}{" "}
+            {firstItem.variant && `${firstItem.variant}, `}
+            {formatStay(firstItem.from, firstItem.nights)}, {roomCount}{" "}
             {roomCount === 1 ? "room" : "rooms"}, {guestCount}{" "}
             {guestCount === 1 ? "guest" : "guests"}
           </p>
