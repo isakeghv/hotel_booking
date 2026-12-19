@@ -1,0 +1,113 @@
+.page{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+    box-sizing: border-box;
+    padding: var(--spacing-xxl) var(--container-padding);
+}
+
+.page__title{
+    margin: 0;
+    font-size: var(--font-size-h1);
+    color: var(--color-text);
+}
+
+.columns{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-xl) var(--grid-gap);
+}
+
+.fields{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-l);
+    min-width: 0;
+}
+
+.price{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-s);
+}
+
+.price__current{
+    margin: 0;
+    color: var(--color-text);
+}
+
+.room{
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-s);
+    padding-top: var(--spacing-l);
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.room__title{
+    margin: 0;
+    font-size: var(--font-size-h4);
+    color: var(--color-text);
+}
+
+.room__capacity{
+    margin: 0;
+    color: var(--color-text);
+}
+
+.list{
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.list__item{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs) var(--spacing-m);
+    min-height: var(--tap-target-min);
+    padding: var(--spacing-s) 0;
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.list__item:first-child{
+    border-top: none;
+}
+
+.list__name{
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+}
+
+.list__detail{
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.actions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-s);
+}
+
+@media (min-width: 64em){
+    .columns{
+        grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    }
+
+    .fields{
+        grid-column: 1 / span 7;
+    }
+
+    .room{
+        grid-column: 8 / span 5;
+        padding-top: 0;
+        padding-left: var(--grid-gap);
+        border-top: none;
+        border-left: var(--border-width) solid var(--color-border);
+    }
+}

@@ -130,6 +130,18 @@ const inventory = {
     getNewVariantExtras: async(token, variantID) =>{
         const path = httpPath.staff.getNewVariantExtras(variantID);
         return await request.get({token, path});
+    },
+    createNewVariant: async(token, roomTypeID, data) =>{
+        const path = httpPath.staff.createNewVariant(roomTypeID);
+        return await request.post({token, path, data});
+    },
+    addExtraToVariant: async(token, variantID, extraID, data) =>{
+        const path = httpPath.staff.addExtraToVariant(variantID, extraID);
+        return await request.post({token, data, path});
+    },
+    singleVariant: async(token, roomTypeID, variantID) =>{
+        const path = httpPath.roomTypeVariant.single(roomTypeID, variantID);
+        return await request.get({token, path});
     }
 }
 

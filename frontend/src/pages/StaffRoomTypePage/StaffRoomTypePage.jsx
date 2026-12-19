@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./StaffRoomTypePage.module.css";
 import api from "../../services/callService";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import ErrorPage from "../ErrorPage/ErrorPage";
 import Button from "../../components/Button/Button";
@@ -33,6 +33,7 @@ export default function StaffRoomTypePage() {
   const [primaryTarget, setPrimaryTarget] = useState(null);
   const [showBedPopUp, setShowBedPopUp] = useState(false);
   const [showExtraPopUp, setShowExtraPopUp] = useState(false);
+  const navigate = useNavigate();
 
   const canEdit = accessToken && [2, 3].includes(permissionLevel)
 
@@ -195,7 +196,7 @@ export default function StaffRoomTypePage() {
   };
 
   const handleNavigateNewVariant = () => {
-    console.log(`/staff/room-types/${roomTypeID}/variants/new`);
+    navigate(`/staff/room-types/${roomTypeID}/variants/new`)
   };
 
   useEffect(() => {

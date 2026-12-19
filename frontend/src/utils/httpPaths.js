@@ -58,7 +58,8 @@ export const roomType = {
 }
 
 export const roomTypeVariant = {
-    list: roomTypeID => `/api/inventory/roomtypes/${roomTypeID}/variants`
+    list: roomTypeID => `/api/inventory/roomtypes/${roomTypeID}/variants`,
+    single: (roomTypeID, variantID) => `/api/inventory/roomtypes/${roomTypeID}/variants/${variantID}`
 }
 
 export const room = {}
@@ -68,4 +69,6 @@ export const customer = {}
 export const staff = {
     getNewRoomTypeExtras: (roomTypeID) => `/api/inventory/roomtypes/${roomTypeID}/extras/addable`,
     getNewVariantExtras: (variantID) => `/api/inventory/variants/${variantID}/extras/addable`,
+    createNewVariant: (roomTypeID) => `/api/inventory/roomtypes/${roomTypeID}/variants`,
+    addExtraToVariant: (variantID, extraID) => `/api/inventory/variants/${variantID}/extras/${extraID}`,
 }
