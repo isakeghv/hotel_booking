@@ -65,4 +65,7 @@ export const room = {}
 
 export const customer = {}
 
-export const staff = {}
+export const staff = {
+    getNewRoomTypeExtras: (roomTypeID) => `/api/inventory/roomtypes/${roomTypeID}/extras/addable`,
+    getNewVariantExtras: (variantID) => `/api/inventory/variants/${variantID}/extras/addable`,
+}

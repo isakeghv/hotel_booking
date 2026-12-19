@@ -122,6 +122,14 @@ const inventory = {
     roomTypeVariants: async (token, roomTypeID) => {
         const path = httpPath.roomTypeVariant.list(roomTypeID);
         return await request.get({ path, token });
+    },
+    getNewRoomTypeExtras: async(token, roomTypeID) =>{
+        const path = httpPath.staff.getNewRoomTypeExtras(roomTypeID);
+        return await request.get({token, path});
+    },
+    getNewVariantExtras: async(token, variantID) =>{
+        const path = httpPath.staff.getNewVariantExtras(variantID);
+        return await request.get({token, path});
     }
 }
 

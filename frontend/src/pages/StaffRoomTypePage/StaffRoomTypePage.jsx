@@ -53,7 +53,7 @@ export default function StaffRoomTypePage() {
   }
 
   const handleGetExtrasList = async () => {
-    const res = await api.inventory.getAddonExtras(accessToken);
+    const res = await api.inventory.getNewRoomTypeExtras(accessToken, roomTypeID);
 
     if (!res.ok) {
       setErr(res);
@@ -121,6 +121,7 @@ export default function StaffRoomTypePage() {
       extraForm.showAmount,
     );
     setExtraForm(emptyExtraForm);
+    setExtraCategories(null);
     await handleChangeResponse(res);
   };
 
@@ -206,15 +207,7 @@ export default function StaffRoomTypePage() {
 
   if (err) return <ErrorPage errorResponse={err} />;
 
-  const includedExtraIds = room.includes.map((extra) => extra.extraId);
-  const selectableExtras = (extraCategories ?? [])
-    .map((category) => ({
-      ...category,
-      extras: category.extras.filter(
-        (extra) => !includedExtraIds.includes(extra.extraId),
-      ),
-    }))
-    .filter((category) => category.extras.length > 0);
+  const selectableExtras = extraCategories ?? [];
 
   const selectedCategory = selectableExtras.find((category) =>
     category.extras.some((extra) => extra.extraId === extraForm.extraID),
@@ -699,10 +692,6 @@ export default function StaffRoomTypePage() {
                             {selectedExtra.price} USD{" "}
                             {selectedExtra.isPriceFixed ? "per stay" : "per night"}
                           </dd>
-                        </div>
-                        <div className={styles.info__row}>
-                          <dt>Status</dt>
-                          <dd>{selectedExtra.isActive ? "Active" : "Inactive"}</dd>
                         </div>
                         <div className={styles.info__row}>
                           <dt>Guests can add it</dt>
