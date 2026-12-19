@@ -10,13 +10,7 @@ import LinkButton from "../../components/LinkButton/LinkButton";
 import Form from "../../components/Form/Form";
 import Input from "../../components/Input/Input";
 import Checkbox from "../../components/Checkbox/Checkbox";
-
-const emptyVariantForm = {
-  variantName: "",
-  extraPrice: "0",
-  isActive: true,
-  isPriceFixed: false,
-};
+import { emptyVariantForm } from "./fieldDefaults.js";
 
 export default function StaffNewVariantPage() {
   const { accessToken, isFetchingToken } = useAuth();

@@ -13,8 +13,8 @@
 }
 
 .columns{
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: var(--spacing-xl) var(--grid-gap);
 }
 
@@ -96,15 +96,15 @@
 
 @media (min-width: 64em){
     .columns{
-        grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+        flex-direction: row;
     }
 
     .fields{
-        grid-column: 1 / span 7;
+        flex: 7 1 0;
     }
 
     .room{
-        grid-column: 8 / span 5;
+        flex: 5 1 0;
         padding-top: 0;
         padding-left: var(--grid-gap);
         border-top: none;

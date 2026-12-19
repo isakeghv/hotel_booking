@@ -13,8 +13,11 @@ import Checkbox from "../../components/Checkbox/Checkbox";
 import StatusChip from "../../components/StatusChip/StatusChip";
 import PopUpWindow from "../../components/PopUpWindow/PopUpWindow";
 import Loading from "../../components/Loading/Loading";
-import {emptyBedForm, emptyExtraForm, emptyImageForm} from './fieldDefaults.js';
-
+import {
+  emptyBedForm,
+  emptyExtraForm,
+  emptyImageForm,
+} from "./fieldDefaults.js";
 
 export default function StaffRoomTypePage() {
   const { accessToken, permissionLevel, isFetchingToken } = useAuth();
@@ -35,7 +38,7 @@ export default function StaffRoomTypePage() {
   const [showExtraPopUp, setShowExtraPopUp] = useState(false);
   const navigate = useNavigate();
 
-  const canEdit = accessToken && [2, 3].includes(permissionLevel)
+  const canEdit = accessToken && [2, 3].includes(permissionLevel);
 
   const handleGetRoomInfo = async () => {
     const res = await api.inventory.singleRoomType(roomTypeID);
@@ -48,13 +51,16 @@ export default function StaffRoomTypePage() {
     setRoom(res.data.room);
   };
 
-  const handleSetLoadingText = (text) =>{
+  const handleSetLoadingText = (text) => {
     setLoadingText(text);
     setIsLoading(true);
-  }
+  };
 
   const handleGetExtrasList = async () => {
-    const res = await api.inventory.getNewRoomTypeExtras(accessToken, roomTypeID);
+    const res = await api.inventory.getNewRoomTypeExtras(
+      accessToken,
+      roomTypeID,
+    );
 
     if (!res.ok) {
       setErr(res);
@@ -196,15 +202,14 @@ export default function StaffRoomTypePage() {
   };
 
   const handleNavigateNewVariant = () => {
-    navigate(`/staff/room-types/${roomTypeID}/variants/new`)
+    navigate(`/staff/room-types/${roomTypeID}/variants/new`);
   };
 
   useEffect(() => {
     if (!isFetchingToken) handleLoadPage();
   }, [isFetchingToken]);
 
-  if (isFetchingToken || isLoading)
-    return <LoadingPage text={loadingText} />;
+  if (isFetchingToken || isLoading) return <LoadingPage text={loadingText} />;
 
   if (err) return <ErrorPage errorResponse={err} />;
 
@@ -309,7 +314,9 @@ export default function StaffRoomTypePage() {
                 ))}
               </ul>
             ) : (
-              <p className={styles.section__empty}>This room type has no beds.</p>
+              <p className={styles.section__empty}>
+                This room type has no beds.
+              </p>
             )}
           </div>
         </section>
@@ -408,9 +415,7 @@ export default function StaffRoomTypePage() {
                 type="file"
                 label="Image"
                 accept="image/*"
-                onChange={(file) =>
-                  setImageForm((prev) => ({ ...prev, file }))
-                }
+                onChange={(file) => setImageForm((prev) => ({ ...prev, file }))}
               />
               <Input
                 id="image-alt"
@@ -479,11 +484,19 @@ export default function StaffRoomTypePage() {
               <ul className={styles.variants}>
                 {variants.map((variant) => (
                   <li key={variant.variantId} className={styles.variants__item}>
-                    <span className={styles.variants__name}>{variant.name}</span>
-                    <StatusChip
-                      status={variant.active ? "success" : "neutral"}
-                      text={variant.active ? "Active" : "Inactive"}
-                    />
+                    <button
+                    className={styles.variants__button}
+                    onClick={() =>{ navigate(`/staff/room-types/${roomTypeID}/variants/${variant.variantId}`)}}
+                      aria-label={`Naviate to variant ${variant.name} to edit`}
+                    >
+                      <span className={styles.variants__name}>
+                        {variant.name}
+                      </span>
+                      <StatusChip
+                        status={variant.active ? "success" : "neutral"}
+                        text={variant.active ? "Active" : "Inactive"}
+                      />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -605,7 +618,10 @@ export default function StaffRoomTypePage() {
                     Every bed type is already in this room type.
                   </p>
                 )}
-                <section className={styles.current} aria-labelledby="bed-current-title">
+                <section
+                  className={styles.current}
+                  aria-labelledby="bed-current-title"
+                >
                   <h3 id="bed-current-title" className={styles.current__title}>
                     Beds in this room type
                   </h3>
@@ -623,7 +639,9 @@ export default function StaffRoomTypePage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className={styles.section__empty}>This room type has no beds.</p>
+                    <p className={styles.section__empty}>
+                      This room type has no beds.
+                    </p>
                   )}
                 </section>
               </>
@@ -659,7 +677,10 @@ export default function StaffRoomTypePage() {
                         }
                       >
                         {selectableExtras.map((category) => (
-                          <optgroup key={category.categoryId} label={category.category}>
+                          <optgroup
+                            key={category.categoryId}
+                            label={category.category}
+                          >
                             {category.extras.map((extra) => (
                               <option key={extra.extraId} value={extra.extraId}>
                                 {extra.name}
@@ -691,7 +712,9 @@ export default function StaffRoomTypePage() {
                           <dt>Price</dt>
                           <dd>
                             {selectedExtra.price} USD{" "}
-                            {selectedExtra.isPriceFixed ? "per stay" : "per night"}
+                            {selectedExtra.isPriceFixed
+                              ? "per stay"
+                              : "per night"}
                           </dd>
                         </div>
                         <div className={styles.info__row}>
@@ -703,10 +726,15 @@ export default function StaffRoomTypePage() {
                     <Checkbox
                       id="extra-show-amount"
                       label="Show the amount to guests"
-                      help={'For example "2 × Breakfast" instead of "Breakfast"'}
+                      help={
+                        'For example "2 × Breakfast" instead of "Breakfast"'
+                      }
                       checked={extraForm.showAmount}
                       onChange={(checked) =>
-                        setExtraForm((prev) => ({ ...prev, showAmount: checked }))
+                        setExtraForm((prev) => ({
+                          ...prev,
+                          showAmount: checked,
+                        }))
                       }
                     />
                     <div className={styles.edit__actions}>
@@ -718,8 +746,14 @@ export default function StaffRoomTypePage() {
                     Every extra is already included in this room type.
                   </p>
                 )}
-                <section className={styles.current} aria-labelledby="extra-current-title">
-                  <h3 id="extra-current-title" className={styles.current__title}>
+                <section
+                  className={styles.current}
+                  aria-labelledby="extra-current-title"
+                >
+                  <h3
+                    id="extra-current-title"
+                    className={styles.current__title}
+                  >
                     Extras in this room type
                   </h3>
                   {room.includes.length > 0 ? (
