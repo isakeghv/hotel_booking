@@ -47,7 +47,7 @@ public class VariantController {
      *
      * @param request    the validated details of the new variant
      * @param roomTypeId the id of the room type the variant belongs to
-     * @return an empty successful response
+     * @return a response with the id of the created variant
      */
     @Operation(
             summary = "Create a variant of a room type",
@@ -56,19 +56,20 @@ public class VariantController {
 
                     Adds an option to a room type, e.g. "With breakfast". `extraPrice` is added to the room's price: \
                     per night, or once per stay if `isPriceFixed` is true. The name must be unique within the room type.
+
+                    **Response key:** `variantId`.
                     """)
-    @ApiResponse(responseCode = "204", content = @Content, description = "The variant was created")
+    @ApiResponse(responseCode = "201", description = "The variant was created")
     @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ValidationErrorResult.class)), description = "Invalid input. `err` lists each invalid field with a message")
     @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The room type does not exist")
     @ApiResponse(responseCode = "409", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The room type already has a variant with this name")
     @PostMapping("/roomtypes/{roomTypeId}/variants")
-    public ResponseEntity<Void> createRoomTypeVariant(
+    public ResponseEntity<Envelopes.CreatedVariantResult> createRoomTypeVariant(
             @Valid @RequestBody ReviewNewRoomVariant request,
             @PathVariable UUID roomTypeId
     ){
-        variantService.createRoomTypeVariant(request, roomTypeId);
-
-        return ClientResponse.okEmpty();
+        Envelopes.CreatedVariantResult variant = variantService.createRoomTypeVariant(request, roomTypeId);
+        return ClientResponse.created(variant);
     }
 
     /**

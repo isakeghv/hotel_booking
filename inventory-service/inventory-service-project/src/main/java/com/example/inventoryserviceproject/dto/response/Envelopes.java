@@ -72,6 +72,11 @@ public final class Envelopes {
     /** Body of a single variant. */
     public record VariantResult(VariantResponse variant) {}
 
+    /** Body when a variant is created. */
+    public record CreatedVariantResult(
+            @Schema(description = "Id of the created variant. Use it to link extras to the variant")
+            UUID variantId) {}
+
     /** Body of several variants, keyed by variant id. */
     public record VariantsByIdResult(
             @Schema(description = "The variants found, keyed by variant id. Ids that do not match a variant are left out. Empty if none matched")

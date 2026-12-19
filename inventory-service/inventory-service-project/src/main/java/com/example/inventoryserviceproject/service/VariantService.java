@@ -209,7 +209,17 @@ public class VariantService {
         return new Envelopes.VariantOverviewResult(overview);
     }
 
-    public void createRoomTypeVariant(ReviewNewRoomVariant request, UUID roomTypeId){
+    /**
+     * Creates and stores a new variant of an existing room type. The id is
+     * returned so extras can be linked to the variant right after.
+     *
+     * @param request    the validated details of the new variant
+     * @param roomTypeId the id of the room type the variant belongs to
+     * @return the response body with the id of the new variant
+     * @throws NotFoundException if the room type does not exist
+     * @throws ConflictException if the room type already has a variant with the name
+     */
+    public Envelopes.CreatedVariantResult createRoomTypeVariant(ReviewNewRoomVariant request, UUID roomTypeId){
         boolean roomExists = roomTypesRepository.existsById(roomTypeId);
         if (!roomExists) throw new NotFoundException("Room-type not found");
 
@@ -219,6 +229,7 @@ public class VariantService {
         RoomTypeVariant variant = new RoomTypeVariant(request, roomTypeId);
         variantRepository.save(variant);
 
+        return new Envelopes.CreatedVariantResult(variant.getVariantId());
     }
 
     /**
