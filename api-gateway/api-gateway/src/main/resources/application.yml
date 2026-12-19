@@ -253,6 +253,12 @@ gateway:
     - path: /api/inventory/extras/categories
       methods: [GET, POST]
       allowed-levels: [2, 3]
+    - path: /api/inventory/roomtypes/{roomTypeId}/extras/addable
+      methods: [GET]
+      allowed-levels: [2, 3]
+    - path: /api/inventory/variants/{variantId}/extras/addable
+      methods: [GET]
+      allowed-levels: [2, 3]
     - path: /api/inventory/roomtypes
       methods: [POST]
       allowed-levels: [2, 3]

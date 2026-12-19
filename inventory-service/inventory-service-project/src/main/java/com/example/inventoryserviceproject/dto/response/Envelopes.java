@@ -91,6 +91,9 @@ public final class Envelopes {
     /** Body of the list of extras. */
     public record ExtrasResult(List<ExtrasByCategoryResponse> extras) {}
 
+    /** Body of the extras that can still be included in a room type or a variant. */
+    public record AddableExtrasResult(List<AddableExtrasByCategoryResponse> extras) {}
+
     /** Body when a category of extras is created. */
     public record CreatedExtraCategoryResult(ExtraCategoryResponse category) {}
 
