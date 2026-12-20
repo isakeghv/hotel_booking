@@ -16,7 +16,8 @@ export const available = {
 }
 
 export const addon = {
-    getAddonExtras: `/api/inventory/extras`
+    getAddonExtras: `/api/inventory/extras`,
+    getCategories: `/api/inventory/extras/categories`,
 }
 
 export const bed = {

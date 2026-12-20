@@ -142,6 +142,18 @@ const inventory = {
     singleVariant: async(token, roomTypeID, variantID) =>{
         const path = httpPath.roomTypeVariant.single(roomTypeID, variantID);
         return await request.get({token, path});
+    },
+    getExtraCategories: async(token) =>{
+        const path = httpPath.addon.getCategories;
+        return await request.get({token, path});
+    },
+    createExtra: async(token, data) =>{
+        const path = httpPath.addon.getAddonExtras;
+        return await request.post({token, path, data});
+    },
+    createExtraCategory: async(token, data) =>{
+        const path = httpPath.addon.getCategories;
+        return await request.post({token, path, data})
     }
 }
 
