@@ -10,7 +10,9 @@ export default function Checkbox({
   children,
 }) {
   return (
-    <div className={styles.checkbox}>
+    <div
+      className={`${styles.checkbox} ${disabled ? styles["checkbox--disabled"] : ""}`}
+    >
       <input
         id={id}
         name={id}

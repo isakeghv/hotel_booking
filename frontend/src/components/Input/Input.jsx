@@ -32,7 +32,9 @@ export default function Input({
     [describedBy, helpId, errId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={`${styles.input} ${styles[`input--${width}`]}`}>
+    <div
+      className={`${styles.input} ${styles[`input--${width}`]} ${disabled ? styles["input--disabled"] : ""}`}
+    >
       <span className={styles.input__heading}>
         <label htmlFor={id} className={styles.input__label}>
           {label}{required && "*"}

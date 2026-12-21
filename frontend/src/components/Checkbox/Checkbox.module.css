@@ -32,3 +32,8 @@
     color: var(--color-text);
     cursor: pointer;
 }
+
+.checkbox--disabled .checkbox__label{
+    color: var(--color-disabled-text);
+    cursor: not-allowed;
+}

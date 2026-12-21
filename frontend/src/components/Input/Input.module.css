@@ -18,6 +18,10 @@
     color: var(--color-text);
 }
 
+.input--disabled .input__label{
+    color: var(--color-disabled-text);
+}
+
 .input__optional{
     font-weight: var(--font-weight-regular);
 }
