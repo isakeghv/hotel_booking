@@ -9,6 +9,7 @@
 .container{
     display: flex;
     flex-direction: column;
+    gap: var(--spacing-l);
     min-width: 0;
 }
 

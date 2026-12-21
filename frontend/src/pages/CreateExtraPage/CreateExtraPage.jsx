@@ -12,6 +12,7 @@ import InfoTip from "../../components/InfoTip/InfoTip";
 import Button from "../../components/Button/Button";
 import PopUpWindow from "../../components/PopUpWindow/PopUpWindow";
 import LoadingPage from "../LoadingPage/LoadingPage";
+import Alert from "../../components/Alert/Alert";
 
 export default function CreateExtraPage() {
   const { accessToken } = useAuth();
@@ -22,6 +23,7 @@ export default function CreateExtraPage() {
   const [err, setErr] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingText, setLoadingText] = useState("Loading");
+  const [successMsg, setSuccessMsg] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [similarExtras, setSimilarExtras] = useState([]);
   const [similarCategories, setSimilarCategories] = useState([]);
@@ -68,6 +70,7 @@ export default function CreateExtraPage() {
     }
 
     setShowCategoryPopUp(false);
+    setSuccessMsg(null);
     handleSetLoadingText(`Creating the category ${name}`);
     const res = await api.inventory.createExtraCategory(accessToken, {
       category: name,
@@ -82,6 +85,9 @@ export default function CreateExtraPage() {
     setNewCategory("");
     setCategoryNameErr(null);
     setFocuscategories(false);
+    setSuccessMsg(
+      `The category "${name}" was created. You can now choose it as the category.`,
+    );
     setLoadingText("Loading categories");
     await handleGetCategories();
     setIsLoading(false);
@@ -95,6 +101,7 @@ export default function CreateExtraPage() {
       return;
     }
 
+    setSuccessMsg(null);
     handleSetLoadingText(`Creating ${name}`);
     const price =
       !newExtra.addonPossible || newExtra.price === ""
@@ -112,6 +119,7 @@ export default function CreateExtraPage() {
     setNewExtra(defaultExtra);
     setExtraNameErr(null);
     setFocusExtra(false);
+    setSuccessMsg(`"${name}" was created.`);
     setLoadingText("Loading services and items");
     await handleGetExtras();
     setIsLoading(false);
@@ -146,7 +154,6 @@ export default function CreateExtraPage() {
   };
 
   const handleInputExtra = (val) => {
-    console.log("Value: ", val)
     setNewExtra((prev) => ({ ...prev, name: val }));
     setExtraNameErr(null);
 
@@ -191,6 +198,7 @@ export default function CreateExtraPage() {
   return (
     <div className={styles.wrapper}>
       <div className={styles.container}>
+        {successMsg && <Alert status="success">{successMsg}</Alert>}
         <Form onSubmit={handleAddExtra}>
           <div className={styles.form__columns}>
             <div
