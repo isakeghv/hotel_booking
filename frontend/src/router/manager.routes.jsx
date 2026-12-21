@@ -3,6 +3,7 @@ import ProtectedPaths from "./ProtectedPaths";
 import Permissions from "./permissions";
 import StaffNewVariantPage from "../pages/StaffNewVariantPage/StaffNewVariantPage";
 import StaffViewVariant from "../pages/StaffViewVariant/StaffViewVariant";
+import CreateExtraPage from "../pages/CreateExtraPage/CreateExtraPage";
 
 const managerRoutes = [
   {
@@ -19,6 +20,14 @@ const managerRoutes = [
       <ProtectedPaths.permission
         allow={Permissions.manager}
         page={<StaffViewVariant />}
+      />
+    ),
+  },{
+    path: "staff/extras/create",
+    element: (
+      <ProtectedPaths.permission
+        allow={Permissions.manager}
+        page={<CreateExtraPage />}
       />
     ),
   },

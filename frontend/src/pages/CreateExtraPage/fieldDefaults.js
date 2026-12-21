@@ -1,7 +1,8 @@
 export const defaultExtra = {
     name: "",
-    price: null,
+    price: "0",
     addonPossible: false,
+    isActive: true,
     isPriceFixed: false,
-    categoryID: null
+    categoryId: null
 }
