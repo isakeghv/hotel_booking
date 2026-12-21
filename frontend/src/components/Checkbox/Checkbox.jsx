@@ -6,10 +6,9 @@ export default function Checkbox({
   checked,
   onChange,
   disabled = false,
-  help,
+  describedBy,
+  children,
 }) {
-  const helpId = help ? `${id}-help` : undefined;
-
   return (
     <div className={styles.checkbox}>
       <input
@@ -18,18 +17,16 @@ export default function Checkbox({
         type="checkbox"
         checked={checked}
         disabled={disabled}
-        aria-describedby={helpId}
+        aria-describedby={describedBy}
         className={styles.checkbox__field}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <label htmlFor={id} className={styles.checkbox__label}>
-        {label}
-      </label>
-      {help && (
-        <p id={helpId} className={styles.checkbox__help}>
-          {help}
-        </p>
-      )}
+      <span className={styles.checkbox__text}>
+        <label htmlFor={id} className={styles.checkbox__label}>
+          {label}
+        </label>
+        {children}
+      </span>
     </div>
   );
 }

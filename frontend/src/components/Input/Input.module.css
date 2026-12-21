@@ -5,6 +5,13 @@
     width: 100%;
 }
 
+.input__heading{
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
 .input__label{
     font-weight: var(--font-weight-medium);
     line-height: var(--line-height-heading);

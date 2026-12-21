@@ -21,21 +21,27 @@ export default function Input({
   inputMode,
   autoComplete,
   accept,
+  describedBy,
+  children,
 }) {
   const isFile = type === "file";
 
   const helpId = help ? `${id}-help` : undefined;
   const errId = errMsg ? `${id}-error` : undefined;
-  const describedBy = [helpId, errId].filter(Boolean).join(" ") || undefined;
+  const ariaDescribedBy =
+    [describedBy, helpId, errId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className={`${styles.input} ${styles[`input--${width}`]}`}>
-      <label htmlFor={id} className={styles.input__label}>
-        {label}
-        {!required && (
-          <span className={styles.input__optional}> (optional)</span>
-        )}
-      </label>
+      <span className={styles.input__heading}>
+        <label htmlFor={id} className={styles.input__label}>
+          {label}{required && "*"}
+          {!required && (
+            <span className={styles.input__optional}> (optional)</span>
+          )}
+        </label>
+        {children}
+      </span>
       {help && (
         <p id={helpId} className={styles.input__help}>
           {help}
@@ -57,7 +63,7 @@ export default function Input({
         inputMode={inputMode}
         autoComplete={autoComplete}
         aria-invalid={Boolean(errMsg)}
-        aria-describedby={describedBy}
+        aria-describedby={ariaDescribedBy}
         className={`${styles.input__field} ${errMsg ? styles["input__field--error"] : ""}`}
         onChange={(e) => onChange(isFile ? e.target.files[0] : e.target.value)}
         onBlur={onBlur}

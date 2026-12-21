@@ -1,0 +1,83 @@
+.infotip{
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.infotip__button{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--icon-size-l);
+    height: var(--icon-size-l);
+    padding: 0;
+    color: var(--color-primary);
+    cursor: help;
+    background: none;
+    border: none;
+    border-radius: var(--radius-full);
+}
+
+.infotip__button:hover{
+    color: var(--color-primary-hover);
+}
+
+.infotip__button:focus-visible{
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+.infotip__icon{
+    width: var(--icon-size-m);
+    height: var(--icon-size-m);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.infotip__bubble{
+    position: absolute;
+    top: calc(100% + var(--spacing-s));
+    left: calc(-1 * var(--spacing-s) - var(--infotip-shift, 0px));
+    z-index: var(--z-dropdown);
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(20rem, calc(100vw - 2 * var(--container-padding)));
+    padding: var(--spacing-s) var(--spacing-m);
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-body);
+    color: var(--color-text);
+    background-color: var(--color-surface-raised);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-2);
+}
+
+.infotip__bubble[hidden]{
+    display: none;
+}
+
+.infotip__bubble::before{
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: calc(var(--spacing-s) + var(--border-width));
+}
+
+.infotip__bubble::after{
+    content: "";
+    position: absolute;
+    top: calc(-0.375rem - var(--border-width));
+    left: calc(var(--spacing-s) + var(--icon-size-l) / 2 - 0.375rem + var(--infotip-shift, 0px));
+    width: 0.75rem;
+    height: 0.75rem;
+    background-color: var(--color-surface-raised);
+    border-top: var(--border-width) solid var(--color-border-strong);
+    border-left: var(--border-width) solid var(--color-border-strong);
+    transform: rotate(45deg);
+}

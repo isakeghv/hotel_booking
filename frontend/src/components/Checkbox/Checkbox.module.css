@@ -19,15 +19,16 @@
     cursor: not-allowed;
 }
 
+.checkbox__text{
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
 .checkbox__label{
     font-weight: var(--font-weight-medium);
     color: var(--color-text);
     cursor: pointer;
-}
-
-.checkbox__help{
-    grid-column: 2;
-    margin: 0;
-    font-size: var(--font-size-small);
-    color: var(--color-text-muted);
 }
