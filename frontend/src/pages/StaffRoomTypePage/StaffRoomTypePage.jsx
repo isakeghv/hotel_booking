@@ -10,6 +10,7 @@ import Form from "../../components/Form/Form";
 import Input from "../../components/Input/Input";
 import Select from "../../components/Select/Select";
 import Checkbox from "../../components/Checkbox/Checkbox";
+import InfoTip from "../../components/InfoTip/InfoTip";
 import StatusChip from "../../components/StatusChip/StatusChip";
 import PopUpWindow from "../../components/PopUpWindow/PopUpWindow";
 import Loading from "../../components/Loading/Loading";
@@ -441,13 +442,19 @@ export default function StaffRoomTypePage() {
               />
               <Checkbox
                 id="image-primary"
+                describedBy="image-primary-help"
                 label="Make this the primary image"
-                help="The first image of a room type is always made primary"
                 checked={imageForm.primary}
                 onChange={(checked) =>
                   setImageForm((prev) => ({ ...prev, primary: checked }))
                 }
-              />
+              >
+                <InfoTip
+                  id="image-primary-help"
+                  text="The first image of a room type is always made primary"
+                  label="More about: Make this the primary image"
+                />
+              </Checkbox>
               <div className={styles.edit__actions}>
                 <Button text="Upload image" />
               </div>
@@ -725,10 +732,8 @@ export default function StaffRoomTypePage() {
                     )}
                     <Checkbox
                       id="extra-show-amount"
+                      describedBy="extra-show-amount-help"
                       label="Show the amount to guests"
-                      help={
-                        'For example "2 × Breakfast" instead of "Breakfast"'
-                      }
                       checked={extraForm.showAmount}
                       onChange={(checked) =>
                         setExtraForm((prev) => ({
@@ -736,7 +741,13 @@ export default function StaffRoomTypePage() {
                           showAmount: checked,
                         }))
                       }
-                    />
+                    >
+                      <InfoTip
+                        id="extra-show-amount-help"
+                        text={'For example "2 × Breakfast" instead of "Breakfast"'}
+                        label="More about: Show the amount to guests"
+                      />
+                    </Checkbox>
                     <div className={styles.edit__actions}>
                       <Button text="Add extra" />
                     </div>

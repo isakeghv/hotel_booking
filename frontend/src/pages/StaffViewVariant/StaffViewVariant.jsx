@@ -11,6 +11,7 @@ import Form from "../../components/Form/Form";
 import Input from "../../components/Input/Input";
 import Select from "../../components/Select/Select";
 import Checkbox from "../../components/Checkbox/Checkbox";
+import InfoTip from "../../components/InfoTip/InfoTip";
 import { emptyExtraForm } from "./fieldDefaults.js";
 
 export default function StaffViewVariant() {
@@ -170,13 +171,19 @@ export default function StaffViewVariant() {
             )}
             <Checkbox
               id="extra-show-amount"
+              describedBy="extra-show-amount-help"
               label="Show the amount to guests"
-              help={'For example "2 × Breakfast" instead of "Breakfast"'}
               checked={extraForm.showAmount}
               onChange={(checked) =>
                 setExtraForm((prev) => ({ ...prev, showAmount: checked }))
               }
-            />
+            >
+              <InfoTip
+                id="extra-show-amount-help"
+                text={'For example "2 × Breakfast" instead of "Breakfast"'}
+                label="More about: Show the amount to guests"
+              />
+            </Checkbox>
             <div className={styles.form__actions}>
               <Button text="Add extra" />
             </div>

@@ -10,6 +10,7 @@ import LinkButton from "../../components/LinkButton/LinkButton";
 import Form from "../../components/Form/Form";
 import Input from "../../components/Input/Input";
 import Checkbox from "../../components/Checkbox/Checkbox";
+import InfoTip from "../../components/InfoTip/InfoTip";
 import { emptyVariantForm } from "./fieldDefaults.js";
 
 export default function StaffNewVariantPage() {
@@ -110,22 +111,34 @@ export default function StaffNewVariantPage() {
 
             <Checkbox
               id="variant-fixed"
+              describedBy="variant-fixed-help"
               label="Charge the additional price once per stay"
-              help="Otherwise it is charged for every night"
               checked={variantForm.isPriceFixed}
               onChange={(checked) =>
                 setVariantForm((prev) => ({ ...prev, isPriceFixed: checked }))
               }
-            />
+            >
+              <InfoTip
+                id="variant-fixed-help"
+                text="Otherwise it is charged for every night"
+                label="More about: Charge the additional price once per stay"
+              />
+            </Checkbox>
             <Checkbox
               id="variant-active"
+              describedBy="variant-active-help"
               label="Active"
-              help="Inactive variants are not offered to guests"
               checked={variantForm.isActive}
               onChange={(checked) =>
                 setVariantForm((prev) => ({ ...prev, isActive: checked }))
               }
-            />
+            >
+              <InfoTip
+                id="variant-active-help"
+                text="Inactive variants are not offered to guests"
+                label="More about: Active"
+              />
+            </Checkbox>
           </div>
 
           <section className={styles.room} aria-labelledby="room-title">
