@@ -4,6 +4,7 @@ import styles from "./Header.module.css";
 import { useAuth } from "../../contexts/AuthContext";
 import Button from "../Button/Button";
 import IconButton from "../IconButton/IconButton";
+import { staff } from "../../utils/httpPaths";
 
 const mainItems = [
   { to: "/", label: "Home" },
@@ -11,6 +12,16 @@ const mainItems = [
   { to: "/", label: "About" },
   { to: "/", label: "Contact" },
 ];
+
+const customerItems = [
+    {to: "/my-bookings", label: "My bookings"}
+]
+
+const staffItems = [
+    {to: "/staff/extras", label: "Items and services"},
+    {to: "", label: "Users"},
+    {to: "", label: "Bookings"}
+]
 
 const BookingsIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -33,6 +44,7 @@ export default function Header({ children }) {
   const panelRef = useRef(null);
 
   const isCustomer = accessToken && permissionLevel == 0;
+  const isStaff = accessToken && permissionLevel > 0;
 
   const closeMenu = useCallback((returnFocus = true) => {
     setMenuOpen(false);
@@ -134,7 +146,6 @@ export default function Header({ children }) {
               </ul>
             </nav>
 
-            {(isCustomer || !accessToken) && (
             <section className={styles.panel__section} aria-labelledby="panel-account">
               <p id="panel-account" className={styles.panel__heading}>
                 Account
@@ -142,16 +153,37 @@ export default function Header({ children }) {
               <ul className={styles.panel__group}>
                 {isCustomer && (
                   <>
-                    <li>
+                  {
+                  customerItems.map((item, i) => (
+                  <li key={i}>
                       <NavLink
-                        to="/my-bookings"
+                        to={item.to}
                         className={rowClass}
                         onClick={() => closeMenu(false)}
                       >
                         <BookingsIcon />
-                        My bookings
+                        {item.label}
                       </NavLink>
                     </li>
+                  ))
+                  } 
+                  </>
+                )}
+                {isStaff && (
+                  <>
+                  {
+                  staffItems.map((item, i) => (
+                  <li key={i}>
+                      <NavLink
+                        to={item.to}
+                        className={rowClass}
+                        onClick={() => closeMenu(false)}
+                      >
+                        {item.label}
+                      </NavLink>
+                    </li>
+                  ))
+                  } 
                   </>
                 )}
                 {!accessToken && (
@@ -181,7 +213,6 @@ export default function Header({ children }) {
                 )}
               </ul>
             </section>
-            )}
 
             {accessToken && (
               <div className={`${styles.panel__section} ${styles.signout}`}>
