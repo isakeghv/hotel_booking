@@ -11,6 +11,7 @@ import Checkbox from "../../components/Checkbox/Checkbox";
 import InfoTip from "../../components/InfoTip/InfoTip";
 import Button from "../../components/Button/Button";
 import PopUpWindow from "../../components/PopUpWindow/PopUpWindow";
+import LoadingPage from "../LoadingPage/LoadingPage";
 
 export default function CreateExtraPage() {
   const { accessToken } = useAuth();
@@ -20,6 +21,7 @@ export default function CreateExtraPage() {
   const [categories, setCategories] = useState(null);
   const [err, setErr] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingText, setLoadingText] = useState("Loading");
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [similarExtras, setSimilarExtras] = useState([]);
   const [similarCategories, setSimilarCategories] = useState([]);
@@ -43,7 +45,6 @@ export default function CreateExtraPage() {
   const handleGetExtras = async () => {
     const res = await api.inventory.getAddonExtras(accessToken);
 
-    setIsLoading(false);
     if (!res.ok) {
       setErr(res);
     }
@@ -67,19 +68,23 @@ export default function CreateExtraPage() {
     }
 
     setShowCategoryPopUp(false);
-    setIsLoading(true);
+    handleSetLoadingText(`Creating the category ${name}`);
     const res = await api.inventory.createExtraCategory(accessToken, {
       category: name,
     });
 
-    setIsLoading(false);
     if (!res.ok) {
+      setIsLoading(false);
       setErr(res);
       return;
     }
 
     setNewCategory("");
+    setCategoryNameErr(null);
+    setFocuscategories(false);
+    setLoadingText("Loading categories");
     await handleGetCategories();
+    setIsLoading(false);
   };
 
   const handleAddExtra = async () => {
@@ -90,28 +95,42 @@ export default function CreateExtraPage() {
       return;
     }
 
-    setIsLoading(true);
-    const price = newExtra.price === "" ? 0 : Number(newExtra.price);
+    handleSetLoadingText(`Creating ${name}`);
+    const price =
+      !newExtra.addonPossible || newExtra.price === ""
+        ? 0
+        : Number(newExtra.price);
     const data = { ...newExtra, name, price };
     const res = await api.inventory.createExtra(accessToken, data);
 
-    setIsLoading(false);
     if (!res.ok) {
+      setIsLoading(false);
       setErr(res);
+      return;
     }
 
+    setNewExtra(defaultExtra);
+    setExtraNameErr(null);
+    setFocusExtra(false);
+    setLoadingText("Loading services and items");
     await handleGetExtras();
+    setIsLoading(false);
   };
 
-  const handleResetStates = () => {
+  const handleSetLoadingText = (text) => {
+    setLoadingText(text);
     setIsLoading(true);
+  };
+
+  const handleLoadPage = async () => {
     setErr(null);
+    handleSetLoadingText("Loading categories, services and items");
+    await Promise.all([handleGetCategories(), handleGetExtras()]);
+    setIsLoading(false);
   };
 
   useEffect(() => {
-    handleResetStates();
-    handleGetCategories();
-    handleGetExtras();
+    handleLoadPage();
   }, []);
 
   const handleSubmitCategories = () => {};
@@ -140,6 +159,14 @@ export default function CreateExtraPage() {
     setNewExtra((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleChangeAddonPossible = (checked) => {
+    setNewExtra((prev) =>
+      checked
+        ? { ...prev, addonPossible: true }
+        : { ...prev, addonPossible: false, price: "", isPriceFixed: false },
+    );
+  };
+
   const handleInputCategory = (val) => {
     setNewCategory(val);
     setCategoryNameErr(null);
@@ -158,6 +185,8 @@ export default function CreateExtraPage() {
   const handleSelectCategory = (categoryId) => {
     handleChangeExtra("categoryId", categoryId || null);
   };
+
+  if (isLoading) return <LoadingPage text={loadingText} />;
 
   return (
     <div className={styles.wrapper}>
@@ -229,12 +258,23 @@ export default function CreateExtraPage() {
                   type="number"
                   label="Price in USD"
                   inputMode="numeric"
-                  required={newExtra.addonPossible}
+                  disabled={!newExtra.addonPossible}
                   minValue={0}
                   maxValue={10000}
                   value={newExtra.price}
+                  describedBy="extra-price-help"
                   onChange={(value) => handleChangeExtra("price", value)}
-                />
+                >
+                  <InfoTip
+                    id="extra-price-help"
+                    text={
+                      newExtra.addonPossible
+                        ? "What guests pay when they add it to a booking. Can be 0."
+                        : "Disabled because guests cannot add it to a booking. The price is set to 0. Tick \"Guests can add it to a booking\" to set a price."
+                    }
+                    label="More about: Price in USD"
+                  />
+                </Input>
               </div>
             </div>
 
@@ -251,9 +291,7 @@ export default function CreateExtraPage() {
                 describedBy="extra-addon-possible-help"
                 label="Guests can add it to a booking"
                 checked={newExtra.addonPossible}
-                onChange={(checked) =>
-                  handleChangeExtra("addonPossible", checked)
-                }
+                onChange={handleChangeAddonPossible}
               >
                 <InfoTip
                   id="extra-addon-possible-help"
@@ -265,6 +303,7 @@ export default function CreateExtraPage() {
                 id="extra-price-fixed"
                 describedBy="extra-price-fixed-help"
                 label="Charge the price once per stay"
+                disabled={!newExtra.addonPossible}
                 checked={newExtra.isPriceFixed}
                 onChange={(checked) =>
                   handleChangeExtra("isPriceFixed", checked)
@@ -272,7 +311,11 @@ export default function CreateExtraPage() {
               >
                 <InfoTip
                   id="extra-price-fixed-help"
-                  text="Otherwise it is charged for every night"
+                  text={
+                    newExtra.addonPossible
+                      ? "Otherwise it is charged for every night."
+                      : "Disabled because guests cannot add it to a booking. Tick \"Guests can add it to a booking\" to choose how the price is charged."
+                  }
                   label="More about: Charge the price once per stay"
                 />
               </Checkbox>
