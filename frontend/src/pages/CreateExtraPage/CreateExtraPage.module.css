@@ -6,6 +6,11 @@
     padding: var(--spacing-xxl) var(--container-padding);
 }
 
+.wrapper__top{
+    display: flex;
+    gap: var(--spacing-l);
+}
+
 .container{
     display: flex;
     flex-direction: column;
@@ -141,10 +146,6 @@
 }
 
 @media (min-width: 64em){
-    .wrapper{
-        flex-direction: row;
-        align-items: flex-start;
-    }
 
     .container:first-child{
         flex: 2 1 0;

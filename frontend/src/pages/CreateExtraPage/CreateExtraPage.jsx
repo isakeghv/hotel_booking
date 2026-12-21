@@ -13,6 +13,8 @@ import Button from "../../components/Button/Button";
 import PopUpWindow from "../../components/PopUpWindow/PopUpWindow";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import Alert from "../../components/Alert/Alert";
+import BackButton from "../../components/BackButton/BackButton";
+import { useNavigate } from "react-router";
 
 export default function CreateExtraPage() {
   const { accessToken } = useAuth();
@@ -33,6 +35,7 @@ export default function CreateExtraPage() {
   const [showCategoryPopUp, setShowCategoryPopUp] = useState(false);
   const [extraNameErr, setExtraNameErr] = useState(null);
   const [categoryNameErr, setCategoryNameErr] = useState(null);
+  const navigate = useNavigate();
 
   const handleGetCategories = async () => {
     const res = await api.inventory.getExtraCategories(accessToken);
@@ -197,6 +200,12 @@ export default function CreateExtraPage() {
 
   return (
     <div className={styles.wrapper}>
+      <div className={styles.wrapper__top}>
+        <BackButton page="Services and items" onClick={()=>navigate("/staff/extras")}/>
+      <h1 className={styles.headline}>
+        Create new service or item
+      </h1>
+      </div>
       <div className={styles.container}>
         {successMsg && <Alert status="success">{successMsg}</Alert>}
         <Form onSubmit={handleAddExtra}>
