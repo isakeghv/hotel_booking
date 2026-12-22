@@ -72,4 +72,6 @@ export const staff = {
     getNewVariantExtras: (variantID) => `/api/inventory/variants/${variantID}/extras/addable`,
     createNewVariant: (roomTypeID) => `/api/inventory/roomtypes/${roomTypeID}/variants`,
     addExtraToVariant: (variantID, extraID) => `/api/inventory/variants/${variantID}/extras/${extraID}`,
+    getUserList: (page = 1) => `/api/users?page=${page}`,
+    getUsersByQuery: (query) => `/api/users/search?${query}`
 }

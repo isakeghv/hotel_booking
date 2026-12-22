@@ -1,0 +1,20 @@
+.radio{
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s);
+    min-height: var(--tap-target-min);
+}
+
+.radio__field{
+    width: var(--icon-size-m);
+    height: var(--icon-size-m);
+    margin: 0;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+}
+
+.radio__label{
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text);
+    cursor: pointer;
+}

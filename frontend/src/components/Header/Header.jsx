@@ -19,7 +19,7 @@ const customerItems = [
 
 const staffItems = [
     {to: "/staff/extras", label: "Items and services"},
-    {to: "", label: "Users"},
+    {to: "/staff/users", label: "Users"},
     {to: "", label: "Bookings"}
 ]
 

@@ -157,11 +157,23 @@ const inventory = {
     }
 }
 
+const staff = {
+    getUserList: async(token, page) =>{
+        const path = httpPath.staff.getUserList(page);
+        return await request.get({token, path});
+    },
+    getUsersByQuery: async(token, query) => {
+        const path = httpPath.staff.getUsersByQuery(query);
+        return await request.get({token, path});
+    }
+}
+
 const api = {
     account,
     booking,
     inventory,
-    cart
+    cart,
+    staff
 }
 
 export default api;
