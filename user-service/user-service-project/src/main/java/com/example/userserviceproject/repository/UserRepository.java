@@ -1,6 +1,7 @@
 package com.example.userserviceproject.repository;
 
 import com.example.userserviceproject.model.User;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -28,4 +29,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @return a {@link List} containing the found users
      */
     List<User> findAllByUserIdIn(List<UUID> userIds);
+
+    /**
+     * To find several users with a permissionLevel less than the permissionLevel of the current user
+     * @param permissionLevel int, permission-level of current user
+     * @param pageable Pageable, enabling pagination
+     * @return a {@link List} containing the found users
+     */
+    List<User> findAllByPermissionLevelIsLessThan(int permissionLevel, Pageable pageable);
 }

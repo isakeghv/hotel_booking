@@ -238,6 +238,12 @@ gateway:
       allowed-levels: [0, 1, 2, 3]
 
   route-permissions:
+    - path: /api/users
+      methods: [GET]
+      allowed-levels: [1, 2, 3]
+    - path: /api/auth/users
+      methods: [POST]
+      allowed-levels: [2, 3]
     - path: /api/booking/cart/rooms
       methods: [ POST ]
       allowed-levels: [ 0 ]

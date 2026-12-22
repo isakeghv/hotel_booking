@@ -33,12 +33,12 @@ public class TempGetUser {
 
         return ResponseEntity.ok(user);
     }
-
+/*
     @GetMapping("")
     public ResponseEntity<List<User>> getUsers(){
 
         List<User> users = userRepository.findAll();
 
         return ResponseEntity.ok(users);
-    }
+    }*/
 }

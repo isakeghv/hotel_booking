@@ -3,6 +3,7 @@ package com.example.userserviceproject.controller;
 import com.example.userserviceproject.dto.request.ReviewUserIdList;
 import com.example.userserviceproject.dto.response.BasicUserInfoResponse;
 import com.example.userserviceproject.dto.response.Envelopes;
+import com.example.userserviceproject.dto.response.StaffUserResponse;
 import com.example.userserviceproject.dto.response.UserContactInfoResponse;
 import com.example.userserviceproject.service.UserService;
 import com.example.userserviceproject.utils.ClientResponse;
@@ -13,9 +14,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -102,5 +107,39 @@ public class UserController {
     public ResponseEntity<Map<UUID, BasicUserInfoResponse>> getUserInfo(@Valid @RequestBody ReviewUserIdList req){
         Map<UUID, BasicUserInfoResponse> userResponse = userService.getBasicUsersInfo(req.userIds());
         return ResponseEntity.status(200).body(userResponse);
+    }
+
+    /**
+     * Returns one page of the users with a lower permission level than the
+     * caller, for staff. Owners see managers, employees and customers,
+     * managers see employees and customers, and employees see customers.
+     *
+     * @param page            the page to fetch, 1-500. Each page has up to 20 users, sorted by user id
+     * @param permissionLevel the caller's permission level, set by the gateway
+     * @return a 200 response with the users on the page, empty if the page is past the last user
+     */
+    @Operation(
+            summary = "List users with a lower role",
+            description = """
+                    **Access: Staff.**
+
+                    One page of the users whose role is lower than the caller's: owners see managers, employees and \
+                    customers, managers see employees and customers, and employees see customers. Each page has up to \
+                    **20** users, sorted by user id. A page past the last user is empty, not an error.
+
+                    **No response key:** the body is a list of users.
+                    """)
+    @ApiResponse(responseCode = "200", description = "The users on the page, possibly none")
+    @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ValidationErrorResult.class)), description = "`page` is not between 1 and 500. `err` lists it with a message. A missing `page`, or one that is not a number, gives Spring's default error body, not `err`")
+    @GetMapping("")
+    public ResponseEntity<List<StaffUserResponse>> getUsers(
+            @NotNull (message = "page must be present")
+            @Min(value = 1, message = "Must be minimum 1")
+            @Max(value = 500, message = "Must be max 500")
+            @Parameter(description = "The page to fetch, 1-500. Each page has up to 20 users", example = "1") @RequestParam int page,
+            @Parameter(hidden = true) @RequestHeader("X-Permission-Level") int permissionLevel
+            ){
+        List<StaffUserResponse> userResponseList = userService.getUsers(page, permissionLevel);
+        return ResponseEntity.status(200).body(userResponseList);
     }
 }

@@ -1,16 +1,22 @@
 package com.example.userserviceproject.service;
 
 import com.example.userserviceproject.dto.response.BasicUserInfoResponse;
+import com.example.userserviceproject.dto.response.StaffUserResponse;
 import com.example.userserviceproject.dto.response.UserContactInfoResponse;
 import com.example.userserviceproject.exception.InternalServerException;
 import com.example.userserviceproject.exception.NotFoundException;
 import com.example.userserviceproject.mapper.BasicUserInfoResponseMapper;
+
 import java.util.stream.Collectors;
 
+import com.example.userserviceproject.mapper.StaffUserResponseMapper;
 import com.example.userserviceproject.mapper.UserContactInfoResponseMapper;
 import com.example.userserviceproject.model.User;
 import com.example.userserviceproject.repository.UserRepository;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,16 +29,19 @@ public class UserService {
     private final UserRepository userRepository;
     private final BasicUserInfoResponseMapper basicUserInfoResponseMapper;
     private final UserContactInfoResponseMapper userContactInfoResponseMapper;
+    private final StaffUserResponseMapper staffUserResponseMapper;
 
     public UserService(
             UserRepository userRepository,
             BasicUserInfoResponseMapper basicUserInfoResponseMapper,
-            UserContactInfoResponseMapper userContactInfoResponseMapper
+            UserContactInfoResponseMapper userContactInfoResponseMapper,
+            StaffUserResponseMapper staffUserResponseMapper
 
     ){
         this.userRepository = userRepository;
         this.basicUserInfoResponseMapper = basicUserInfoResponseMapper;
         this.userContactInfoResponseMapper = userContactInfoResponseMapper;
+        this.staffUserResponseMapper = staffUserResponseMapper;
     }
 
     /**
@@ -98,7 +107,22 @@ public class UserService {
                     return basicUserInfoResponseMapper.toResponse(user);
                 }
         ));
+    }
 
+    /**
+     * Finds one page of the users with a lower permission level than the caller,
+     * so staff only see users below their own role.
+     *
+     * @param page            the page to fetch, starting at 1. Each page has up to 20 users, sorted by user id
+     * @param permissionLevel the caller's permission level. Only users with a lower level are returned
+     * @return the users on the page, empty if the page is past the last user
+     */
+    public List<StaffUserResponse> getUsers(int page, int permissionLevel){
+        int returnedAmount = 20;
+        int offset = Math.max(page, 1) - 1;
+        Pageable pageable = PageRequest.of(offset, returnedAmount, Sort.by("userId"));
+        List<User> users = userRepository.findAllByPermissionLevelIsLessThan(permissionLevel, pageable);
+        return users.stream().map(staffUserResponseMapper::toResponse).toList();
 
     }
 }
