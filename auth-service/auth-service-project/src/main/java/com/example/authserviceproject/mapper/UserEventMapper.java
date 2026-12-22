@@ -10,7 +10,7 @@ import com.example.authserviceproject.model.User;
 public class UserEventMapper {
 
     /**
-     * Creates a {@link UserRegisteredEvent} from a saved user and the sign-up request. The user id comes from the user, and all other fields come from the request.
+     * Creates a {@link UserRegisteredEvent} from a saved user and the sign-up request. The user id and permission level come from the user, and all other fields come from the request.
      *
      * @param user the newly saved user
      * @param req the sign-up request the user was created from
@@ -22,7 +22,8 @@ public class UserEventMapper {
                 req.firstName(),
                 req.lastName(),
                 req.email(),
-                req.phoneNumber()
+                req.phoneNumber(),
+                user.getPermissionLevel()
         );
     }
 }

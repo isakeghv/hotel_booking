@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param lastName the user's last name
  * @param email the user's email address
  * @param phoneNumber the user's phone number in international format, including the country calling code
+ * @param permissionLevel the user's permission level: 0 customer, 1 employee, 2 manager, 3 owner
  */
 @Schema(description = "A new user has signed up. The user-service creates the user's profile")
 public record UserRegisteredEvent(
@@ -24,5 +25,7 @@ public record UserRegisteredEvent(
         @Schema(description = "The user's email address", example = "kari@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
         String email,
         @Schema(description = "The user's phone number, in international format with the country calling code", example = "+4791234567", requiredMode = Schema.RequiredMode.REQUIRED)
-        String phoneNumber
+        String phoneNumber,
+        @Schema(description = "The user's permission level: 0 customer, 1 employee, 2 manager, 3 owner. Users who sign up are customers (0)", example = "0", requiredMode = Schema.RequiredMode.REQUIRED)
+        int permissionLevel
 ) {}
