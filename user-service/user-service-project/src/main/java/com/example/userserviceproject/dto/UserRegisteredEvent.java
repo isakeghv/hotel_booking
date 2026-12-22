@@ -13,6 +13,7 @@ import java.util.UUID;
  * @param lastName    the user's last name
  * @param email       the user's email address
  * @param phoneNumber the user's phone number in international format, including the country calling code
+ * @param permissionLevel The permission-level of the user
  */
 @Schema(description = "A new user has registered in the auth-service. The user-service creates the user's profile")
 public record UserRegisteredEvent(
@@ -22,6 +23,8 @@ public record UserRegisteredEvent(
         String firstName,
         @Schema(description = "The last name", example = "Nordmann", requiredMode = Schema.RequiredMode.REQUIRED)
         String lastName,
+        @Schema(description = "The permission-level of the user", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
+        int permissionLevel,
         @Schema(description = "The email address", example = "ola.nordmann@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
         String email,
         @Schema(description = "The phone number in international format, including the country calling code", example = "+4791234567", requiredMode = Schema.RequiredMode.REQUIRED)

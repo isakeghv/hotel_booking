@@ -4,5 +4,6 @@ CREATE TABLE users(
     first_name VARCHAR(35) NOT NULL,
     last_name VARCHAR(50) NOT NULL,
     phone_number VARCHAR(15) NOT NULL,
+    permission_level INTEGER NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT true
 )

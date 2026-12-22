@@ -20,6 +20,7 @@ public class User {
     private String firstName;
     private String lastName;
     private String phoneNumber;
+    private int permissionLevel;
     private String email;
     private boolean isActive;
 
@@ -39,6 +40,7 @@ public class User {
         this.firstName = event.firstName();
         this.lastName = event.lastName();
         this.email = event.email();
+        this.permissionLevel = event.permissionLevel();
         this.phoneNumber = event.phoneNumber();
         this.isActive = true;
     }
@@ -71,6 +73,7 @@ public class User {
      */
     public String getPhoneNumber(){ return phoneNumber; }
 
+    public int getPermissionLevel(){ return permissionLevel; }
     /**
      * Returns the user's email address.
      *
