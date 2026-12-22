@@ -28,6 +28,6 @@ public enum UserData {
         this.phone = phone;
     }
     public User with(UserCredentials creds) {
-        return new User(creds.userId(), creds.email(), firstName, lastName, phone, true);
+        return new User(creds.userId(), creds.email(), firstName, lastName, phone, creds.permissionLevel(), true);
     }
 }

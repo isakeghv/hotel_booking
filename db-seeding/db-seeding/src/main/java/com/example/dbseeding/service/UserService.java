@@ -14,8 +14,8 @@ import java.util.List;
 @Service
 public class UserService {
     private static final String INSERT_USER = """
-        INSERT INTO users (user_id, email, first_name, last_name, phone_number, is_active)
-        VALUES (?, ?, ?, ?, ?, ?)""";
+        INSERT INTO users (user_id, email, first_name, last_name, phone_number, permission_level, is_active)
+        VALUES (?, ?, ?, ?, ?, ?, ?)""";
 
     private final JdbcTemplate userJdbc;
 
@@ -26,7 +26,7 @@ public class UserService {
     private void insertInDb(List<User> users){
         List<Object[]> rows = new ArrayList<>();
         for (User u : users){
-            rows.add(new Object[]{u.userId(), u.email(), u.firstName(), u.lastName(), u.phoneNumber(), u.isActive()});
+            rows.add(new Object[]{u.userId(), u.email(), u.firstName(), u.lastName(), u.phoneNumber(), u.permissionLevel(), u.isActive()});
         }
         userJdbc.batchUpdate(INSERT_USER, rows);
     }

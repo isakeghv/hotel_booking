@@ -8,5 +8,6 @@ public record User(
         String firstName,
         String lastName,
         String phoneNumber,
+        int permissionLevel,
         boolean isActive
 ) {}
