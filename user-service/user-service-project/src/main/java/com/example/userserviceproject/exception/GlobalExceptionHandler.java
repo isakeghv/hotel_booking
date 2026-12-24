@@ -95,6 +95,17 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles {@link BadRequestException}.
+     *
+     * @param e the thrown exception
+     * @return a 400 response with the exception message
+     */
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<Map<String, String>> handleBadRequestException(BadRequestException e){
+        return ClientResponse.badRequest(e.getMessage());
+    }
+
+    /**
      * Handles {@link ConflictException}.
      *
      * @param e the thrown exception

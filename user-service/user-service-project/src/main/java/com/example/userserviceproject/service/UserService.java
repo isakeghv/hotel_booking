@@ -3,8 +3,10 @@ package com.example.userserviceproject.service;
 import com.example.userserviceproject.dto.response.BasicUserInfoResponse;
 import com.example.userserviceproject.dto.response.StaffUserResponse;
 import com.example.userserviceproject.dto.response.UserContactInfoResponse;
+import com.example.userserviceproject.exception.BadRequestException;
 import com.example.userserviceproject.exception.InternalServerException;
 import com.example.userserviceproject.exception.NotFoundException;
+import com.example.userserviceproject.exception.UnauthorizedException;
 import com.example.userserviceproject.mapper.BasicUserInfoResponseMapper;
 
 import java.util.stream.Collectors;
@@ -13,10 +15,13 @@ import com.example.userserviceproject.mapper.StaffUserResponseMapper;
 import com.example.userserviceproject.mapper.UserContactInfoResponseMapper;
 import com.example.userserviceproject.model.User;
 import com.example.userserviceproject.repository.UserRepository;
+import com.example.userserviceproject.repository.UserSpecifications;
+import com.example.userserviceproject.utils.FilterUtils;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -124,5 +129,48 @@ public class UserService {
         List<User> users = userRepository.findAllByPermissionLevelIsLessThan(permissionLevel, pageable);
         return users.stream().map(staffUserResponseMapper::toResponse).toList();
 
+    }
+
+    /**
+     * Searches the users with a lower permission level than the caller. Only
+     * the filters that are given are used, and a user must match all of them.
+     * Names and email must match exactly, ignoring case. The phone number must
+     * contain the digits given, so the country calling code can be left out.
+     *
+     * @param firstName       the first name, or null
+     * @param lastName        the last name, or null
+     * @param phoneNumber     digits of the phone number, or null. Anything but digits is ignored
+     * @param email           the email address, or null
+     * @param role            the permission level, 0-2, or null
+     * @param permissionLevel the caller's permission level. Only users with a lower level are returned
+     * @return the matching users, sorted by user id, possibly none
+     * @throws BadRequestException   if no filter is given
+     * @throws UnauthorizedException if the role is not below the caller's own level
+     */
+    public List<StaffUserResponse> searchUsers(String firstName, String lastName, String phoneNumber,
+                                               String email, Integer role, int permissionLevel){
+        String firstNameFilter = FilterUtils.blankToNull(firstName);
+        String lastNameFilter = FilterUtils.blankToNull(lastName);
+        String emailFilter = FilterUtils.blankToNull(email);
+        String phoneNumberDigitsOnly = phoneNumber == null ? null : phoneNumber.replaceAll("\\D", "");
+        String phoneDigits = FilterUtils.blankToNull(phoneNumberDigitsOnly);
+
+        if (firstNameFilter == null && lastNameFilter == null && emailFilter == null && phoneDigits == null && role == null){
+            throw new BadRequestException("At least one filter must be given");
+        }
+        if (role != null && role >= permissionLevel){
+            throw new UnauthorizedException("Not allowed to search for users with this role");
+        }
+
+        Specification<User> spec = UserSpecifications.permissionLevelBelow(permissionLevel);
+        if (firstNameFilter != null) spec = spec.and(UserSpecifications.equalsIgnoreCase("firstName", firstNameFilter));
+        if (lastNameFilter != null) spec = spec.and(UserSpecifications.equalsIgnoreCase("lastName", lastNameFilter));
+        if (emailFilter != null) spec = spec.and(UserSpecifications.equalsIgnoreCase("email", emailFilter));
+        if (phoneDigits != null) spec = spec.and(UserSpecifications.phoneNumberContains(phoneDigits));
+        if (role != null) spec = spec.and(UserSpecifications.permissionLevelIs(role));
+
+        Sort sort = Sort.by("userId");
+        List<User> users = userRepository.findAll(spec, sort);
+        return users.stream().map(staffUserResponseMapper::toResponse).toList();
     }
 }

@@ -142,4 +142,50 @@ public class UserController {
         List<StaffUserResponse> userResponseList = userService.getUsers(page, permissionLevel);
         return ResponseEntity.status(200).body(userResponseList);
     }
+
+    /**
+     * Searches the users with a lower role than the caller by optional filters.
+     * Only staff (level 1-3) get here: access is checked by the gateway.
+     *
+     * @param firstName       the first name, optional
+     * @param lastName        the last name, optional
+     * @param phoneNumber     digits of the phone number, optional
+     * @param email           the email address, optional
+     * @param role            the permission level, 0-2, optional
+     * @param permissionLevel the caller's permission level, from the gateway
+     * @return the matching users
+     */
+    @Operation(
+            summary = "Search users with a lower role",
+            description = """
+                    **Access: Staff.**
+
+                    The users whose role is lower than the caller's that match all the filters given: owners find managers, \
+                    employees and customers, managers find employees and customers, and employees find customers. \
+                    At least one filter must be given. Sorted by user id.
+
+                    - `firstName`, `lastName` and `email` must match exactly, ignoring case.
+                    - `phoneNumber` matches when the stored number contains the digits given, so the country calling code \
+                    can be left out. Anything but digits is ignored.
+                    - An empty filter counts as not given.
+
+                    **No response key:** the body is a list of users.
+                    """)
+    @ApiResponse(responseCode = "200", description = "The matching users, possibly none")
+    @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(oneOf = {Envelopes.ValidationErrorResult.class, Envelopes.ErrorResult.class})), description = "No filter is given (`err` is a message), or `role` is not between 0 and 2 (`err` lists it with a message). A `role` that is not a number gives Spring's default error body, not `err`")
+    @ApiResponse(responseCode = "403", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "`role` is not lower than the caller's own role")
+    @GetMapping("/search")
+    public ResponseEntity<List<StaffUserResponse>> searchUsers(
+            @Parameter(description = "The first name, exact match ignoring case", example = "Ola") @RequestParam(required = false) String firstName,
+            @Parameter(description = "The last name, exact match ignoring case", example = "Nordmann") @RequestParam(required = false) String lastName,
+            @Parameter(description = "Digits the phone number contains, e.g. without the country calling code", example = "91234567") @RequestParam(required = false) String phoneNumber,
+            @Parameter(description = "The email address, exact match ignoring case", example = "ola.nordmann@example.com") @RequestParam(required = false) String email,
+            @Min(value = 0, message = "Must be minimum 0")
+            @Max(value = 2, message = "Must be max 2")
+            @Parameter(description = "The permission level: 0 Customer, 1 Employee, 2 Manager. Must be lower than the caller's own", example = "0") @RequestParam(required = false) Integer role,
+            @Parameter(hidden = true) @RequestHeader("X-Permission-Level") int permissionLevel
+    ){
+        List<StaffUserResponse> userResponseList = userService.searchUsers(firstName, lastName, phoneNumber, email, role, permissionLevel);
+        return ResponseEntity.status(200).body(userResponseList);
+    }
 }

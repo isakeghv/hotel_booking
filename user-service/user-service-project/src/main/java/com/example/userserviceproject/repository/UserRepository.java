@@ -3,6 +3,7 @@ package com.example.userserviceproject.repository;
 import com.example.userserviceproject.model.User;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
 import java.util.Optional;
@@ -10,8 +11,9 @@ import java.util.UUID;
 
 /**
  * Repository for {@link User} entities, keyed by the user's {@link UUID}.
+ * Searches with optional filters use {@link UserSpecifications}.
  */
-public interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
 
     /**
      * Finds a user by their user id.
