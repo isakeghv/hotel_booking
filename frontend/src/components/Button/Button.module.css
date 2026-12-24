@@ -22,8 +22,9 @@
 }
 
 .button:disabled,
+.button:disabled:hover,
 .button[aria-disabled="true"]{
-    cursor: not-allowed;
+    cursor: default;
     color: var(--color-disabled-text);
     background-color: var(--color-disabled-bg);
     border-color: transparent;
