@@ -10,9 +10,9 @@ import Select from "../../components/Select/Select";
 import { roleOptionsFor, roleValues } from "./roleOptions";
 import Button from "../../components/Button/Button";
 import Alert from "../../components/Alert/Alert";
-import Radio from "../../components/Radio/Radio";
 import { useNavigate, useSearchParams } from "react-router";
 import Loading from "../../components/Loading/Loading";
+import StatusChip from "../../components/StatusChip/StatusChip";
 
 export default function StaffViewUsersPage() {
   const { accessToken, permissionLevel } = useAuth();
@@ -119,13 +119,13 @@ export default function StaffViewUsersPage() {
       return;
     }
 
-    setUsers(res.data.users);
-    setDisplayedUsers(applyRoleFilter(res.data.users, roleFilter));
+    setUsers(res.data);
+    setDisplayedUsers(applyRoleFilter(res.data, roleFilter));
   };
 
   useEffect(() => {
     if (!createSearchFilter().hasContent) handleGetUsers();
-  }, [page]);
+  }, [page, searchParams]);
 
   useEffect(() => {
     handleSearchWithQuery();
@@ -136,6 +136,12 @@ export default function StaffViewUsersPage() {
     //navigate(`/staff/users/${userID}`)
   };
 
+  const toCapital = (name) => {
+    const letters = name.split("");
+    letters[0] = letters[0].toUpperCase();
+    return letters.join("");
+  };
+
   if (isLoading) return <LoadingPage text="Loading users" />;
   if (error) return <ErrorPage errorResponse={error} />;
 
@@ -144,109 +150,103 @@ export default function StaffViewUsersPage() {
       <h1 className={styles.container__headline}>Users</h1>
       <Form onSubmit={handleSubmitFilter}>
         {filterErr && <Alert status="danger">{filterErr}</Alert>}
-        <Input
-          id="filter-first-name"
-          label="First name"
-          required={false}
-          autoComplete="off"
-          value={filter.firstName}
-          onChange={(val) => handleUpdateFilterState(val, "firstName")}
-        />
-        <Input
-          id="filter-last-name"
-          label="Last name"
-          required={false}
-          autoComplete="off"
-          value={filter.lastName}
-          onChange={(val) => handleUpdateFilterState(val, "lastName")}
-        />
-        <Input
-          id="filter-email"
-          type="email"
-          label="Email"
-          required={false}
-          autoComplete="off"
-          value={filter.email}
-          onChange={(val) => handleUpdateFilterState(val, "email")}
-        />
-        <Input
-          id="filter-phone"
-          type="tel"
-          label="Phone number"
-          inputMode="tel"
-          required={false}
-          autoComplete="off"
-          value={filter.phoneNumber}
-          onChange={(val) => handleUpdateFilterState(val, "phoneNumber")}
-        />
-        {permissionLevel >= 2 && (
-          <Select
-            id="filter-role"
-            label="Role"
-            placeholder="None"
+        <div className={styles.filter}>
+          <Input
+            id="filter-first-name"
+            label="First name"
             required={false}
-            value={filter.role}
-            onChange={(val) => handleUpdateFilterState(val, "role")}
-          >
-            {roleOptionsFor(permissionLevel).map((role) => (
-              <option key={role} value={role}>
-                {role}
-              </option>
-            ))}
-          </Select>
-        )}
+            autoComplete="off"
+            value={filter.firstName}
+            onChange={(val) => handleUpdateFilterState(val, "firstName")}
+          />
+          <Input
+            id="filter-last-name"
+            label="Last name"
+            required={false}
+            autoComplete="off"
+            value={filter.lastName}
+            onChange={(val) => handleUpdateFilterState(val, "lastName")}
+          />
+          <Input
+            id="filter-email"
+            type="email"
+            label="Email"
+            required={false}
+            autoComplete="off"
+            value={filter.email}
+            onChange={(val) => handleUpdateFilterState(val, "email")}
+          />
+          <Input
+            id="filter-phone"
+            type="tel"
+            label="Phone number"
+            inputMode="tel"
+            required={false}
+            autoComplete="off"
+            value={filter.phoneNumber}
+            onChange={(val) => handleUpdateFilterState(val, "phoneNumber")}
+          />
+          {permissionLevel >= 2 && (
+            <Select
+              id="filter-role"
+              label="Role"
+              placeholder="None"
+              required={false}
+              markOptional={false}
+              value={filter.role}
+              onChange={(val) => handleUpdateFilterState(val, "role")}
+            >
+              {roleOptionsFor(permissionLevel).map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
         <Button text="Search" />
       </Form>
 
       <section className={styles.section}>
-        <h2 className={styles.section__headline}>Results</h2>
-        {permissionLevel >= 2 && (
-          <fieldset className={styles.roles}>
-            <legend className={styles.roles__legend}>Show role</legend>
-            <div className={styles.roles__options}>
-              <Radio
-                id="role-filter-none"
-                name="role-filter"
-                label="None"
-                value=""
-                checked={roleFilter === null}
+        <div className={styles.section__top}>
+          <h2 className={styles.section__headline}>Results</h2>
+          {permissionLevel >= 2 && (
+            <div className={styles.section__filter}>
+              <Select
+                id="role-filter"
+                label="Show role"
+                placeholder="None"
+                required={false}
+                markOptional={false}
+                value={roleFilter ?? ""}
                 onChange={handleChangeRoleFilter}
-              />
-              {roleOptionsFor(permissionLevel).map((role) => (
-                <Radio
-                  key={role}
-                  id={`role-filter-${role}`}
-                  name="role-filter"
-                  label={role}
-                  value={role}
-                  checked={roleFilter === role}
-                  onChange={handleChangeRoleFilter}
-                />
-              ))}
+              >
+                {roleOptionsFor(permissionLevel).map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </Select>
             </div>
-          </fieldset>
-        )}
+          )}
+        </div>
         <ul className={styles.section__list}>
           {displayedUsers.map((user, i) => (
-            <li className={styles.section__item}>
+            <li className={styles.section__item} key={user?.userId ?? i}>
               <div className={styles.section__row}>
                 <p className={styles.section__name}>
-                  {user?.firstName} {user?.lastName}
+                  {toCapital(user?.firstName)} {toCapital(user?.lastName)}
                 </p>
                 <p className={styles.section__role}>{user?.role}</p>
               </div>
-              <p className={styles.section}>
-                Account is{" "}
-                <span
-                  className={`${styles.section__active} ${styles[`section__active--${user?.isActive ? "active" : "inactive"}`]}`}
-                >
-                  {user?.isActive ? "active" : "inactive"}
-                </span>
-              </p>
+              <StatusChip
+                status={user?.isActive ? "success" : "danger"}
+                text={user?.isActive ? "Account active" : "Account inactive"}
+              />
               <button
                 className={styles.section__button}
-                aria-label="See user details"
-                title="See user details"
+                aria-label={`See details for ${toCapital(user?.firstName)} ${toCapital(user?.lastName)}`}
+                title={`See details for ${toCapital(user?.firstName)} ${toCapital(user?.lastName)}`}
                 onClick={() => handleNavigateUser(user?.userId)}
               ></button>
             </li>

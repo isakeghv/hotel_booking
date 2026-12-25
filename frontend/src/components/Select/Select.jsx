@@ -8,6 +8,7 @@ export default function Select({
   placeholder,
   disabled = false,
   required = true,
+  markOptional = true,
   help,
   width = "l",
   children,
@@ -18,7 +19,7 @@ export default function Select({
     <div className={`${styles.select} ${styles[`select--${width}`]}`}>
       <label htmlFor={id} className={styles.select__label}>
         {label}
-        {!required && (
+        {!required && markOptional && (
           <span className={styles.select__optional}> (optional)</span>
         )}
       </label>
