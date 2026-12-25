@@ -132,8 +132,7 @@ export default function StaffViewUsersPage() {
   }, [searchParams]);
 
   const handleNavigateUser = (userID) => {
-    console.log(userID);
-    //navigate(`/staff/users/${userID}`)
+    navigate(`/staff/users/${userID}`)
   };
 
   const toCapital = (name) => {
