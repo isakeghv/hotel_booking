@@ -165,6 +165,10 @@ const staff = {
     getUsersByQuery: async(token, query) => {
         const path = httpPath.staff.getUsersByQuery(query);
         return await request.get({token, path});
+    },
+    getUserBookings: async(token, userID, page) =>{
+        const path = httpPath.staff.getUserBookings(userID, page);
+        return await request.get({token, path});
     }
 }
 
