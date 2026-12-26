@@ -35,7 +35,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.stream.Collectors;
 
 /**
- * The staff's views of bookings: any booking, not only the staff member's own.
+ * The staff's views of bookings: any user's bookings, not only the staff member's own.
  */
 @Service
 public class StaffBookingService {
@@ -81,22 +81,25 @@ public class StaffBookingService {
     }
 
     /**
-     * Returns any booking, with every room, its variant and image, the extras,
+     * Returns one of a user's bookings, with every room, its variant and image, the extras,
      * the totals and the guest. Loads the booking, its rooms and its extras,
      * each with its cancellation (three queries, sorted in the database), and calls the
      * user-service (name) and inventory (variants, images) in parallel, so the
      * slowest call decides the wait instead of their sum. If one of them cannot
      * be asked, the booking is returned without what it would have given.
+     * The booking must belong to the given user, so staff never open another
+     * customer's booking by mistake.
      *
+     * @param userId    the id of the user who owns the booking
      * @param bookingId the id of the booking
      * @return the booking
-     * @throws NotFoundException if there is no booking with this id
+     * @throws NotFoundException if the user has no booking with this id
      */
-    public StaffBookingResponse getBooking(UUID bookingId){
-        Booking booking = bookingRepository.findByBookingId(bookingId)
-                .orElseThrow(() -> new NotFoundException("Booking not found"));
+    public StaffBookingResponse getBooking(UUID userId, UUID bookingId){
+        Booking booking = bookingRepository.findByBookingIdAndUserId(bookingId, userId)
+                .orElseThrow(() -> new NotFoundException(BookingRepository.BOOKING_NOT_FOUND));
         // Only needs the booking, so it runs while the rest is loaded
-        CompletableFuture<BasicUserInfo> user = CompletableFuture.supplyAsync(() -> basicUser(booking.getUserId()), externalCallExecutor);
+        CompletableFuture<BasicUserInfo> user = CompletableFuture.supplyAsync(() -> basicUser(userId), externalCallExecutor);
 
         BookingDetails details = new BookingDetails(
                 booking,

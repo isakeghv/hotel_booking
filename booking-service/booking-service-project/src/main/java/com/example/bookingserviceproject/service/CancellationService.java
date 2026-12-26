@@ -113,21 +113,23 @@ public class CancellationService {
     }
 
     /**
-     * Cancels any booking, for staff. The same flow as {@link #cancelMyBooking},
-     * without the owner check, and also refused when a guest has checked in to
-     * an active room. The payment event's user is the customer who booked.
+     * Cancels a user's booking, for staff. The same flow as {@link #cancelMyBooking},
+     * and also refused when a guest has checked in to an active room. The
+     * booking must belong to the given user, so staff never cancel another
+     * customer's booking by mistake. The payment event's user is the customer who booked.
      *
      * @param staffId              the id of the staff member who cancels
+     * @param userId               the id of the user who owns the booking
      * @param bookingId            the id of the booking
      * @param ignoreRefundDeadline true to have it refunded regardless of the refund deadline
-     * @throws NotFoundException           if there is no booking with this id
+     * @throws NotFoundException           if the user has no booking with this id
      * @throws ConflictException           if it is already cancelled, being cancelled right now, has started,
      *                                     or a guest has checked in
      * @throws ServiceUnavailableException if the payment-service could not be told, so nothing was cancelled
      */
-    public void cancelBookingAsStaff(UUID staffId, UUID bookingId, boolean ignoreRefundDeadline){
+    public void cancelBookingAsStaff(UUID staffId, UUID userId, UUID bookingId, boolean ignoreRefundDeadline){
         List<UUID> itemIds = inCancellationTransaction("booking", bookingId, staffId,
-                () -> cancelBookingAsStaffInTransaction(staffId, bookingId, ignoreRefundDeadline));
+                () -> cancelBookingAsStaffInTransaction(staffId, userId, bookingId, ignoreRefundDeadline));
 
         // After the commit, without waiting, as for the customer. Deliberately not logged: the CancelledBooking row records the staff member
         inventoryEventPublisher.bookingCancelled(bookingId, itemIds);
@@ -185,7 +187,7 @@ public class CancellationService {
      */
     private List<UUID> cancelBookingInTransaction(UUID userId, UUID bookingId){
         // 1. Lock the booking without waiting: a second request while this one runs fails at once
-        Booking booking = lockMyBooking(userId, bookingId, "Booking not found");
+        Booking booking = lockUsersBooking(userId, bookingId, "Booking not found");
 
         // 2. Can it be cancelled?
         CancellationRules.checkCanBeCancelled(booking);
@@ -200,14 +202,14 @@ public class CancellationService {
      * transaction, like {@link #cancelBookingInTransaction}.
      *
      * @param staffId              the id of the staff member who cancels
+     * @param userId               the id of the user who owns the booking
      * @param bookingId            the id of the booking
      * @param ignoreRefundDeadline true to have it refunded regardless of the refund deadline
      * @return the ids of the booking's rooms, for inventory
      */
-    private List<UUID> cancelBookingAsStaffInTransaction(UUID staffId, UUID bookingId, boolean ignoreRefundDeadline){
-        // 1. Lock any booking without waiting: also refuses a customer cancelling the same booking right now
-        Booking booking = bookingRepository.findLockedByBookingId(bookingId)
-                .orElseThrow(() -> new NotFoundException("Booking not found"));
+    private List<UUID> cancelBookingAsStaffInTransaction(UUID staffId, UUID userId, UUID bookingId, boolean ignoreRefundDeadline){
+        // 1. Lock the user's booking without waiting: also refuses a customer cancelling the same booking right now
+        Booking booking = lockUsersBooking(userId, bookingId, BookingRepository.BOOKING_NOT_FOUND);
 
         // 2. Can it be cancelled? The cheap checks first: the checked-in check needs the rooms
         CancellationRules.checkCanBeCancelled(booking);
@@ -255,7 +257,7 @@ public class CancellationService {
     private Void cancelRoomInTransaction(UUID userId, UUID bookingId, UUID itemId){
         // Lock the booking without waiting: no other cancellation on this booking runs at the same time.
         // A missing booking and a room that is not in it give the same answer, so nobody learns which ids exist
-        Booking booking = lockMyBooking(userId, bookingId, "Room not found");
+        Booking booking = lockUsersBooking(userId, bookingId, "Room not found");
         BookingDetails details = loadDetails(booking);
         BookingItem item = details.findItem(itemId)
                 .orElseThrow(() -> new NotFoundException("Room not found"));
@@ -298,7 +300,7 @@ public class CancellationService {
      */
     private Void cancelExtraInTransaction(UUID userId, UUID bookingId, UUID itemId, UUID extraId){
         // A missing booking, room or extra gives the same answer, so nobody learns which ids exist
-        Booking booking = lockMyBooking(userId, bookingId, "Extra not found");
+        Booking booking = lockUsersBooking(userId, bookingId, "Extra not found");
         BookingItem item = bookingItemRepository.findByItemIdAndBooking_BookingId(itemId, bookingId)
                 .orElseThrow(() -> new NotFoundException("Extra not found"));
         BookingAddon addon = bookingAddonRepository.findByItem_ItemIdAndExtraId(itemId, extraId)
@@ -366,7 +368,7 @@ public class CancellationService {
      * @return the locked booking
      * @throws NotFoundException if the user has no booking with this id
      */
-    private Booking lockMyBooking(UUID userId, UUID bookingId, String notFoundMessage){
+    private Booking lockUsersBooking(UUID userId, UUID bookingId, String notFoundMessage){
         return bookingRepository.findLockedByBookingIdAndUserId(bookingId, userId)
                 .orElseThrow(() -> new NotFoundException(notFoundMessage));
     }

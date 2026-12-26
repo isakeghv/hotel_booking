@@ -346,7 +346,7 @@ gateway:
     - path: /api/booking/bookings
       methods: [GET]
       allowed-levels: [1, 2, 3]
-    - path: /api/booking/bookings/{bookingId}
+    - path: /api/booking/users/{userId}/bookings/{bookingId}
       methods: [GET]
       allowed-levels: [1, 2, 3]
     - path: /api/booking/users/{userId}/bookings
@@ -358,7 +358,7 @@ gateway:
     - path: /api/booking/items/{itemId}/check-out
       methods: [PATCH]
       allowed-levels: [1, 2, 3]
-    - path: /api/booking/bookings/{bookingId}/cancel
+    - path: /api/booking/users/{userId}/bookings/{bookingId}/cancel
       methods: [POST]
       allowed-levels: [1, 2, 3]
     - path: /api/inventory/roomtypes/{roomTypeId}/images/{imageId}/primary

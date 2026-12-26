@@ -33,6 +33,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     String NO_WAIT = "0";
     // The answer when the lock is refused: a cancellation, check-in or check-out of the booking is running right now
     String BOOKING_BEING_CHANGED = "This booking is being changed right now. Please wait and try again later";
+    // The answer when a user has no booking with the id: also when it belongs to someone else, so the two look the same
+    String BOOKING_NOT_FOUND = "The requested booking cannot be found";
 
     /**
      * Finds a booking only if it belongs to the user, so a booking that does

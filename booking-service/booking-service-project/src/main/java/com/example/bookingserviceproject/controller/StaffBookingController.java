@@ -30,8 +30,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * REST controller for the staff's views of bookings, and cancelling any
- * booking. Only staff (level 1-3) get here: access is checked by the gateway.
+ * REST controller for the staff's views of bookings, and cancelling a
+ * user's booking. Only staff (level 1-3) get here: access is checked by the gateway.
  */
 @Tag(name = "Staff bookings")
 @RestController
@@ -85,14 +85,16 @@ public class StaffBookingController {
     }
 
     /**
-     * Returns any booking, with every room (room number, variant and what it
-     * includes, check-in/out), the extras, prices, cancellations, and the guest.
+     * Returns one of a user's bookings, with every room (room number, variant
+     * and what it includes, check-in/out), the extras, prices, cancellations,
+     * and the guest.
      *
+     * @param userId    the id of the user who owns the booking
      * @param bookingId the id of the booking
      * @return a response with the booking
      */
     @Operation(
-            summary = "Get any booking",
+            summary = "Get one of a user's bookings",
             description = """
                     **Access: Staff.**
 
@@ -100,14 +102,20 @@ public class StaffBookingController {
                     prices, cancellations (who and when) and the guest. If inventory or the user-service cannot be asked, \
                     the parts from them are empty or null, never an error.
 
+                    The booking must belong to the user in the path, so another customer's booking is never opened by \
+                    mistake. A booking of another user gives the same 404 as one that does not exist.
+
                     **Response key:** `booking`.
                     """)
     @ApiResponse(responseCode = "200", description = "The booking")
     @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "An id in the path is not a valid UUID")
-    @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "Booking not found")
-    @GetMapping("/bookings/{bookingId}")
-    public ResponseEntity<Envelopes.StaffBookingResult> getBooking(@Parameter(description = "The id of the booking") @PathVariable UUID bookingId){
-        StaffBookingResponse booking = staffBookingService.getBooking(bookingId);
+    @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The user has no booking with this id: `The requested booking cannot be found`")
+    @GetMapping("/users/{userId}/bookings/{bookingId}")
+    public ResponseEntity<Envelopes.StaffBookingResult> getBooking(
+            @Parameter(description = "The id of the user who owns the booking") @PathVariable UUID userId,
+            @Parameter(description = "The id of the booking") @PathVariable UUID bookingId
+    ){
+        StaffBookingResponse booking = staffBookingService.getBooking(userId, bookingId);
         return ClientResponse.ok(new Envelopes.StaffBookingResult(booking));
     }
 
@@ -141,37 +149,42 @@ public class StaffBookingController {
     }
 
     /**
-     * Cancels any upcoming booking as a whole, unless a guest has checked in.
-     * The payment-service decides the refund for the customer who booked.
+     * Cancels one of a user's upcoming bookings as a whole, unless a guest has
+     * checked in. The payment-service decides the refund for the customer who booked.
      *
+     * @param userId               the id of the user who owns the booking
      * @param bookingId            the id of the booking
      * @param ignoreRefundDeadline true to have it refunded regardless of the refund deadline ({@link RefundUtils#REFUND_DEADLINE}). Default false
      * @param staffId              the staff member who cancels, from the gateway
      * @return a 204 response without a body
      */
     @Operation(
-            summary = "Cancel any booking",
+            summary = "Cancel one of a user's bookings",
             description = """
                     **Access: Staff.**
 
-                    Cancels any upcoming booking as a whole, unless a guest has checked in to one of its active rooms. \
+                    Cancels an upcoming booking as a whole, unless a guest has checked in to one of its active rooms. \
                     The payment-service decides the refund for the customer who booked: in full up to 48 hours before the start, \
                     or regardless of the deadline with `ignoreRefundDeadline=true`.
+
+                    The booking must belong to the user in the path, so another customer's booking is never cancelled by \
+                    mistake. A booking of another user gives the same 404 as one that does not exist.
 
                     **No body.**
                     """)
     @ApiResponse(responseCode = "204", description = "The booking was cancelled")
     @ApiResponse(responseCode = "400", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "An invalid id in the path, or an `ignoreRefundDeadline` other than `true`/`false`")
-    @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "Booking not found")
+    @ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The user has no booking with this id: `The requested booking cannot be found`")
     @ApiResponse(responseCode = "409", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The booking is already cancelled, has started, has a guest checked in, or is being changed right now")
     @ApiResponse(responseCode = "503", content = @Content(schema = @Schema(implementation = Envelopes.ErrorResult.class)), description = "The cancellation could not be reported to the payment-service. Nothing was cancelled")
-    @PostMapping("/bookings/{bookingId}/cancel")
+    @PostMapping("/users/{userId}/bookings/{bookingId}/cancel")
     public ResponseEntity<Void> cancelBooking(
+            @Parameter(description = "The id of the user who owns the booking") @PathVariable UUID userId,
             @Parameter(description = "The id of the booking") @PathVariable UUID bookingId,
             @Parameter(description = "`true` to have it refunded regardless of the 48-hour deadline. Only exactly `true` or `false`") @RequestParam(defaultValue = "false") boolean ignoreRefundDeadline,
             @Parameter(hidden = true) @RequestHeader("X-User-Id") UUID staffId
     ){
-        cancellationService.cancelBookingAsStaff(staffId, bookingId, ignoreRefundDeadline);
+        cancellationService.cancelBookingAsStaff(staffId, userId, bookingId, ignoreRefundDeadline);
         return ClientResponse.noContent();
     }
 }
