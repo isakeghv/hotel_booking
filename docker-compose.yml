@@ -282,14 +282,13 @@ services:
     env_file:
       - ./api-gateway/api-gateway/.env
 
-    # Port will be removed once front-end container is set up
-    # and api can be contacted from frontend instead of using postman
     expose:
       - "8080"
     depends_on:
       - auth-service
       - user-service
       - inventory-service
+      - booking-service
       - image-service
       - payment-service
       - notification-service
