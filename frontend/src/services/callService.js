@@ -169,6 +169,10 @@ const staff = {
     getUserBookings: async(token, userID, page) =>{
         const path = httpPath.staff.getUserBookings(userID, page);
         return await request.get({token, path});
+    },
+    getUserSingleBooking: async(token, bookingID) =>{
+        const path = httpPath.staff.getUserSingleBooking(bookingID);
+        return await request.get({path, token});
     }
 }
 
