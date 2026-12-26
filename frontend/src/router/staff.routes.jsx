@@ -5,6 +5,7 @@ import StaffRoomTypePage from "../pages/StaffRoomTypePage/StaffRoomTypePage";
 import StaffViewExtrasPage from "../pages/StaffViewExtrasPage/StaffViewExtrasPage";
 import StaffViewUsersPage from "../pages/StaffViewUsersPage/StaffViewUsersPage";
 import StaffViewSingleUserPage from "../pages/StaffViewSingleUserPage/StaffViewSingleUserPage";
+import StaffViewSingleUserBookingPage from "../pages/StaffViewSingleUserBookingPage/StaffViewSingleUserBookingPage";
 
 const staffRoutes = [
   {
@@ -40,6 +41,15 @@ const staffRoutes = [
       <ProtectedPaths.permission
         allow={Permissions.staff}
         page={<StaffViewSingleUserPage /> }
+      />
+    ),
+  },
+  {
+    path: "/staff/users/:userID/bookings/:bookingID",
+    element: (
+      <ProtectedPaths.permission
+        allow={Permissions.staff}
+        page={<StaffViewSingleUserBookingPage /> }
       />
     ),
   },
