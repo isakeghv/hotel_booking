@@ -170,9 +170,13 @@ const staff = {
         const path = httpPath.staff.getUserBookings(userID, page);
         return await request.get({token, path});
     },
-    getUserSingleBooking: async(token, bookingID) =>{
-        const path = httpPath.staff.getUserSingleBooking(bookingID);
+    getUserSingleBooking: async(token, bookingID, userID) =>{
+        const path = httpPath.staff.getUserSingleBooking(bookingID, userID);
         return await request.get({path, token});
+    },
+    cancelSingleUsersBooking: async(token, bookingID, userID, ignoreRefundDeadline) =>{
+        const path = httpPath.staff.cancelSingleUsersBooking(bookingID, userID, ignoreRefundDeadline);
+        return await request.post({path, token});
     }
 }
 

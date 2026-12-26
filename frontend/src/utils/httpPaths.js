@@ -75,5 +75,6 @@ export const staff = {
     getUserList: (page = 1) => `/api/users?page=${page}`,
     getUsersByQuery: (query) => `/api/users/search?${query}`,
     getUserBookings: (userID, page = 1) => `/api/booking/users/${userID}/bookings?page=${page}`,
-    getUserSingleBooking: (bookingID) => `/api/booking/bookings/${bookingID}`,
+    getUserSingleBooking: (bookingID, userID) => `/api/booking/users/${userID}/bookings/${bookingID}`,
+    cancelSingleUsersBooking: (bookingID, userID, ingoreRefundDeadline = false) => `/api/booking/users/${userID}/bookings/${bookingID}/cancel?ignoreRefundDeadline=${ingoreRefundDeadline}`
 }
