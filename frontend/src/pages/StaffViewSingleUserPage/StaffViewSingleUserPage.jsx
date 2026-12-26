@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import api from "../../services/callService";
 import styles from "./StaffViewSingleUserPage.module.css";
 import { useAuth } from "../../contexts/AuthContext";
@@ -17,6 +17,7 @@ export default function StaffViewSingleUserPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMoreBookings, setHasMoreBookings] = useState(true);
+  const navigate = useNavigate()
 
   const handleGetUserBookings = async () => {
     const res = await api.staff.getUserBookings(accessToken, userID, page);
