@@ -38,8 +38,7 @@ export default function StaffViewSingleUserPage() {
   }, [userID, page]);
 
   const handleNavigateBooking = (bookingID) =>{
-    console.log(bookingID);
-    //navigate(`/staff/bookings/${bookingID}`);
+    navigate(`/staff/users/${userID}/bookings/${bookingID}`);
   }
 
   if (error) {
